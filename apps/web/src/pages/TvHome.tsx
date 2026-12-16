@@ -1,4 +1,8 @@
 import type { GameManifest } from '@freepotato/protocol';
+import { useNavigate } from 'react-router';
+import { session } from '../lib/session.ts';
+import { request } from '../lib/socket.ts';
+import { useAction } from '../lib/useAction.ts';
 import { usePolling } from '../lib/usePolling.ts';
 import { GameTile } from '../tv/GameTile.tsx';
 import { ScaledStage } from '../tv/ScaledStage.tsx';
@@ -10,10 +14,21 @@ const GAMES_POLL_INTERVAL_MS = 10_000;
 /** Shared screen (TV/PC): pick a game to start a lobby. */
 export function TvHome() {
   const games = usePolling<GameManifest[]>('/api/games', GAMES_POLL_INTERVAL_MS);
+  const navigate = useNavigate();
+  const create = useAction();
+
+  const createRoom = async (gameId: string) => {
+    if (create.busy) return;
+    const result = await create.run(() => request('screen:create', { gameId }));
+    if (result.ok) {
+      session.setHostToken(result.room.code, result.hostToken);
+      void navigate(`/tv/room/${result.room.code}`);
+    }
+  };
 
   return (
     <ScaledStage>
-      <div className="relative h-full overflow-hidden bg-ultra px-[96px] pt-[72px]">
+      <div className="relative h-full overflow-hidden px-[96px] pt-[72px]">
         <Potato className="absolute right-[-170px] bottom-[-230px] w-[940px] -rotate-8 motion-safe:animate-rise" />
 
         <div className="relative flex flex-col">
@@ -32,13 +47,7 @@ export function TvHome() {
             ) : (
               <>
                 {games.data?.map((game) => (
-                  <GameTile
-                    key={game.id}
-                    game={game}
-                    onSelect={() => {
-                      // Lobby creation arrives in stage 1.
-                    }}
-                  />
+                  <GameTile key={game.id} game={game} onSelect={() => void createRoom(game.id)} />
                 ))}
                 {games.data && (
                   <div className="flex w-[480px] items-center rounded-[40px] border-[6px] border-dashed border-chalk/45 p-10 text-[32px] leading-snug text-chalk/75">
@@ -48,6 +57,7 @@ export function TvHome() {
               </>
             )}
           </div>
+          {create.error && <p className="mt-10 text-[32px] text-radish">{create.error}</p>}
         </div>
       </div>
     </ScaledStage>

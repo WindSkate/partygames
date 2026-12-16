@@ -1,0 +1,179 @@
+import {
+  PLAYER_COLOR_COUNT,
+  type ErrorCode,
+  type GameManifest,
+  type PlayerPublic,
+  type RoomStatus,
+  type RoomView,
+} from '@freepotato/protocol';
+
+/**
+ * Pure room rules. Every function returns a new Room or throws DomainError;
+ * persistence, locking and messaging live in RoomService.
+ */
+
+export interface StoredPlayer extends PlayerPublic {
+  /** Secret that lets this player resume their seat. Never sent to other clients. */
+  token: string;
+  joinedAt: number;
+}
+
+export interface Room {
+  code: string;
+  gameId: string;
+  gameTitle: string;
+  minPlayers: number;
+  maxPlayers: number;
+  status: RoomStatus;
+  players: StoredPlayer[];
+  captainId: string | null;
+  /** Secret held by the screen that created the room. */
+  hostToken: string;
+  createdAt: number;
+  results: unknown;
+}
+
+/** Who performs a lobby action: the shared screen or a player. */
+export type Actor = { role: 'screen' } | { role: 'player'; playerId: string };
+
+export class DomainError extends Error {
+  readonly code: ErrorCode;
+
+  constructor(code: ErrorCode) {
+    super(code);
+    this.code = code;
+  }
+}
+
+export function createRoom(params: {
+  code: string;
+  game: GameManifest;
+  hostToken: string;
+  now: number;
+}): Room {
+  return {
+    code: params.code,
+    gameId: params.game.id,
+    gameTitle: params.game.title,
+    minPlayers: params.game.minPlayers,
+    maxPlayers: params.game.maxPlayers,
+    status: 'lobby',
+    players: [],
+    captainId: null,
+    hostToken: params.hostToken,
+    createdAt: params.now,
+    results: null,
+  };
+}
+
+function nextColorIndex(players: StoredPlayer[]): number {
+  const used = new Set(players.map((player) => player.colorIndex));
+  for (let index = 0; index < PLAYER_COLOR_COUNT; index++) {
+    if (!used.has(index)) return index;
+  }
+  return players.length % PLAYER_COLOR_COUNT;
+}
+
+/** Players may join at any status; a running game picks them up from its next round. */
+export function joinRoom(
+  room: Room,
+  params: { name: string; playerId: string; token: string; now: number },
+): Room {
+  const name = params.name.trim();
+  if (room.players.length >= room.maxPlayers) throw new DomainError('ROOM_FULL');
+  const lowered = name.toLocaleLowerCase('ru');
+  if (room.players.some((player) => player.name.toLocaleLowerCase('ru') === lowered)) {
+    throw new DomainError('NAME_TAKEN');
+  }
+  const player: StoredPlayer = {
+    id: params.playerId,
+    name,
+    colorIndex: nextColorIndex(room.players),
+    connected: true,
+    token: params.token,
+    joinedAt: params.now,
+  };
+  return {
+    ...room,
+    players: [...room.players, player],
+    captainId: room.captainId ?? player.id,
+  };
+}
+
+export function findPlayerByToken(room: Room, token: string): StoredPlayer {
+  const player = room.players.find((candidate) => candidate.token === token);
+  if (!player) throw new DomainError('SESSION_NOT_FOUND');
+  return player;
+}
+
+export function setConnected(room: Room, playerId: string, connected: boolean): Room {
+  return {
+    ...room,
+    players: room.players.map((player) =>
+      player.id === playerId ? { ...player, connected } : player,
+    ),
+  };
+}
+
+/** Removes a player; the captain role passes to the longest-present remaining player. */
+export function leaveRoom(room: Room, playerId: string): Room {
+  const players = room.players.filter((player) => player.id !== playerId);
+  if (players.length === room.players.length) throw new DomainError('SESSION_NOT_FOUND');
+  const captainId =
+    room.captainId === playerId
+      ? ([...players].sort((a, b) => a.joinedAt - b.joinedAt)[0]?.id ?? null)
+      : room.captainId;
+  return { ...room, players, captainId };
+}
+
+function assertCanControl(room: Room, actor: Actor): void {
+  if (actor.role === 'screen') return;
+  if (room.captainId !== actor.playerId) throw new DomainError('NOT_ALLOWED');
+}
+
+export function transferCaptain(room: Room, actor: Actor, targetId: string): Room {
+  assertCanControl(room, actor);
+  if (!room.players.some((player) => player.id === targetId)) {
+    throw new DomainError('SESSION_NOT_FOUND');
+  }
+  return { ...room, captainId: targetId };
+}
+
+export function startGame(room: Room, actor: Actor): Room {
+  assertCanControl(room, actor);
+  if (room.status === 'playing') throw new DomainError('WRONG_STATE');
+  if (room.players.length < room.minPlayers) throw new DomainError('NOT_ENOUGH_PLAYERS');
+  return { ...room, status: 'playing', results: null };
+}
+
+export function backToLobby(room: Room, actor: Actor): Room {
+  assertCanControl(room, actor);
+  return { ...room, status: 'lobby', results: null };
+}
+
+export function finishGame(room: Room, results: unknown): Room {
+  if (room.status !== 'playing') throw new DomainError('WRONG_STATE');
+  return { ...room, status: 'finished', results };
+}
+
+export function toPublicPlayers(room: Room): PlayerPublic[] {
+  return room.players.map(({ id, name, colorIndex, connected }) => ({
+    id,
+    name,
+    colorIndex,
+    connected,
+  }));
+}
+
+export function toRoomView(room: Room): RoomView {
+  return {
+    code: room.code,
+    gameId: room.gameId,
+    gameTitle: room.gameTitle,
+    minPlayers: room.minPlayers,
+    maxPlayers: room.maxPlayers,
+    status: room.status,
+    players: toPublicPlayers(room),
+    captainId: room.captainId,
+  };
+}

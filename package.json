@@ -13,13 +13,15 @@
   "scripts": {
     "dev": "concurrently -k -n core,quiz,web -c cyan,magenta,green \"npm run dev -w @freepotato/core\" \"npm run dev -w @freepotato/game-quiz\" \"npm run dev -w @freepotato/web\"",
     "build": "npm run build -w @freepotato/web",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm run format:check",
     "infra:up": "docker compose up -d postgres redis seaweedfs",
-    "infra:down": "docker compose stop postgres redis seaweedfs"
+    "infra:down": "docker compose stop postgres redis seaweedfs",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke-lobby.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -30,7 +32,9 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "prettier": "^3.10.3",
+    "socket.io-client": "^4.8.4",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,0 +1,75 @@
+import { z } from 'zod';
+import { PlayerNameSchema, RoomCodeSchema, type RoomView } from './room.ts';
+
+/** Socket.IO events between browsers and core. Every client event is acknowledged. */
+
+export const ErrorCodeSchema = z.enum([
+  'INVALID_REQUEST',
+  'ROOM_NOT_FOUND',
+  'SESSION_NOT_FOUND',
+  'NAME_TAKEN',
+  'ROOM_FULL',
+  'GAME_NOT_AVAILABLE',
+  'NOT_ENOUGH_PLAYERS',
+  'NOT_ALLOWED',
+  'WRONG_STATE',
+  'INTERNAL',
+]);
+export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
+
+export type AckResult<T extends object = object> =
+  ({ ok: true } & T) | { ok: false; error: ErrorCode };
+
+export const ScreenCreatePayloadSchema = z.object({ gameId: z.string().min(1) });
+export const ScreenAttachPayloadSchema = z.object({
+  code: RoomCodeSchema,
+  hostToken: z.string().min(1),
+});
+export const PlayerJoinPayloadSchema = z.object({ code: RoomCodeSchema, name: PlayerNameSchema });
+export const PlayerResumePayloadSchema = z.object({
+  code: RoomCodeSchema,
+  token: z.string().min(1),
+});
+export const TransferCaptainPayloadSchema = z.object({ playerId: z.string().min(1) });
+export const GameInputPayloadSchema = z.object({ payload: z.unknown() });
+export const EmptyPayloadSchema = z.object({});
+
+type Payload<S extends z.ZodType> = z.input<S>;
+type Ack<T extends object = object> = (result: AckResult<T>) => void;
+
+export interface ClientToServerEvents {
+  /** Screen creates a room for a game and becomes its host. */
+  'screen:create': (
+    payload: Payload<typeof ScreenCreatePayloadSchema>,
+    ack: Ack<{ room: RoomView; hostToken: string }>,
+  ) => void;
+  /** Screen (re)attaches to its room, e.g. after a page reload. */
+  'screen:attach': (
+    payload: Payload<typeof ScreenAttachPayloadSchema>,
+    ack: Ack<{ room: RoomView }>,
+  ) => void;
+  'player:join': (
+    payload: Payload<typeof PlayerJoinPayloadSchema>,
+    ack: Ack<{ room: RoomView; playerId: string; token: string }>,
+  ) => void;
+  /** Player returns to their seat with the token received on join. */
+  'player:resume': (
+    payload: Payload<typeof PlayerResumePayloadSchema>,
+    ack: Ack<{ room: RoomView; playerId: string }>,
+  ) => void;
+  'player:leave': (payload: Payload<typeof EmptyPayloadSchema>, ack: Ack) => void;
+  /** Captain only. */
+  'room:transferCaptain': (payload: Payload<typeof TransferCaptainPayloadSchema>, ack: Ack) => void;
+  /** Captain or screen. */
+  'room:start': (payload: Payload<typeof EmptyPayloadSchema>, ack: Ack) => void;
+  /** Captain or screen: stop the game (if any) and return everyone to the lobby. */
+  'room:backToLobby': (payload: Payload<typeof EmptyPayloadSchema>, ack: Ack) => void;
+  /** Player input forwarded to the game service as is. */
+  'game:input': (payload: Payload<typeof GameInputPayloadSchema>, ack: Ack) => void;
+}
+
+export interface ServerToClientEvents {
+  'room:state': (room: RoomView) => void;
+  /** Game-defined view: the screen view for screens, the personal view for players. */
+  'game:view': (view: unknown) => void;
+}

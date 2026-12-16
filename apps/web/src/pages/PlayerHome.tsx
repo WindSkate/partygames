@@ -1,37 +1,88 @@
-import { Link } from 'react-router';
+import { useState, type FormEvent } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { PLAYER_NAME_MAX_LENGTH, ROOM_CODE_LENGTH } from '@freepotato/protocol';
+import { session } from '../lib/session.ts';
+import { request } from '../lib/socket.ts';
+import { useAction } from '../lib/useAction.ts';
+import { primaryButton } from '../ui/buttons.ts';
 import { Potato } from '../ui/Potato.tsx';
 import { Wordmark } from '../ui/Wordmark.tsx';
 
-/** Player entry point on a phone. Joining by room code arrives in stage 1. */
+const fieldClass =
+  'rounded-2xl border-4 border-ink bg-chalk px-4 py-3 text-ink placeholder:text-ink/30 focus:ring-4 focus:ring-radish focus:outline-none';
+
+/** Player entry point on a phone: room code (from the TV or the QR link) and a name. */
 export function PlayerHome() {
+  const [params] = useSearchParams();
+  const codeFromLink = (params.get('code') ?? '').toUpperCase();
+  const [code, setCode] = useState(codeFromLink);
+  const [name, setName] = useState(session.getName);
+  const navigate = useNavigate();
+  const join = useAction();
+
+  // Scanning the QR again after a reload returns the player to their seat.
+  if (codeFromLink && session.getPlayerToken(codeFromLink)) {
+    return <Navigate to={`/play/${codeFromLink}`} replace />;
+  }
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const roomCode = code.trim().toUpperCase();
+    const result = await join.run(() =>
+      request('player:join', { code: roomCode, name: name.trim() }),
+    );
+    if (result.ok) {
+      session.setPlayerToken(roomCode, result.token);
+      session.setName(name.trim());
+      void navigate(`/play/${roomCode}`);
+    }
+  };
+
+  const ready = code.trim().length === ROOM_CODE_LENGTH && name.trim().length > 0;
+
   return (
     <main className="relative mx-auto flex min-h-full max-w-md flex-col overflow-hidden px-6 pt-10 pb-48">
       <Wordmark className="text-2xl text-chalk" />
 
-      <form
-        className="mt-16 flex flex-col gap-6"
-        onSubmit={(event) => event.preventDefault()}
-        aria-describedby="room-code-hint"
-      >
+      <form className="mt-12 flex flex-col gap-6" onSubmit={(event) => void submit(event)}>
         <label className="flex flex-col gap-3">
           <span className="font-display text-3xl font-bold text-butter">Код комнаты</span>
           <input
-            className="rounded-2xl border-4 border-ink bg-chalk px-4 py-4 text-center font-display text-4xl font-bold tracking-[0.3em] text-ink uppercase placeholder:text-ink/25 focus:ring-4 focus:ring-radish focus:outline-none"
-            maxLength={4}
+            className={`${fieldClass} text-center font-display text-4xl font-bold tracking-[0.3em] uppercase`}
+            value={code}
+            onChange={(event) => setCode(event.target.value.toUpperCase())}
+            maxLength={ROOM_CODE_LENGTH}
             placeholder="ABCD"
             autoComplete="off"
             autoCapitalize="characters"
-            disabled
+            autoCorrect="off"
+            spellCheck={false}
+            aria-describedby="room-code-hint"
           />
         </label>
-        <p id="room-code-hint" className="text-lg text-chalk/80">
-          Четыре буквы с экрана телевизора. Вход по коду заработает в следующем обновлении.
+        <p id="room-code-hint" className="-mt-3 text-lg text-chalk/80">
+          Четыре буквы с экрана телевизора
         </p>
-        <button
-          type="submit"
-          className="rounded-full border-4 border-ink bg-butter py-4 font-display text-xl font-bold text-ink shadow-[0_6px_0_var(--color-ink)] disabled:border-chalk/30 disabled:bg-transparent disabled:text-chalk/60 disabled:shadow-none"
-          disabled
-        >
+
+        <label className="flex flex-col gap-3">
+          <span className="font-display text-2xl font-bold text-butter">Ваше имя</span>
+          <input
+            className={`${fieldClass} text-2xl font-semibold`}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={PLAYER_NAME_MAX_LENGTH}
+            placeholder="Как вас показать на экране"
+            autoComplete="nickname"
+          />
+        </label>
+
+        {join.error && (
+          <p role="alert" className="text-lg font-semibold text-radish">
+            {join.error}
+          </p>
+        )}
+
+        <button type="submit" className={primaryButton} disabled={!ready || join.busy}>
           Войти
         </button>
       </form>

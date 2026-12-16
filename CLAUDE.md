@@ -12,6 +12,7 @@ verification. Keep the user informed with short summaries per stage.
 - `services/core` — Fastify + Socket.IO: REST API, WebSocket gateway, lobbies.
 - `services/game-quiz` — quiz game engine (headless, talks to core via Redis).
 - `packages/protocol` — shared zod schemas and types for all messages.
+- `scripts/` — dev tooling, e.g. the lobby smoke test.
 - `infra/` — Caddy config and other deployment files.
 - `compose.yaml` — the whole stack.
 
@@ -23,6 +24,8 @@ verification. Keep the user informed with short summaries per stage.
 - `npm run dev` — run core, game-quiz and the Vite dev server with reload
   (web on http://localhost:5173, also reachable from phones on the LAN).
 - `npm run check` — typecheck + lint + format check. Run before finishing work.
+- `npm test` — unit tests (Vitest).
+- `npm run smoke` — end-to-end lobby flow over real sockets; needs `npm run dev`.
 - `docker compose up --build -d` — full stack behind Caddy on
   http://localhost:8080.
 
@@ -36,6 +39,9 @@ verification. Keep the user informed with short summaries per stage.
 - Every message between clients, core and games is defined as a zod schema in
   `packages/protocol` and validated at the boundary.
 - Game services never open WebSockets to clients; they use the Redis bus.
+  The contract is documented in `docs/GAME_PROTOCOL.md`; keep it in sync.
+- To test phones in dev, open the TV screen via the LAN IP (not localhost):
+  the QR code uses the screen's own origin.
 - Screen (`/tv`) UI is laid out in a fixed 1920×1080 canvas inside
   `ScaledStage`; use pixel sizes relative to that canvas. Phone UI is regular
   responsive layout.
