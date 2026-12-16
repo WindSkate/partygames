@@ -1,63 +1,54 @@
-import type { GameManifest, HealthResponse } from '@freepotato/protocol';
+import type { GameManifest } from '@freepotato/protocol';
 import { usePolling } from '../lib/usePolling.ts';
+import { GameTile } from '../tv/GameTile.tsx';
 import { ScaledStage } from '../tv/ScaledStage.tsx';
+import { Potato } from '../ui/Potato.tsx';
+import { Wordmark } from '../ui/Wordmark.tsx';
 
-const POLL_INTERVAL_MS = 5000;
+const GAMES_POLL_INTERVAL_MS = 10_000;
 
-/** Shared screen (TV/PC). Stage 0: shows service health and the registered games. */
+/** Shared screen (TV/PC): pick a game to start a lobby. */
 export function TvHome() {
-  const health = usePolling<HealthResponse>('/api/health', POLL_INTERVAL_MS);
-  const games = usePolling<GameManifest[]>('/api/games', POLL_INTERVAL_MS);
+  const games = usePolling<GameManifest[]>('/api/games', GAMES_POLL_INTERVAL_MS);
 
   return (
     <ScaledStage>
-      <div className="flex h-full flex-col items-center justify-center gap-16 bg-gradient-to-b from-night to-[#3a2160] p-24">
-        <h1 className="text-[160px] leading-none font-black tracking-tight text-potato">
-          freepotato
-        </h1>
-        <p className="text-5xl text-white/80">Игры для компании на большом экране</p>
+      <div className="relative h-full overflow-hidden bg-ultra px-[96px] pt-[72px]">
+        <Potato className="absolute right-[-170px] bottom-[-230px] w-[940px] -rotate-8 motion-safe:animate-rise" />
 
-        <div className="grid w-full max-w-[1400px] grid-cols-2 gap-12">
-          <section className="rounded-3xl bg-white/10 p-10">
-            <h2 className="mb-6 text-4xl font-bold">Сервисы</h2>
-            {health.error || !health.data ? (
-              <p className="text-3xl text-red-300">core недоступен</p>
-            ) : (
-              <ul className="space-y-3 text-3xl">
-                {Object.entries(health.data.dependencies).map(([name, status]) => (
-                  <li key={name} className="flex justify-between">
-                    <span>{name}</span>
-                    <span className={status === 'ok' ? 'text-green-300' : 'text-red-300'}>
-                      {status === 'ok' ? 'работает' : 'ошибка'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+        <div className="relative flex flex-col">
+          <Wordmark className="text-[44px] text-chalk" />
 
-          <section className="rounded-3xl bg-white/10 p-10">
-            <h2 className="mb-6 text-4xl font-bold">Игры</h2>
-            {games.data && games.data.length > 0 ? (
-              <ul className="space-y-4">
-                {games.data.map((game) => (
-                  <li key={game.id}>
-                    <div className="text-3xl font-semibold">{game.title}</div>
-                    <div className="text-2xl text-white/70">
-                      {game.description} · {game.minPlayers}–{game.maxPlayers} игроков
-                    </div>
-                  </li>
-                ))}
-              </ul>
+          <h1 className="mt-[64px] font-display text-[150px] leading-[0.95] font-extrabold tracking-[-0.02em] text-butter">
+            Во что играем?
+          </h1>
+
+          <div className="mt-[60px] flex items-stretch gap-12">
+            {games.error && !games.data ? (
+              <p className="max-w-[900px] text-[36px] leading-snug">
+                Список игр не загрузился: сервер не отвечает. Проверьте, что он запущен, — экран
+                обновится сам.
+              </p>
             ) : (
-              <p className="text-3xl text-white/60">Нет доступных игр</p>
+              <>
+                {games.data?.map((game) => (
+                  <GameTile
+                    key={game.id}
+                    game={game}
+                    onSelect={() => {
+                      // Lobby creation arrives in stage 1.
+                    }}
+                  />
+                ))}
+                {games.data && (
+                  <div className="flex w-[480px] items-center rounded-[40px] border-[6px] border-dashed border-chalk/45 p-10 text-[32px] leading-snug text-chalk/75">
+                    Новые игры появятся здесь
+                  </div>
+                )}
+              </>
             )}
-          </section>
+          </div>
         </div>
-
-        <p className="text-2xl text-white/50">
-          Масштаб экрана: клавиши + / − / 0 или панель в углу
-        </p>
       </div>
     </ScaledStage>
   );

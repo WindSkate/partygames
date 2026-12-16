@@ -1,9 +1,30 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/unbounded';
+@import '@fontsource-variable/onest';
 
 @theme {
-  --color-potato: #d9a441;
-  --color-night: #1c1230;
-  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* Palette: a crisp-packet sticker on a living-room TV. */
+  --color-ultra: #2b3cd9;
+  --color-ink: #10195e;
+  --color-butter: #ffd54f;
+  --color-spud: #e7b25c;
+  --color-spud-dark: #b67d35;
+  --color-chalk: #f4f3ff;
+  --color-radish: #ff5c7a;
+
+  --font-display: 'Unbounded Variable', 'Arial Black', sans-serif;
+  --font-sans: 'Onest Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  --animate-rise: rise 900ms cubic-bezier(0.2, 1.4, 0.4, 1) 200ms both;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(60%) rotate(4deg);
+  }
+  to {
+    transform: translateY(0) rotate(-8deg);
+  }
 }
 
 html,
@@ -13,5 +34,5 @@ body,
 }
 
 body {
-  @apply bg-night text-white antialiased;
+  @apply bg-ultra font-sans text-chalk antialiased;
 }

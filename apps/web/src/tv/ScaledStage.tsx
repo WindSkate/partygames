@@ -41,10 +41,10 @@ export function ScaledStage({ children }: { children: ReactNode }) {
   }, [increase, decrease, reset]);
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-black">
+    <div className="fixed inset-0 overflow-hidden bg-ink">
       <div
         data-testid="tv-stage"
-        className="absolute top-0 left-0 overflow-hidden bg-night"
+        className="absolute top-0 left-0 overflow-hidden bg-ultra"
         style={{
           width: STAGE_WIDTH,
           height: STAGE_HEIGHT,
@@ -62,10 +62,10 @@ export function ScaledStage({ children }: { children: ReactNode }) {
 /** Rendered outside the scaled canvas so it stays usable at any scale. */
 function ScaleControls({ stage, visible }: { stage: StageScale; visible: boolean }) {
   const buttonClass =
-    'min-w-10 rounded-md bg-white/15 px-3 py-1.5 text-lg font-semibold hover:bg-white/30 focus:bg-white/30 focus:outline-2 focus:outline-potato';
+    'min-w-10 rounded-md bg-white/15 px-3 py-1.5 text-lg font-semibold hover:bg-white/30 focus:bg-white/30 focus:outline-2 focus:outline-radish';
   return (
     <div
-      className={`fixed right-3 bottom-3 flex items-center gap-2 rounded-lg bg-black/70 p-2 text-white transition-opacity duration-300 ${
+      className={`fixed right-3 bottom-3 flex items-center gap-2 rounded-lg bg-ink/90 p-2 text-white transition-opacity duration-300 ${
         visible ? 'opacity-100' : 'pointer-events-none opacity-0'
       }`}
       aria-label="Масштаб экрана"

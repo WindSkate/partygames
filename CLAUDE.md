@@ -39,6 +39,10 @@ verification. Keep the user informed with short summaries per stage.
 - Screen (`/tv`) UI is laid out in a fixed 1920×1080 canvas inside
   `ScaledStage`; use pixel sizes relative to that canvas. Phone UI is regular
   responsive layout.
+- Visual style: colour and font tokens live in `apps/web/src/styles.css`
+  (`ultra`, `ink`, `butter`, `spud`, `chalk`, `radish`; Unbounded for display,
+  Onest for text, both self-hosted). Use the tokens, not raw colours; the
+  potato mascot is `apps/web/src/ui/Potato.tsx`.
 - When adding a new workspace package, add its `package.json` to the COPY
   lists in `infra/node-service.Dockerfile` and `infra/web.Dockerfile`
   (`npm ci` needs every workspace manifest), and a service to `compose.yaml`.
