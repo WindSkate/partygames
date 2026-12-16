@@ -1,0 +1,20 @@
+{
+  "name": "@freepotato/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --watch src/main.ts",
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@freepotato/protocol": "*",
+    "@aws-sdk/client-s3": "^3.1192.0",
+    "fastify": "^5.12.10",
+    "ioredis": "^6.2.0",
+    "postgres": "^4.3.0",
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
+  }
+}

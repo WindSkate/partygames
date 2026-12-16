@@ -1,0 +1,15 @@
+{
+  "name": "@freepotato/game-quiz",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --watch src/main.ts",
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@freepotato/protocol": "*",
+    "ioredis": "^6.2.0"
+  }
+}

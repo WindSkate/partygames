@@ -1,0 +1,47 @@
+# freepotato
+
+Party-games website: a shared screen (TV/PC) hosts a lobby, players join and
+play from their phones. Full plan and product decisions: `docs/PLAN.md`.
+
+The user does not write code by hand; the agent owns implementation and
+verification. Keep the user informed with short summaries per stage.
+
+## Layout
+
+- `apps/web` — React + Vite SPA. `/` player (phone) UI, `/tv` screen UI.
+- `services/core` — Fastify + Socket.IO: REST API, WebSocket gateway, lobbies.
+- `services/game-quiz` — quiz game engine (headless, talks to core via Redis).
+- `packages/protocol` — shared zod schemas and types for all messages.
+- `infra/` — Caddy config and other deployment files.
+- `compose.yaml` — the whole stack.
+
+## Commands
+
+- `npm install` — install all workspaces.
+- `npm run infra:up` / `npm run infra:down` — start/stop Postgres, Redis,
+  SeaweedFS in Docker for local development.
+- `npm run dev` — run core, game-quiz and the Vite dev server with reload
+  (web on http://localhost:5173, also reachable from phones on the LAN).
+- `npm run check` — typecheck + lint + format check. Run before finishing work.
+- `docker compose up --build -d` — full stack behind Caddy on
+  http://localhost:8080.
+
+## Conventions
+
+- All code, comments, commit messages and docs are in English.
+- TypeScript everywhere, strict mode. Backend `.ts` runs directly on Node via
+  native type stripping: use only erasable syntax (no `enum`, `namespace`,
+  parameter properties), use `import type` for types, and include the `.ts`
+  extension in relative imports.
+- Every message between clients, core and games is defined as a zod schema in
+  `packages/protocol` and validated at the boundary.
+- Game services never open WebSockets to clients; they use the Redis bus.
+- Screen (`/tv`) UI is laid out in a fixed 1920×1080 canvas inside
+  `ScaledStage`; use pixel sizes relative to that canvas. Phone UI is regular
+  responsive layout.
+- When adding a new workspace package, add its `package.json` to the COPY
+  lists in `infra/node-service.Dockerfile` and `infra/web.Dockerfile`
+  (`npm ci` needs every workspace manifest), and a service to `compose.yaml`.
+- Configuration comes from environment variables (`.env`, see `.env.example`);
+  never commit secrets.
+- Work on a branch per stage; commit only when the user asks.
