@@ -20,9 +20,28 @@ SET games:manifest:<gameId> <manifest JSON> EX 30
   "description": "…",
   "minPlayers": 1,
   "maxPlayers": 12,
-  "version": "0.1.0"
+  "version": "0.2.0",
+  "settings": [
+    {
+      "type": "number",
+      "id": "questionDuration",
+      "label": "Время на ответ",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "unit": "сек",
+      "default": 30
+    }
+  ]
 }
 ```
+
+`settings` describes the lobby settings (`select`, `number`, `toggle`; see
+`GameSettingSchema`). core shows them to the captain, validates every change
+against the current manifest and passes the chosen values in `start`. Since
+the manifest is rewritten on every heartbeat, options can change at runtime
+(the quiz lists its question packs this way); values that disappear fall back
+to their defaults when a game starts.
 
 `core` lists the game while the key exists and refuses to start a room if no
 instance is subscribed to the game's command channel.
@@ -34,7 +53,7 @@ Subscribe to `games:<gameId>:commands`. Each message is a JSON object with a
 
 | type      | fields                            | meaning                                                      |
 | --------- | --------------------------------- | ------------------------------------------------------------ |
-| `start`   | `roomCode`, `players`, `settings` | A room started this game. Create its state.                  |
+| `start`   | `roomCode`, `players`, `settings` | A room started (or restarted) this game. Create its state.   |
 | `stop`    | `roomCode`                        | The room left the game (back to lobby). Drop its state.      |
 | `players` | `roomCode`, `players`             | Roster changed mid-game: join, leave, disconnect, reconnect. |
 | `input`   | `roomCode`, `playerId`, `payload` | A player sent input. `payload` is game-defined; validate it. |
@@ -59,7 +78,16 @@ replays them to a reloaded screen or a reconnecting phone. The game's web UI
 that is back in the lobby are ignored.
 
 The server owns all timing (question timers, deadlines). Put absolute deadlines
-(epoch milliseconds) into views; clients only render the countdown.
+(epoch milliseconds) into views; clients only render the countdown. Browsers
+align their clocks with core through the `clock:sync` socket event, and core
+and game services share the host clock.
+
+## Storage
+
+A game that needs a database owns its own Postgres schema (the quiz uses
+`quiz`) and applies its SQL migrations at startup with `runMigrations` from
+`packages/server-kit`. core stores every finished game in
+`core.game_sessions` (players, settings and the `results` payload).
 
 ## Delivery guarantees
 

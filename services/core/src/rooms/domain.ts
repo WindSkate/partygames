@@ -1,6 +1,10 @@
 import {
+  isValidSettingValue,
+  normalizeSettings,
   PLAYER_COLOR_COUNT,
   type ErrorCode,
+  type GameSetting,
+  type GameSettings,
   type GameManifest,
   type PlayerPublic,
   type RoomStatus,
@@ -30,6 +34,10 @@ export interface Room {
   /** Secret held by the screen that created the room. */
   hostToken: string;
   createdAt: number;
+  /** When the current or last game started. */
+  startedAt: number | null;
+  settingDefs: GameSetting[];
+  settings: GameSettings;
   results: unknown;
 }
 
@@ -62,6 +70,9 @@ export function createRoom(params: {
     captainId: null,
     hostToken: params.hostToken,
     createdAt: params.now,
+    startedAt: null,
+    settingDefs: params.game.settings,
+    settings: normalizeSettings(params.game.settings, {}),
     results: null,
   };
 }
@@ -139,11 +150,42 @@ export function transferCaptain(room: Room, actor: Actor, targetId: string): Roo
   return { ...room, captainId: targetId };
 }
 
-export function startGame(room: Room, actor: Actor): Room {
+/**
+ * Applies a settings patch from the captain or the screen. `defs` are the game's
+ * current descriptors (packs may have changed since the room was created).
+ */
+export function updateSettings(
+  room: Room,
+  actor: Actor,
+  patch: Record<string, unknown>,
+  defs: GameSetting[],
+): Room {
+  assertCanControl(room, actor);
+  if (room.status === 'playing') throw new DomainError('WRONG_STATE');
+  for (const [id, value] of Object.entries(patch)) {
+    const def = defs.find((setting) => setting.id === id);
+    if (!def || !isValidSettingValue(def, value)) throw new DomainError('INVALID_REQUEST');
+  }
+  return {
+    ...room,
+    settingDefs: defs,
+    settings: normalizeSettings(defs, { ...room.settings, ...patch }),
+  };
+}
+
+/** `defs` refresh the settings so a removed option falls back to its default. */
+export function startGame(room: Room, actor: Actor, defs: GameSetting[], now: number): Room {
   assertCanControl(room, actor);
   if (room.status === 'playing') throw new DomainError('WRONG_STATE');
   if (room.players.length < room.minPlayers) throw new DomainError('NOT_ENOUGH_PLAYERS');
-  return { ...room, status: 'playing', results: null };
+  return {
+    ...room,
+    status: 'playing',
+    startedAt: now,
+    settingDefs: defs,
+    settings: normalizeSettings(defs, room.settings),
+    results: null,
+  };
 }
 
 export function backToLobby(room: Room, actor: Actor): Room {
@@ -175,5 +217,7 @@ export function toRoomView(room: Room): RoomView {
     status: room.status,
     players: toPublicPlayers(room),
     captainId: room.captainId,
+    settingDefs: room.settingDefs,
+    settings: room.settings,
   };
 }

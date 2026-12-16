@@ -10,6 +10,7 @@ import {
   ScreenAttachPayloadSchema,
   ScreenCreatePayloadSchema,
   TransferCaptainPayloadSchema,
+  UpdateSettingsPayloadSchema,
   type AckResult,
   type ClientToServerEvents,
   type ServerToClientEvents,
@@ -168,6 +169,14 @@ export function registerSocketHandlers(
       await service.transferCaptain(code, actor, playerId);
       return {};
     });
+
+    handle('room:updateSettings', UpdateSettingsPayloadSchema, async ({ settings }) => {
+      const { code, actor } = session(socket);
+      await service.updateSettings(code, actor, settings);
+      return {};
+    });
+
+    handle('clock:sync', EmptyPayloadSchema, async () => ({ now: Date.now() }));
 
     handle('room:start', EmptyPayloadSchema, async () => {
       const { code, actor } = session(socket);

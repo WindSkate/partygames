@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { RoomView } from '@freepotato/protocol';
+import { syncClock } from '../lib/clock.ts';
 import type { ClientError } from '../lib/errors.ts';
 import { session } from '../lib/session.ts';
 import { getSocket, request } from '../lib/socket.ts';
@@ -57,6 +58,7 @@ export function useRoomSession(role: 'screen' | 'player', code: string): RoomSes
 
     const onConnect = () => {
       update({ connected: true });
+      void syncClock();
       void attach();
     };
     const onDisconnect = () => update({ connected: false });

@@ -11,6 +11,9 @@
   --color-spud-dark: #b67d35;
   --color-chalk: #f4f3ff;
   --color-radish: #ff5c7a;
+  /* Answer feedback: right and wrong. */
+  --color-correct: #3ad889;
+  --color-wrong: #ff5340;
 
   --font-display: 'Unbounded Variable', 'Arial Black', sans-serif;
   --font-sans: 'Onest Variable', system-ui, 'Segoe UI', Roboto, sans-serif;

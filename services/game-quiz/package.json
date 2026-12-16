@@ -10,6 +10,9 @@
   },
   "dependencies": {
     "@freepotato/protocol": "*",
-    "ioredis": "^6.2.0"
+    "@freepotato/server-kit": "*",
+    "ioredis": "^6.2.0",
+    "postgres": "^4.3.0",
+    "zod": "^4.6.7"
   }
 }

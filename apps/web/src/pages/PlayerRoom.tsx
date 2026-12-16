@@ -65,12 +65,14 @@ export function PlayerRoom() {
       </header>
 
       {room.status !== 'lobby' && (
-        <div
-          className="rounded-2xl border-4 border-ink px-4 py-3 text-ink"
-          style={{ backgroundColor: playerColor(me.colorIndex) }}
-        >
-          <span className="text-sm font-medium">Вы играете как</span>
-          <div className="truncate font-display text-2xl font-bold">{me.name}</div>
+        <div className="flex items-center gap-2 text-chalk/85">
+          <span
+            className="size-4 shrink-0 rounded-full border-2 border-ink"
+            style={{ backgroundColor: playerColor(me.colorIndex) }}
+          />
+          <span className="truncate">
+            Вы играете как <span className="font-semibold text-chalk">{me.name}</span>
+          </span>
         </div>
       )}
 

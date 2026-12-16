@@ -1,7 +1,10 @@
 import type { Redis } from 'ioredis';
+import type { Sql } from 'postgres';
+import type { FastifyBaseLogger } from 'fastify';
 import { RedisChannels, type GameCommand, type GameEvent } from '@freepotato/protocol';
 import type { GameBus } from '../games/bus.ts';
 import { getGame } from '../games/registry.ts';
+import { saveGameSession } from '../history.ts';
 import * as domain from './domain.ts';
 import { DomainError, type Actor, type Room } from './domain.ts';
 import { generatePlayerId, generateRoomCode, generateToken } from './ids.ts';
@@ -20,6 +23,8 @@ export interface RoomNotifier {
 
 interface RoomServiceDeps {
   redis: Redis;
+  sql: Sql;
+  log: FastifyBaseLogger;
   store: RoomStore;
   bus: GameBus;
   notifier: RoomNotifier;
@@ -92,12 +97,21 @@ export class RoomService {
     await this.#mutate(code, (room) => domain.transferCaptain(room, actor, targetId));
   }
 
+  async updateSettings(code: string, actor: Actor, patch: Record<string, unknown>): Promise<void> {
+    await this.#mutate(code, async (current) => {
+      const game = await getGame(this.#deps.redis, current.gameId);
+      if (!game) throw new DomainError('GAME_NOT_AVAILABLE');
+      return domain.updateSettings(current, actor, patch, game.settings);
+    });
+  }
+
   async start(code: string, actor: Actor): Promise<void> {
     const room = await this.#mutate(code, async (current) => {
-      const next = domain.startGame(current, actor);
-      if (!(await this.#gameIsRunning(current.gameId))) {
+      const game = await getGame(this.#deps.redis, current.gameId);
+      if (!game || !(await this.#gameIsRunning(current.gameId))) {
         throw new DomainError('GAME_NOT_AVAILABLE');
       }
+      const next = domain.startGame(current, actor, game.settings, Date.now());
       await this.#deps.store.clearViews(code);
       return next;
     });
@@ -106,7 +120,7 @@ export class RoomService {
       type: 'start',
       roomCode: code,
       players: domain.toPublicPlayers(room),
-      settings: {},
+      settings: room.settings,
     });
   }
 
@@ -142,11 +156,21 @@ export class RoomService {
         await this.#deps.store.setPlayerView(room.code, event.playerId, event.view);
         this.#deps.notifier.playerView(room.code, event.playerId, event.view);
         return;
-      case 'finished':
-        await this.#mutate(room.code, (current) =>
-          current.status === 'playing' ? domain.finishGame(current, event.results) : current,
-        );
+      case 'finished': {
+        let finished: Room | null = null;
+        await this.#mutate(room.code, (current) => {
+          if (current.status !== 'playing') return current;
+          finished = domain.finishGame(current, event.results);
+          return finished;
+        });
+        if (finished) {
+          // History is best effort: a database hiccup must not break the room.
+          await saveGameSession(this.#deps.sql, finished, event.results).catch((error: unknown) => {
+            this.#deps.log.error({ err: error, room: room.code }, 'failed to save game session');
+          });
+        }
         return;
+      }
     }
   }
 
