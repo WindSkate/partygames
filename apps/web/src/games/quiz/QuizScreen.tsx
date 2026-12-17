@@ -10,7 +10,7 @@ import { useScreenAudio } from '../../audio/useScreenAudio.ts';
 import { useCountdown } from '../../lib/clock.ts';
 import { pointsWord } from '../../lib/plural.ts';
 import { playerColor } from '../../ui/playerColors.ts';
-import { Potato } from '../../ui/Potato.tsx';
+import { Mascot } from '../../ui/Mascot.tsx';
 import type { GameScreenProps } from '../registry.ts';
 import { OPTION_LETTERS } from './letters.ts';
 
@@ -44,7 +44,7 @@ function Intro({ total, deadline }: { total: number; deadline: number }) {
   const seconds = Math.ceil(useCountdown(deadline) / 1000);
   return (
     <div className="relative flex h-full flex-col justify-center overflow-hidden px-[96px] pb-[96px]">
-      <Potato className="absolute right-[-120px] bottom-[-200px] w-[820px] -rotate-8" />
+      <Mascot className="absolute right-[140px] bottom-[48px] w-[460px]" />
       <h1 className="font-display text-[150px] leading-none font-extrabold text-butter">
         Приготовьтесь!
       </h1>
@@ -67,6 +67,11 @@ function Question({ state }: { state: QuestionState }) {
     <div className="flex h-full flex-col px-[72px] pb-[56px]">
       <div className="flex items-center justify-between gap-12">
         <div className="flex items-center gap-8">
+          {/* Small enough to sit in the row without making it taller; cheers at each reveal. */}
+          <Mascot
+            className="-my-[30px] h-[116px] w-[101px] shrink-0"
+            reaction={reveal ? { type: 'cheer', id: state.index } : null}
+          />
           <span className="text-[32px] text-chalk/75">
             Вопрос {state.index + 1} из {state.total}
           </span>
@@ -291,7 +296,7 @@ function Standings({
 }) {
   return (
     <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[56px]">
-      <Potato className="absolute right-[-160px] bottom-[-260px] w-[640px] -rotate-8 opacity-90" />
+      <Mascot className="absolute right-[48px] bottom-[32px] w-[330px]" />
       <h1 className="font-display text-[72px] leading-none font-extrabold text-butter">{title}</h1>
       <StandingsTable standings={standings.slice(0, VISIBLE_ROWS)} showDelta={showDelta} />
     </div>
@@ -366,7 +371,7 @@ function Final({ standings }: { standings: QuizStanding[] }) {
   const best = winners[0]?.score ?? 0;
   return (
     <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[56px]">
-      <Potato className="absolute right-[-160px] bottom-[-260px] w-[640px] -rotate-8 opacity-90" />
+      <Mascot mood="cheer" className="absolute right-[48px] bottom-[32px] w-[330px]" />
       <h1 className="font-display text-[88px] leading-none font-extrabold text-butter">
         {headline}
       </h1>

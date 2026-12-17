@@ -131,8 +131,14 @@ backend build step; `tsc` is used only for type checking.
   blush) shown on the screen only: idle (breathing, blinking, looking around),
   dancing in time with the track's BPM with intensity from a live audio
   analyser, "listening" while the music is ducked for a question sound, and
-  reactions to events (waves at a new player, cheers at the end of a round).
-  Transform-only animations; respects reduced motion.
+  reactions to events (waves when a player joins, cheers at each answer
+  reveal and on the results screen). It stands in the lobby corner, on the
+  intro and standings screens, and small next to the question counter.
+  The audio engine taps the mix before volume and mute into an analyser (so
+  the mascot dances on a TV turned down) and exposes the playing track's
+  position; a beat tracker takes the beat from position × BPM and nudges the
+  phase toward bass hits (without a BPM it estimates the period from the
+  hits). Transform-only animations; reduced motion keeps it still, blinking.
 - **4.4 Polish.** Phase transition animations, short UI sounds synthesized in
   code, a TV readability pass, phone UX (screen wake lock, vibration, clear
   waiting/reconnecting states, no accidental zoom or scroll).

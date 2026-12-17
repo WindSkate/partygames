@@ -66,7 +66,9 @@ verification. Keep the user informed with short summaries per stage.
 - Visual style: colour and font tokens live in `apps/web/src/styles.css`
   (`ultra`, `ink`, `butter`, `spud`, `chalk`, `radish`; Unbounded for display,
   Onest for text, both self-hosted). Use the tokens, not raw colours; the
-  potato mascot is `apps/web/src/ui/Potato.tsx`.
+  potato logo is `apps/web/src/ui/Potato.tsx`, the animated mascot that dances
+  to the screen's music is `apps/web/src/ui/Mascot.tsx` (poses in
+  `mascotPose.ts`, beat in `apps/web/src/audio/beat.ts`).
 - When adding a new workspace package, add its `package.json` to the COPY
   lists in `infra/node-service.Dockerfile` and `infra/web.Dockerfile`
   (`npm ci` needs every workspace manifest), and a service to `compose.yaml`.

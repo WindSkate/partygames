@@ -24,6 +24,22 @@ export interface AudioSnapshot extends AudioSettings {
 const SETTINGS_KEY = 'freepotato.audio';
 const DEFAULT_SETTINGS: AudioSettings = { muted: false, music: 0.6, effects: 0.9 };
 
+/** Loudness of what plays, before the user's volume and mute; 0..1. */
+export interface AudioLevels {
+  /** Kick drum range, roughly 40–180 Hz. */
+  bass: number;
+  /** The whole spectrum up to ~5 kHz. */
+  energy: number;
+}
+
+/** Position in the current music track, for moving in time with it. */
+export interface MusicClock {
+  trackId: string;
+  /** Seconds into the track. */
+  time: number;
+  bpm: number | null;
+}
+
 /** Seconds. */
 const CROSSFADE = 2.5;
 const DUCK_DOWN = 0.8;
@@ -64,8 +80,9 @@ const curve = (level: number) => level * level;
  * sounds on an effects bus, and ducking of the music while an effect that asks
  * for it plays. One instance per page (see `screenAudio`).
  *
- *   music decks → duck → music bus ┐
- *   question sounds → effects bus ─┴→ master → speakers
+ *   music decks → duck → music bus ────────────┐
+ *   question sounds → effects in → effects bus ─┴→ master → speakers
+ *   duck + effects in → analyser (levels for the mascot, before volume and mute)
  */
 export class ScreenAudio {
   #context: AudioContext | null = null;
@@ -73,6 +90,9 @@ export class ScreenAudio {
   #musicBus: GainNode | null = null;
   #duck: GainNode | null = null;
   #effectsBus: GainNode | null = null;
+  #effectsIn: GainNode | null = null;
+  #analyser: AnalyserNode | null = null;
+  #spectrum: Uint8Array<ArrayBuffer> | null = null;
 
   #settings = loadSettings();
   #blocked = false;
@@ -152,7 +172,7 @@ export class ScreenAudio {
     const graph = this.#ensureGraph();
     if (!graph || this.#connected.has(element)) return;
     this.#connected.add(element);
-    graph.context.createMediaElementSource(element).connect(graph.effectsBus);
+    graph.context.createMediaElementSource(element).connect(graph.effectsIn);
   }
 
   /** Fades the music out until the returned release function is called. */
@@ -178,6 +198,32 @@ export class ScreenAudio {
     });
   }
 
+  // --- For visuals
+
+  /** Current loudness; null before any sound was set up. Cheap enough to call every frame. */
+  readLevels(): AudioLevels | null {
+    const analyser = this.#analyser;
+    const spectrum = this.#spectrum;
+    if (!analyser || !spectrum || this.#context?.state !== 'running') return null;
+    analyser.getByteFrequencyData(spectrum);
+    const binHz = this.#context.sampleRate / analyser.fftSize;
+    const average = (fromHz: number, toHz: number) => {
+      const from = Math.max(1, Math.floor(fromHz / binHz));
+      const to = Math.max(from, Math.min(spectrum.length - 1, Math.ceil(toHz / binHz)));
+      let sum = 0;
+      for (let bin = from; bin <= to; bin++) sum += spectrum[bin]!;
+      return sum / (to - from + 1) / 255;
+    };
+    return { bass: average(40, 180), energy: average(40, 5000) };
+  }
+
+  /** The music track playing now; null when none is (or it is paused by the browser). */
+  musicClock(): MusicClock | null {
+    const deck = this.#deck;
+    if (!deck || deck.element.paused) return null;
+    return { trackId: deck.track.id, time: deck.element.currentTime, bpm: deck.track.bpm };
+  }
+
   // --- Internals
 
   #ensureGraph() {
@@ -188,9 +234,23 @@ export class ScreenAudio {
       const musicBus = context.createGain();
       const duck = context.createGain();
       const effectsBus = context.createGain();
+      const effectsIn = context.createGain();
       duck.connect(musicBus).connect(master);
-      effectsBus.connect(master);
+      effectsIn.connect(effectsBus).connect(master);
       master.connect(context.destination);
+      // The analyser hears the mix before volume and mute, so the mascot dances
+      // even on a TV turned down. A silent path to the speakers keeps it running.
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.5;
+      duck.connect(analyser);
+      effectsIn.connect(analyser);
+      const silent = context.createGain();
+      silent.gain.value = 0;
+      analyser.connect(silent).connect(context.destination);
+      this.#analyser = analyser;
+      this.#spectrum = new Uint8Array(analyser.frequencyBinCount);
+      this.#effectsIn = effectsIn;
       this.#context = context;
       this.#master = master;
       this.#musicBus = musicBus;
@@ -206,7 +266,7 @@ export class ScreenAudio {
     return {
       context: this.#context,
       duck: this.#duck!,
-      effectsBus: this.#effectsBus!,
+      effectsIn: this.#effectsIn!,
     };
   }
 
