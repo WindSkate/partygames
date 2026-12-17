@@ -1,6 +1,8 @@
 name: freepotato
 
 # Infrastructure ports are published on 127.0.0.1 only, for local development tools.
+# Persistent data lives in plain folders under DATA_DIR (default ./.data), so it is
+# easy to find, back up and move; `docker compose down -v` does not delete it.
 # The site itself is served by the `web` service (Caddy) on HTTP_PORT.
 
 services:
@@ -12,7 +14,10 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-freepotato}
       POSTGRES_DB: ${POSTGRES_DB:-freepotato}
     volumes:
-      - postgres-data:/var/lib/postgresql
+      - ${DATA_DIR:-./.data}/postgres:/var/lib/postgresql
+    # A shutdown checkpoint on a bind mount can take longer than Docker's default
+    # 10 s; being killed mid-way forces crash recovery on the next start.
+    stop_grace_period: 1m
     ports:
       - 127.0.0.1:5432:5432
     healthcheck:
@@ -25,7 +30,7 @@ services:
     image: redis:8-alpine
     restart: unless-stopped
     volumes:
-      - redis-data:/data
+      - ${DATA_DIR:-./.data}/redis:/data
     ports:
       - 127.0.0.1:6379:6379
     healthcheck:
@@ -44,7 +49,7 @@ services:
       S3_BUCKET: ${S3_BUCKET:-media}
     volumes:
       - ./infra/seaweedfs/entrypoint.sh:/opt/freepotato/entrypoint.sh:ro
-      - seaweedfs-data:/data
+      - ${DATA_DIR:-./.data}/seaweedfs:/data
     ports:
       - 127.0.0.1:8333:8333
     healthcheck:
@@ -99,8 +104,3 @@ services:
       - ${HTTP_PORT:-8080}:80
     depends_on:
       - core
-
-volumes:
-  postgres-data:
-  redis-data:
-  seaweedfs-data:
