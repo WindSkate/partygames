@@ -1,0 +1,16 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - run: |
+          cd ~/projects/partygames
+          git pull origin main
+          mkdir -p .data
+          docker compose up -d --build
