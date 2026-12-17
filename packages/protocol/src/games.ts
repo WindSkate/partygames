@@ -1,5 +1,16 @@
 import { z } from 'zod';
 
+/** One choice of a `select` setting. `description` and `badge` show on cards only. */
+export const SelectOptionSchema = z.object({
+  value: z.string(),
+  label: z.string(),
+  /** A line or two about the option, e.g. what a question pack is about. */
+  description: z.string().optional(),
+  /** A short fact in a corner of the card, e.g. "24 вопроса". */
+  badge: z.string().optional(),
+});
+export type SelectOption = z.infer<typeof SelectOptionSchema>;
+
 /**
  * Lobby setting a game exposes. core stores the values per room, the captain
  * edits them, and the game receives them in the `start` command.
@@ -9,8 +20,14 @@ export const GameSettingSchema = z.discriminatedUnion('type', [
     type: z.literal('select'),
     id: z.string(),
     label: z.string(),
-    options: z.array(z.object({ value: z.string(), label: z.string() })).min(1),
+    options: z.array(SelectOptionSchema).min(1),
     default: z.string(),
+    /**
+     * `cards`: show every option as a card, on the screen for everyone and on
+     * the captain's phone. Meant for the setting that defines the game's
+     * content (the quiz's question pack); the screen shows one such setting.
+     */
+    display: z.literal('cards').optional(),
   }),
   z.object({
     type: z.literal('number'),

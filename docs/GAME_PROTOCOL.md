@@ -43,6 +43,13 @@ the manifest is rewritten on every heartbeat, options can change at runtime
 (the quiz lists its question packs this way); values that disappear fall back
 to their defaults when a game starts.
 
+A `select` setting may set `"display": "cards"` for the choice that defines the
+game's content (the quiz's question pack). The lobby screen then shows every
+option as a card, with the chosen one highlighted, so the whole room sees what
+the captain picks; the captain's phone shows the same cards. Options may carry
+`description` and `badge` (a short fact such as "24 вопроса"), shown on the
+cards only. The screen shows one such setting; mark at most one per game.
+
 `core` lists the game while the key exists and refuses to start a room if no
 instance is subscribed to the game's command channel.
 

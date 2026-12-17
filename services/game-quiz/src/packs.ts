@@ -14,12 +14,15 @@ import type { QuizQuestion } from './quiz-game.ts';
 export interface PlayablePack {
   slug: string;
   title: string;
+  description: string;
   questionCount: number;
 }
 
 export async function listPlayablePacks(sql: Sql): Promise<PlayablePack[]> {
-  const rows = await sql<{ slug: string; title: string; question_count: number }[]>`
-    select p.slug, p.title, count(q.id)::int as question_count
+  const rows = await sql<
+    { slug: string; title: string; description: string; question_count: number }[]
+  >`
+    select p.slug, p.title, p.description, count(q.id)::int as question_count
     from quiz.packs p
     join quiz.questions q on q.pack_id = p.id
     group by p.id
@@ -28,6 +31,7 @@ export async function listPlayablePacks(sql: Sql): Promise<PlayablePack[]> {
   return rows.map((row) => ({
     slug: row.slug,
     title: row.title,
+    description: row.description,
     questionCount: row.question_count,
   }));
 }

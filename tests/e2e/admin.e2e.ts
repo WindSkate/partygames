@@ -85,13 +85,11 @@ test('a pack made in the admin panel, with an image and a sound, is played on th
     await phone.getByRole('button', { name: 'Войти' }).click();
     await expect(phone).toHaveURL(new RegExp(`/play/${code}$`));
 
-    const packLabel = `${title} (1)`;
-    const packSelect = phone.locator('select', {
-      has: phone.locator('option', { hasText: packLabel }),
-    });
-    if ((await packSelect.count()) > 0) await packSelect.selectOption({ label: packLabel });
-    else await phone.getByRole('radio', { name: packLabel }).click();
-    await expect(tv.getByText(title)).toBeVisible();
+    // Packs are cards: on the captain's phone to pick, on the screen for everyone.
+    await phone.getByRole('radio', { name: title, exact: true }).click();
+    const chosenCard = tv.locator('[data-testid="option-card"][aria-current="true"]');
+    await expect(chosenCard).toContainText(title);
+    await expect(chosenCard).toContainText('1 вопрос');
     await phone.getByRole('button', { name: 'Начать игру' }).click();
 
     const image = tv.getByRole('img', { name: 'Иллюстрация к вопросу' });
