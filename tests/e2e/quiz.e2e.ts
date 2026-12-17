@@ -10,7 +10,7 @@ async function openPhone(browser: Browser, code: string, name: string): Promise<
     hasTouch: true,
   });
   const page = await context.newPage();
-  await page.goto(`/?code=${code}`);
+  await page.goto(`/join?code=${code}`);
   await page.getByLabel('Ваше имя').fill(name);
   await page.getByRole('button', { name: 'Войти' }).click();
   await expect(page).toHaveURL(new RegExp(`/play/${code}$`));
@@ -39,9 +39,10 @@ test('a full quiz: lobby, settings, five questions, results, back to lobby', asy
 }) => {
   const tvContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const tv = await tvContext.newPage();
-  await tv.goto('/tv');
+  await tv.goto('/');
+  await expect(tv.getByRole('link', { name: 'Подключиться к лобби' })).toBeVisible();
   await tv.getByRole('heading', { name: 'Квиз' }).click();
-  await expect(tv).toHaveURL(/\/tv\/room\/[A-Z]{4}$/);
+  await expect(tv).toHaveURL(/\/room\/[A-Z]{4}$/);
   const code = tv.url().slice(-4);
   await expect(tv.getByTestId('room-code')).toHaveText(code);
 
@@ -76,4 +77,29 @@ test('a full quiz: lobby, settings, five questions, results, back to lobby', asy
   await tv.getByRole('button', { name: 'В лобби' }).click();
   await expect(tv.getByTestId('room-code')).toHaveText(code);
   await expect(anna.getByRole('button', { name: 'Начать игру' })).toBeVisible();
+
+  // Closing the room asks first, then sends everyone away.
+  await tv.getByRole('button', { name: 'Закрыть комнату' }).click();
+  const dialog = tv.getByRole('alertdialog');
+  await expect(dialog).toContainText(`Закрыть комнату ${code}?`);
+  await dialog.getByRole('button', { name: 'Остаться' }).click();
+  await expect(dialog).toBeHidden();
+  await tv.getByRole('button', { name: 'Закрыть комнату' }).click();
+  await tv.getByRole('alertdialog').getByRole('button', { name: 'Закрыть комнату' }).click();
+  await expect(tv).toHaveURL(/\/$/);
+  await expect(tv.getByRole('heading', { name: 'Во что играем?' })).toBeVisible();
+  await expect(anna.getByRole('heading', { name: 'Комната закрыта' })).toBeVisible();
+  await expect(borya.getByRole('heading', { name: 'Комната закрыта' })).toBeVisible();
+});
+
+test('a phone opening the main menu goes straight to joining', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/join$/);
+  await expect(page.getByLabel('Код комнаты')).toBeVisible();
 });

@@ -87,11 +87,12 @@ export function PlayerHome() {
         </button>
       </form>
 
+      {/* Hidden on phones: there the main menu would send them straight back here. */}
       <Link
-        to="/tv"
-        className="mt-10 self-start text-lg text-chalk/85 underline underline-offset-4 focus-visible:outline-4 focus-visible:outline-radish"
+        to="/"
+        className="mt-10 self-start max-md:portrait:hidden text-lg text-chalk/85 underline underline-offset-4 focus-visible:outline-4 focus-visible:outline-radish"
       >
-        Открыть экран для телевизора
+        Главное меню
       </Link>
 
       <Potato className="pointer-events-none absolute right-[-60px] bottom-[-90px] w-72 -rotate-8" />

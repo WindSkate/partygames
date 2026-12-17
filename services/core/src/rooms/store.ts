@@ -75,6 +75,10 @@ export class RoomStore {
     return parse(personal ?? shared ?? null);
   }
 
+  async delete(code: string): Promise<void> {
+    await this.#redis.del(RedisKeys.room(code), RedisKeys.roomViews(code));
+  }
+
   async clearViews(code: string): Promise<void> {
     await this.#redis.del(RedisKeys.roomViews(code));
   }

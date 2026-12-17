@@ -69,6 +69,8 @@ export interface ClientToServerEvents {
   'room:start': (payload: Payload<typeof EmptyPayloadSchema>, ack: Ack) => void;
   /** Captain or screen: stop the game (if any) and return everyone to the lobby. */
   'room:backToLobby': (payload: Payload<typeof EmptyPayloadSchema>, ack: Ack) => void;
+  /** Screen only: ends the room for everyone (stops a running game). */
+  'room:close': (payload: Payload<typeof EmptyPayloadSchema>, ack: Ack) => void;
   /** Server time in epoch ms, to align countdowns with server deadlines. */
   'clock:sync': (payload: Payload<typeof EmptyPayloadSchema>, ack: Ack<{ now: number }>) => void;
   /** Player input forwarded to the game service as is. */
@@ -79,4 +81,6 @@ export interface ServerToClientEvents {
   'room:state': (room: RoomView) => void;
   /** Game-defined view: the screen view for screens, the personal view for players. */
   'game:view': (view: unknown) => void;
+  /** The screen closed the room; its sessions are gone. */
+  'room:closed': (payload: { code: string }) => void;
 }

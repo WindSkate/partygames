@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import type { RoomView } from '@freepotato/protocol';
 import { gameModules } from '../games/registry.ts';
+import { CloseRoomButton } from './CloseRoomButton.tsx';
 
 /** A running or finished game on the screen, with platform controls on top. */
 export function TvGame({
@@ -45,6 +46,7 @@ export function TvGame({
           >
             В лобби
           </button>
+          <CloseRoomButton room={room} className="size-[76px]" />
         </div>
       </header>
       <main className="min-h-0 flex-1">

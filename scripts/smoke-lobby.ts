@@ -165,6 +165,11 @@ check(
 const answer = (optionIndex: number) => ({
   payload: { type: 'answer', questionIndex: 0, optionIndex },
 });
+await ask(phoneB2, 'game:input', {
+  payload: { type: 'pick', questionIndex: 0, optionIndex: 2 },
+});
+await wait(100);
+check(screen.view?.answered?.length === 0, 'an unconfirmed pick is not shown as an answer');
 await ask(phoneA, 'game:input', answer(0));
 await wait(100);
 check(screen.view?.answered?.length === 1, 'screen sees one answer');
@@ -208,6 +213,22 @@ await wait(100);
 check(
   screen.room?.players.length === 1 && screen.room.captainId === anna.playerId,
   'when the captain leaves, the role passes on',
+);
+
+const closedOnPhone = new Promise<boolean>((resolve) => {
+  phoneA.once('room:closed', (payload: { code: string }) => resolve(payload.code === code));
+  setTimeout(() => resolve(false), 2000);
+});
+check(
+  (await ask(phoneA, 'room:close', {})).error === 'NOT_ALLOWED',
+  'a player cannot close the room',
+);
+check((await ask(tv2, 'room:close', {})).ok, 'screen closes the room');
+check(await closedOnPhone, 'players are told the room is closed');
+check(
+  (await ask(phoneA, 'player:resume', { code, token: anna.token as string })).error ===
+    'ROOM_NOT_FOUND',
+  'a closed room cannot be resumed',
 );
 
 console.log('All smoke checks passed');

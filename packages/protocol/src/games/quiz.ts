@@ -13,16 +13,23 @@ export const QuizSettingIds = {
   speedBonus: 'speedBonus',
 } as const;
 
-/** A confirmed answer. Selecting without confirming never leaves the phone. */
-export const QuizInputSchema = z.object({
-  type: z.literal('answer'),
+const answerFields = {
   questionIndex: z.number().int().min(0),
   optionIndex: z
     .number()
     .int()
     .min(0)
     .max(QUIZ_OPTION_COUNT - 1),
-});
+};
+
+/**
+ * `answer` is a confirmed answer. `pick` is the option currently selected but
+ * not confirmed: when time runs out it counts as the answer, without a speed bonus.
+ */
+export const QuizInputSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('answer'), ...answerFields }),
+  z.object({ type: z.literal('pick'), ...answerFields }),
+]);
 export type QuizInput = z.infer<typeof QuizInputSchema>;
 
 export const QuizStandingSchema = z.object({
@@ -35,6 +42,8 @@ export const QuizStandingSchema = z.object({
   correct: z.number().int(),
   /** 1-based; tied scores share a rank. */
   rank: z.number().int(),
+  /** Left the room during the game; keeps the points earned until then. */
+  left: z.boolean(),
 });
 export type QuizStanding = z.infer<typeof QuizStandingSchema>;
 
@@ -86,6 +95,8 @@ export const QuizPlayerViewSchema = z.discriminatedUnion('phase', [
     durationMs: z.number().int(),
     /** The confirmed answer, or null. */
     answeredIndex: z.number().int().nullable(),
+    /** The selected, not yet confirmed option; restores the selection after a reconnect. */
+    pickedIndex: z.number().int().nullable(),
     /** False for players who joined during this question. */
     canAnswer: z.boolean(),
   }),

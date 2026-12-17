@@ -1,5 +1,6 @@
 import type { RoomView } from '@freepotato/protocol';
 import { Wordmark } from '../ui/Wordmark.tsx';
+import { CloseRoomButton } from './CloseRoomButton.tsx';
 import { JoinQr } from './JoinQr.tsx';
 import { PlayerBadge } from './PlayerBadge.tsx';
 import { SettingsSummary } from './SettingsSummary.tsx';
@@ -17,11 +18,12 @@ export function TvLobby({
   busy: boolean;
   error: string | null;
 }) {
-  const joinUrl = `${window.location.origin}/?code=${room.code}`;
+  const joinUrl = `${window.location.origin}/join?code=${room.code}`;
   const missing = Math.max(0, room.minPlayers - room.players.length);
 
   return (
-    <div className="flex h-full gap-[96px] px-[96px] pt-[72px] pb-[80px]">
+    <div className="relative flex h-full gap-[96px] px-[96px] pt-[72px] pb-[80px]">
+      <CloseRoomButton room={room} className="absolute top-[48px] right-[64px]" />
       <section className="flex w-[760px] shrink-0 flex-col">
         <Wordmark className="text-[44px] text-chalk" />
         <h1 className="mt-[56px] font-display text-[72px] leading-none font-extrabold text-chalk">
@@ -30,7 +32,8 @@ export function TvLobby({
 
         <ol className="mt-[48px] flex flex-col gap-6 text-[38px] leading-tight">
           <li>
-            1. Откройте на телефоне <span className="font-semibold">{window.location.host}</span>
+            1. Откройте на телефоне{' '}
+            <span className="font-semibold">{window.location.host}/join</span>
           </li>
           <li>2. Введите код комнаты</li>
         </ol>

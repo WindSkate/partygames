@@ -52,6 +52,15 @@ export function createNotifier(io: AppServer): RoomNotifier {
       io
         .to(playerId ? channels.player(code, playerId) : channels.players(code))
         .emit('game:view', view),
+    roomClosed: (code) => {
+      io.to(channels.all(code)).emit('room:closed', { code });
+      // Per-player channels hold random ids and die with their sockets.
+      io.in(channels.all(code)).socketsLeave([
+        channels.all(code),
+        channels.screens(code),
+        channels.players(code),
+      ]);
+    },
   };
 }
 
@@ -187,6 +196,13 @@ export function registerSocketHandlers(
     handle('room:backToLobby', EmptyPayloadSchema, async () => {
       const { code, actor } = session(socket);
       await service.backToLobby(code, actor);
+      return {};
+    });
+
+    handle('room:close', EmptyPayloadSchema, async () => {
+      const { code, actor } = session(socket);
+      await service.close(code, actor);
+      socket.data = {};
       return {};
     });
 

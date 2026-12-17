@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import { errorMessage } from '../lib/errors.ts';
 import { request } from '../lib/socket.ts';
 import { useAction } from '../lib/useAction.ts';
@@ -9,11 +9,13 @@ import { TvLobby } from '../tv/TvLobby.tsx';
 
 export function TvRoom() {
   const code = useParams().code?.toUpperCase() ?? '';
-  const { room, view, error, connected } = useRoomSession('screen', code);
+  const { room, view, error, connected, closed } = useRoomSession('screen', code);
   const action = useAction();
 
   const start = () => void action.run(() => request('room:start', {}));
   const backToLobby = () => void action.run(() => request('room:backToLobby', {}));
+
+  if (closed) return <Navigate to="/" replace />;
 
   let content;
   if (error && !room) {
@@ -24,7 +26,7 @@ export function TvRoom() {
         </h1>
         <p className="text-[40px]">{errorMessage(error)}</p>
         <Link
-          to="/tv"
+          to="/"
           className="rounded-full border-[6px] border-ink bg-butter px-12 py-5 font-display text-[36px] font-bold text-ink focus-visible:ring-[10px] focus-visible:ring-radish focus-visible:outline-none"
         >
           Выбрать игру

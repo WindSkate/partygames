@@ -59,12 +59,18 @@ function Question({
   state: Extract<QuizPlayerView, { phase: 'question' }>;
   sendInput: (payload: unknown) => void;
 }) {
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(state.pickedIndex);
   const left = useCountdown(state.deadline);
   const confirmed = state.answeredIndex !== null;
   const timeUp = left === 0;
   const locked = confirmed || timeUp || !state.canAnswer;
   const chosen = state.answeredIndex ?? selected;
+
+  const select = (index: number) => {
+    setSelected(index);
+    // The server keeps the selection and counts it if time runs out before confirming.
+    sendInput({ type: 'pick', questionIndex: state.index, optionIndex: index });
+  };
 
   const confirm = () => {
     if (selected === null || locked) return;
@@ -99,7 +105,7 @@ function Question({
                   role="radio"
                   aria-checked={chosen === index}
                   disabled={locked}
-                  onClick={() => setSelected(index)}
+                  onClick={() => select(index)}
                   className={`${optionBase} border-ink ${chosen === index ? 'bg-butter' : 'bg-chalk'} ${
                     locked && chosen !== index ? 'opacity-50' : ''
                   }`}

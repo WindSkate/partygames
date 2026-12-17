@@ -19,6 +19,7 @@ export interface RoomNotifier {
   screenView(code: string, view: unknown): void;
   /** Without playerId the view goes to every player. */
   playerView(code: string, playerId: string | undefined, view: unknown): void;
+  roomClosed(code: string): void;
 }
 
 interface RoomServiceDeps {
@@ -135,6 +136,17 @@ export class RoomService {
     await this.#deps.store.clearViews(code);
     this.#deps.notifier.screenView(code, null);
     this.#deps.notifier.playerView(code, undefined, null);
+  }
+
+  async close(code: string, actor: Actor): Promise<void> {
+    domain.assertCanClose(actor);
+    await this.#lock.run(code, async () => {
+      const room = await this.#load(code);
+      await this.#deps.store.delete(code);
+      if (room.status === 'playing')
+        await this.#send(room.gameId, { type: 'stop', roomCode: code });
+    });
+    this.#deps.notifier.roomClosed(code);
   }
 
   async input(code: string, playerId: string, payload: unknown): Promise<void> {

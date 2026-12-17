@@ -46,6 +46,8 @@ function setup(players = [player('a', 'Аня'), player('b', 'Боря')]) {
 
 const answer = (questionIndex: number, optionIndex: number) =>
   ({ type: 'answer', questionIndex, optionIndex }) as const;
+const pick = (questionIndex: number, optionIndex: number) =>
+  ({ type: 'pick', questionIndex, optionIndex }) as const;
 
 beforeEach(() => vi.useFakeTimers({ now: 1_000_000 }));
 afterEach(() => vi.useRealTimers());
@@ -75,10 +77,10 @@ describe('QuizGame', () => {
     game.start();
     vi.advanceTimersByTime(PHASE_MS.intro);
     vi.advanceTimersByTime(5_000);
-    game.answer('a', answer(0, 1));
+    game.input('a', answer(0, 1));
     expect(screen()).toMatchObject({ phase: 'question', answered: ['a'] });
     expect(playerView('a')).toMatchObject({ phase: 'question', answeredIndex: 1 });
-    game.answer('b', answer(0, 0));
+    game.input('b', answer(0, 0));
     expect(screen()).toMatchObject({
       phase: 'reveal',
       correctIndex: 1,
@@ -92,13 +94,13 @@ describe('QuizGame', () => {
     const { game, playerView } = setup();
     game.start();
     vi.advanceTimersByTime(PHASE_MS.intro);
-    game.answer('a', answer(1, 1));
+    game.input('a', answer(1, 1));
     expect(playerView('a')).toMatchObject({ answeredIndex: null });
-    game.answer('a', answer(0, 0));
-    game.answer('a', answer(0, 1));
+    game.input('a', answer(0, 0));
+    game.input('a', answer(0, 1));
     expect(playerView('a')).toMatchObject({ answeredIndex: 0 });
     vi.advanceTimersByTime(10_000);
-    game.answer('b', answer(0, 1));
+    game.input('b', answer(0, 1));
     expect(playerView('b')).toMatchObject({ phase: 'reveal', answeredIndex: null });
   });
 
@@ -106,7 +108,7 @@ describe('QuizGame', () => {
     const { game, screen } = setup([player('a', 'Аня'), player('b', 'Боря', false)]);
     game.start();
     vi.advanceTimersByTime(PHASE_MS.intro);
-    game.answer('a', answer(0, 1));
+    game.input('a', answer(0, 1));
     expect(screen()?.phase).toBe('reveal');
   });
 
@@ -116,9 +118,9 @@ describe('QuizGame', () => {
     vi.advanceTimersByTime(PHASE_MS.intro);
     game.setPlayers([player('a', 'Аня'), player('c', 'Вера')]);
     expect(playerView('c')).toMatchObject({ phase: 'question', canAnswer: false });
-    game.answer('c', answer(0, 1));
+    game.input('c', answer(0, 1));
     expect(playerView('c')).toMatchObject({ answeredIndex: null });
-    game.answer('a', answer(0, 1));
+    game.input('a', answer(0, 1));
     vi.advanceTimersByTime(PHASE_MS.reveal + PHASE_MS.leaderboard);
     expect(playerView('c')).toMatchObject({ phase: 'question', index: 1, canAnswer: true });
   });
@@ -127,15 +129,67 @@ describe('QuizGame', () => {
     const { game, finished } = setup();
     game.start();
     vi.advanceTimersByTime(PHASE_MS.intro);
-    game.answer('b', answer(0, 1));
-    game.answer('a', answer(0, 0));
+    game.input('b', answer(0, 1));
+    game.input('a', answer(0, 0));
     vi.advanceTimersByTime(PHASE_MS.reveal + PHASE_MS.leaderboard);
-    game.answer('b', answer(1, 2));
-    game.answer('a', answer(1, 2));
+    game.input('b', answer(1, 2));
+    game.input('a', answer(1, 2));
     vi.advanceTimersByTime(PHASE_MS.reveal);
     expect(finished()?.standings.map((s) => [s.name, s.rank, s.correct])).toEqual([
       ['Боря', 1, 2],
       ['Аня', 2, 1],
     ]);
+  });
+
+  it('counts an unconfirmed pick when time runs out, without the speed bonus', () => {
+    const { game, screen, playerView } = setup();
+    game.start();
+    vi.advanceTimersByTime(PHASE_MS.intro);
+    game.input('a', pick(0, 0));
+    game.input('a', pick(0, 1));
+    game.input('b', pick(0, 3));
+    // Picks are private: the screen still waits for everyone and nothing is revealed early.
+    expect(screen()).toMatchObject({ phase: 'question', answered: [] });
+    expect(playerView('a')).toMatchObject({ answeredIndex: null, pickedIndex: 1 });
+    vi.advanceTimersByTime(10_000);
+    expect(screen()).toMatchObject({ phase: 'reveal', picks: [[], ['a'], [], ['b']] });
+    expect(playerView('a')).toMatchObject({ answeredIndex: 1, gained: 500, score: 500 });
+    expect(playerView('b')).toMatchObject({ answeredIndex: 3, gained: 0 });
+  });
+
+  it('keeps the confirmed answer over a later pick', () => {
+    const { game, playerView } = setup();
+    game.start();
+    vi.advanceTimersByTime(PHASE_MS.intro);
+    game.input('a', pick(0, 0));
+    game.input('a', answer(0, 1));
+    game.input('a', pick(0, 2));
+    vi.advanceTimersByTime(10_000);
+    expect(playerView('a')).toMatchObject({ phase: 'reveal', answeredIndex: 1, gained: 1000 });
+  });
+
+  it('keeps a player who left mid-game in the standings with their points', () => {
+    const { game, finished, playerView } = setup([
+      player('a', 'Аня'),
+      player('b', 'Боря'),
+      player('c', 'Вера'),
+    ]);
+    game.start();
+    vi.advanceTimersByTime(PHASE_MS.intro);
+    game.input('a', answer(0, 1));
+    game.input('b', answer(0, 1));
+    game.input('c', answer(0, 0));
+    // Боря leaves during the leaderboard after scoring on the first question.
+    game.setPlayers([player('a', 'Аня'), player('c', 'Вера')]);
+    vi.advanceTimersByTime(PHASE_MS.reveal + PHASE_MS.leaderboard);
+    game.input('a', answer(1, 0));
+    game.input('c', answer(1, 0));
+    vi.advanceTimersByTime(PHASE_MS.reveal);
+    expect(finished()?.standings.map((s) => [s.name, s.rank, s.score, s.left])).toEqual([
+      ['Аня', 1, 1000, false],
+      ['Боря', 1, 1000, true],
+      ['Вера', 3, 0, false],
+    ]);
+    expect(playerView('c')).toMatchObject({ phase: 'final', rank: 3, playerCount: 3 });
   });
 });

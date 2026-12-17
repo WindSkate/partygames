@@ -35,18 +35,18 @@ limits) and a heartbeat TTL; `core` builds the game catalog from those entries.
 
 ## Stack
 
-| Part        | Choice                                                                                                                                |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Web         | React + Vite + TypeScript + Tailwind. One SPA: `/` — player (phone), `/tv` — shared screen. Each game's UI is a lazily loaded module. |
-| core        | Node.js + TypeScript, Fastify + Socket.IO                                                                                             |
-| game-quiz   | Node.js + TypeScript                                                                                                                  |
-| Protocol    | `packages/protocol`: zod schemas, exportable to JSON Schema for other languages                                                       |
-| Database    | PostgreSQL via postgres.js; plain SQL migrations per service schema (`packages/server-kit`)                                           |
-| Cache / bus | Redis                                                                                                                                 |
-| Files       | SeaweedFS (S3-compatible; code uses only the S3 API)                                                                                  |
-| Proxy       | Caddy inside compose: `/api`, `/ws`, `/media`, static files                                                                           |
-| Tests       | Vitest (unit), Playwright (e2e: one screen + several phones)                                                                          |
-| Repo        | npm workspaces monorepo                                                                                                               |
+| Part        | Choice                                                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web         | React + Vite + TypeScript + Tailwind. One SPA: `/` and `/room/:code` — shared screen, `/join` and `/play/:code` — phone. Each game's UI is a lazily loaded module. |
+| core        | Node.js + TypeScript, Fastify + Socket.IO                                                                                                                          |
+| game-quiz   | Node.js + TypeScript                                                                                                                                               |
+| Protocol    | `packages/protocol`: zod schemas, exportable to JSON Schema for other languages                                                                                    |
+| Database    | PostgreSQL via postgres.js; plain SQL migrations per service schema (`packages/server-kit`)                                                                        |
+| Cache / bus | Redis                                                                                                                                                              |
+| Files       | SeaweedFS (S3-compatible; code uses only the S3 API)                                                                                                               |
+| Proxy       | Caddy inside compose: `/api`, `/ws`, `/media`, static files                                                                                                        |
+| Tests       | Vitest (unit), Playwright (e2e: one screen + several phones)                                                                                                       |
+| Repo        | npm workspaces monorepo                                                                                                                                            |
 
 Backend TypeScript runs directly on Node (native type stripping), so there is no
 backend build step; `tsc` is used only for type checking.

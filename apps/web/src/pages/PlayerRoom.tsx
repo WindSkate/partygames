@@ -13,7 +13,7 @@ import { Wordmark } from '../ui/Wordmark.tsx';
 
 export function PlayerRoom() {
   const code = useParams().code?.toUpperCase() ?? '';
-  const { room, view, playerId, connected, error } = useRoomSession('player', code);
+  const { room, view, playerId, connected, error, closed } = useRoomSession('player', code);
   const navigate = useNavigate();
   const action = useAction();
 
@@ -25,18 +25,30 @@ export function PlayerRoom() {
     const result = await action.run(() => request('player:leave', {}));
     if (result.ok) {
       session.setPlayerToken(code, null);
-      void navigate('/');
+      void navigate('/join');
     }
   };
 
   const me = room?.players.find((player) => player.id === playerId);
+
+  if (closed) {
+    return (
+      <main className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-6 px-6">
+        <h1 className="font-display text-3xl font-bold text-butter">Комната закрыта</h1>
+        <p className="text-lg">Экран завершил комнату {code}.</p>
+        <Link to="/join" className={`${primaryButton} text-center`}>
+          Подключиться к другой
+        </Link>
+      </main>
+    );
+  }
 
   if (error && !room) {
     return (
       <main className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-6 px-6">
         <h1 className="font-display text-3xl font-bold text-butter">Комната {code}</h1>
         <p className="text-lg">{errorMessage(error)}</p>
-        <Link to={`/?code=${code}`} className={`${primaryButton} text-center`}>
+        <Link to={`/join?code=${code}`} className={`${primaryButton} text-center`}>
           Войти заново
         </Link>
       </main>
