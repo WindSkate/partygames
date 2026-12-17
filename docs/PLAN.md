@@ -41,7 +41,7 @@ limits) and a heartbeat TTL; `core` builds the game catalog from those entries.
 | core        | Node.js + TypeScript, Fastify + Socket.IO                                                                                             |
 | game-quiz   | Node.js + TypeScript                                                                                                                  |
 | Protocol    | `packages/protocol`: zod schemas, exportable to JSON Schema for other languages                                                       |
-| Database    | PostgreSQL (Drizzle ORM from stage 1)                                                                                                 |
+| Database    | PostgreSQL via postgres.js; plain SQL migrations per service schema (`packages/server-kit`)                                           |
 | Cache / bus | Redis                                                                                                                                 |
 | Files       | SeaweedFS (S3-compatible; code uses only the S3 API)                                                                                  |
 | Proxy       | Caddy inside compose: `/api`, `/ws`, `/media`, static files                                                                           |

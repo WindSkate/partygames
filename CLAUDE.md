@@ -12,6 +12,9 @@ verification. Keep the user informed with short summaries per stage.
 - `services/core` — Fastify + Socket.IO: REST API, WebSocket gateway, lobbies.
 - `services/game-quiz` — quiz game engine (headless, talks to core via Redis).
 - `packages/protocol` — shared zod schemas and types for all messages.
+- `packages/server-kit` — backend helpers: SQL migrations runner, DB URL.
+- `services/*/migrations` — plain SQL migrations, applied on service start.
+- `tests/e2e` — Playwright tests (`*.e2e.ts`).
 - `scripts/` — dev tooling, e.g. the lobby smoke test.
 - `infra/` — Caddy config and other deployment files.
 - `compose.yaml` — the whole stack.
@@ -25,7 +28,10 @@ verification. Keep the user informed with short summaries per stage.
   (web on http://localhost:5173, also reachable from phones on the LAN).
 - `npm run check` — typecheck + lint + format check. Run before finishing work.
 - `npm test` — unit tests (Vitest).
-- `npm run smoke` — end-to-end lobby flow over real sockets; needs `npm run dev`.
+- `npm run smoke` — lobby and quiz flow over real sockets; needs `npm run dev`.
+- `npm run e2e` — Playwright: a full quiz with a screen and two phones; needs
+  `npm run infra:up` (starts dev servers itself). `E2E_BASE_URL=http://localhost:8080`
+  runs it against the Docker stack.
 - `docker compose up --build -d` — full stack behind Caddy on
   http://localhost:8080.
 
@@ -52,6 +58,8 @@ verification. Keep the user informed with short summaries per stage.
 - When adding a new workspace package, add its `package.json` to the COPY
   lists in `infra/node-service.Dockerfile` and `infra/web.Dockerfile`
   (`npm ci` needs every workspace manifest), and a service to `compose.yaml`.
+- Each backend service owns one Postgres schema; add migrations as new
+  numbered `.sql` files, never edit applied ones.
 - Configuration comes from environment variables (`.env`, see `.env.example`);
   never commit secrets.
 - Work on a branch per stage; commit only when the user asks.

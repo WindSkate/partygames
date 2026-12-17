@@ -1,4 +1,6 @@
+import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
+import { runMigrations } from '@freepotato/server-kit';
 import { config } from './config.ts';
 import { createDeps } from './deps.ts';
 import { GameBus } from './games/bus.ts';
@@ -14,12 +16,20 @@ const deps = createDeps();
 registerHealthRoutes(app, deps);
 registerGameRoutes(app, deps);
 
+const migrated = await runMigrations(deps.sql, {
+  schema: 'core',
+  directory: fileURLToPath(new URL('../migrations', import.meta.url)),
+});
+if (migrated.length > 0) app.log.info({ migrated }, 'applied database migrations');
+
 await app.ready();
 
 const io = createRealtime(app.server);
 const bus = new GameBus(deps.redis, app.log);
 const rooms = new RoomService({
   redis: deps.redis,
+  sql: deps.sql,
+  log: app.log,
   store: new RoomStore(deps.redis),
   bus,
   notifier: createNotifier(io),

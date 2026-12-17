@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GameSettingSchema } from './games.ts';
 
 /** Room codes avoid letters that are easy to confuse on a TV (I, O, Q). */
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPRSTUVWXYZ';
@@ -38,5 +39,8 @@ export const RoomViewSchema = z.object({
   status: RoomStatusSchema,
   players: z.array(PlayerPublicSchema),
   captainId: z.string().nullable(),
+  /** Setting descriptors of the game and the values chosen for this room. */
+  settingDefs: z.array(GameSettingSchema),
+  settings: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
 });
 export type RoomView = z.infer<typeof RoomViewSchema>;

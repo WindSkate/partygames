@@ -31,6 +31,9 @@ export const PlayerResumePayloadSchema = z.object({
   token: z.string().min(1),
 });
 export const TransferCaptainPayloadSchema = z.object({ playerId: z.string().min(1) });
+export const UpdateSettingsPayloadSchema = z.object({
+  settings: z.record(z.string(), z.unknown()),
+});
 export const GameInputPayloadSchema = z.object({ payload: z.unknown() });
 export const EmptyPayloadSchema = z.object({});
 
@@ -60,10 +63,14 @@ export interface ClientToServerEvents {
   'player:leave': (payload: Payload<typeof EmptyPayloadSchema>, ack: Ack) => void;
   /** Captain only. */
   'room:transferCaptain': (payload: Payload<typeof TransferCaptainPayloadSchema>, ack: Ack) => void;
+  /** Captain or screen, outside a running game. Unknown or invalid values are rejected. */
+  'room:updateSettings': (payload: Payload<typeof UpdateSettingsPayloadSchema>, ack: Ack) => void;
   /** Captain or screen. */
   'room:start': (payload: Payload<typeof EmptyPayloadSchema>, ack: Ack) => void;
   /** Captain or screen: stop the game (if any) and return everyone to the lobby. */
   'room:backToLobby': (payload: Payload<typeof EmptyPayloadSchema>, ack: Ack) => void;
+  /** Server time in epoch ms, to align countdowns with server deadlines. */
+  'clock:sync': (payload: Payload<typeof EmptyPayloadSchema>, ack: Ack<{ now: number }>) => void;
   /** Player input forwarded to the game service as is. */
   'game:input': (payload: Payload<typeof GameInputPayloadSchema>, ack: Ack) => void;
 }

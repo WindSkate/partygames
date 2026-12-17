@@ -2,6 +2,7 @@ import type { RoomView } from '@freepotato/protocol';
 import { Wordmark } from '../ui/Wordmark.tsx';
 import { JoinQr } from './JoinQr.tsx';
 import { PlayerBadge } from './PlayerBadge.tsx';
+import { SettingsSummary } from './SettingsSummary.tsx';
 
 const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
 
@@ -72,7 +73,11 @@ export function TvLobby({
           </ul>
         )}
 
-        <div className="mt-auto flex items-center gap-10">
+        <div className="mt-auto pt-8">
+          <SettingsSummary room={room} />
+        </div>
+
+        <div className="mt-10 flex items-center gap-10">
           <button
             type="button"
             onClick={onStart}

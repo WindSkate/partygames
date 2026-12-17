@@ -1,8 +1,10 @@
 import type { RoomView } from '@freepotato/protocol';
 import { request } from '../lib/socket.ts';
 import { useAction } from '../lib/useAction.ts';
+import { settingValueText } from '../room/settingsText.ts';
 import { primaryButton } from '../ui/buttons.ts';
 import { playerColor } from '../ui/playerColors.ts';
+import { SettingsForm } from './SettingsForm.tsx';
 
 export function PlayerLobby({ room, playerId }: { room: RoomView; playerId: string }) {
   const action = useAction();
@@ -48,6 +50,8 @@ export function PlayerLobby({ room, playerId }: { room: RoomView; playerId: stri
 
       {isCaptain ? (
         <>
+          <h2 className="font-display text-xl font-bold text-butter">Настройки</h2>
+          <SettingsForm room={room} />
           <button
             type="button"
             className={primaryButton}
@@ -59,11 +63,25 @@ export function PlayerLobby({ room, playerId }: { room: RoomView; playerId: stri
           {missing > 0 && <p className="text-center text-chalk/80">Нужно ещё игроков: {missing}</p>}
         </>
       ) : (
-        <p className="text-lg text-chalk/85">
-          {captain
-            ? `Капитан ${captain.name} начнёт игру, когда все соберутся.`
-            : 'Ждём начала игры.'}
-        </p>
+        <>
+          {room.settingDefs.length > 0 && (
+            <dl className="flex flex-col gap-1 text-chalk/85">
+              {room.settingDefs.map((setting) => (
+                <div key={setting.id} className="flex justify-between gap-4">
+                  <dt>{setting.label}</dt>
+                  <dd className="font-semibold text-chalk">
+                    {settingValueText(setting, room.settings[setting.id])}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <p className="text-lg text-chalk/85">
+            {captain
+              ? `Капитан ${captain.name} начнёт игру, когда все соберутся.`
+              : 'Ждём начала игры.'}
+          </p>
+        </>
       )}
 
       {action.error && (

@@ -1,45 +1,272 @@
-import { QuizScreenViewSchema } from '@freepotato/protocol';
+import {
+  QuizScreenViewSchema,
+  type PlayerPublic,
+  type QuizScreenView,
+  type QuizStanding,
+} from '@freepotato/protocol';
+import { useCountdown } from '../../lib/clock.ts';
+import { pointsWord } from '../../lib/plural.ts';
 import { playerColor } from '../../ui/playerColors.ts';
+import { Potato } from '../../ui/Potato.tsx';
 import type { GameScreenProps } from '../registry.ts';
+import { OPTION_LETTERS } from './letters.ts';
 
-/** Stage 1 placeholder: tap race. Replaced by the quiz screen in stage 2. */
+/** Quiz on the shared screen. Laid out inside the 1920×1080 stage, below the room header. */
 export default function QuizScreen({ view }: GameScreenProps) {
   const parsed = QuizScreenViewSchema.safeParse(view);
   if (!parsed.success) {
     return <p className="px-[72px] text-[40px] text-chalk/80">Игра загружается…</p>;
   }
-  const { players, target, winnerId } = parsed.data;
-  const winner = players.find((player) => player.id === winnerId);
+  const state = parsed.data;
+  switch (state.phase) {
+    case 'intro':
+      return <Intro total={state.total} deadline={state.deadline} />;
+    case 'question':
+    case 'reveal':
+      return <Question state={state} />;
+    case 'leaderboard':
+      return (
+        <Standings
+          title={`После вопроса ${state.index + 1} из ${state.total}`}
+          standings={state.standings}
+          showDelta
+        />
+      );
+    case 'final':
+      return <Final standings={state.standings} />;
+  }
+}
+
+function Intro({ total, deadline }: { total: number; deadline: number }) {
+  const seconds = Math.ceil(useCountdown(deadline) / 1000);
+  return (
+    <div className="relative flex h-full flex-col justify-center overflow-hidden px-[96px] pb-[96px]">
+      <Potato className="absolute right-[-120px] bottom-[-200px] w-[820px] -rotate-8" />
+      <h1 className="font-display text-[150px] leading-none font-extrabold text-butter">
+        Приготовьтесь!
+      </h1>
+      <p className="mt-10 text-[48px]">
+        Вопросов: {total}. Начинаем через{' '}
+        <span className="font-display font-bold tabular-nums">{Math.max(seconds, 1)}</span>
+      </p>
+    </div>
+  );
+}
+
+type QuestionState = Extract<QuizScreenView, { phase: 'question' | 'reveal' }>;
+
+function Question({ state }: { state: QuestionState }) {
+  const reveal = state.phase === 'reveal';
+  const answered = state.phase === 'question' ? new Set(state.answered) : new Set<string>();
+  const byId = new Map(state.players.map((player) => [player.id, player]));
 
   return (
-    <div className="flex h-full flex-col px-[72px] pb-[72px]">
-      <h1 className="font-display text-[96px] leading-none font-extrabold text-butter">
-        {winner ? `Победа: ${winner.name}!` : 'Гонка тапов'}
+    <div className="flex h-full flex-col px-[72px] pb-[56px]">
+      <div className="flex items-center justify-between gap-12">
+        <span className="text-[32px] text-chalk/75">
+          Вопрос {state.index + 1} из {state.total}
+        </span>
+        {state.phase === 'question' ? (
+          <Timer deadline={state.deadline} durationMs={state.durationMs} />
+        ) : (
+          <span className="font-display text-[36px] font-bold text-correct">Правильный ответ</span>
+        )}
+      </div>
+
+      <h1 className="mt-6 line-clamp-3 font-display text-[60px] leading-[1.12] font-bold text-chalk">
+        {state.text}
       </h1>
-      <p className="mt-6 text-[36px] text-chalk/85">
-        Разминка перед квизом: жмите кнопку на телефоне. Кто первым наберёт {target}, тот и победил.
-      </p>
-      <ul className="mt-12 flex flex-col gap-6">
-        {players.map((player) => (
-          <li key={player.id} className="flex items-center gap-8">
-            <span className="w-[320px] truncate font-display text-[40px] font-bold">
-              {player.name}
+
+      <ol className="mt-auto grid grid-cols-2 gap-7">
+        {state.options.map((option, index) => {
+          const correct = reveal && index === state.correctIndex;
+          const pickers = reveal
+            ? (state.picks[index] ?? [])
+                .map((id) => byId.get(id))
+                .filter((player) => player !== undefined)
+            : [];
+          return (
+            <li
+              key={index}
+              className={`flex min-h-[150px] items-center gap-6 rounded-[32px] border-[6px] border-ink px-8 py-5 text-ink transition-opacity duration-300 ${
+                correct ? 'bg-correct' : 'bg-chalk'
+              } ${reveal && !correct ? 'opacity-40' : ''}`}
+            >
+              <span className="flex size-[72px] shrink-0 items-center justify-center rounded-full bg-ink font-display text-[36px] font-bold text-chalk">
+                {OPTION_LETTERS[index]}
+              </span>
+              <span className="min-w-0 flex-1 text-[40px] leading-tight font-semibold">
+                {option}
+              </span>
+              {pickers.length > 0 && <PlayerDots players={pickers} />}
+            </li>
+          );
+        })}
+      </ol>
+
+      {state.phase === 'question' && (
+        <div className="mt-8 flex items-center gap-6">
+          <span className="shrink-0 text-[28px] text-chalk/80">
+            Ответили {answered.size} из {state.players.length}
+          </span>
+          <ul className="flex flex-wrap gap-3">
+            {state.players.map((player) => (
+              <li
+                key={player.id}
+                className={`rounded-full border-4 px-5 py-1 text-[24px] font-semibold ${
+                  answered.has(player.id) ? 'border-ink text-ink' : 'border-chalk/30 text-chalk/60'
+                }`}
+                style={
+                  answered.has(player.id)
+                    ? { backgroundColor: playerColor(player.colorIndex) }
+                    : undefined
+                }
+              >
+                {player.name}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlayerDots({ players }: { players: PlayerPublic[] }) {
+  return (
+    <ul className="flex max-w-[300px] flex-wrap justify-end gap-2">
+      {players.map((player) => (
+        <li
+          key={player.id}
+          className="rounded-full border-[3px] border-ink px-3 text-[22px] font-semibold"
+          style={{ backgroundColor: playerColor(player.colorIndex) }}
+        >
+          {player.name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Seconds left plus a bar that empties toward the deadline. */
+function Timer({ deadline, durationMs }: { deadline: number; durationMs: number }) {
+  const left = useCountdown(deadline);
+  const seconds = Math.ceil(left / 1000);
+  const urgent = seconds <= 5;
+  return (
+    <div className="flex items-center gap-6">
+      <div className="h-[20px] w-[420px] overflow-hidden rounded-full bg-ink/50">
+        <div
+          className={`h-full rounded-full transition-[width] duration-200 ease-linear ${
+            urgent ? 'bg-radish' : 'bg-butter'
+          }`}
+          style={{ width: `${(left / durationMs) * 100}%` }}
+        />
+      </div>
+      <span
+        className={`w-[110px] text-right font-display text-[72px] leading-none font-extrabold tabular-nums ${
+          urgent ? 'text-radish' : 'text-butter'
+        }`}
+      >
+        {seconds}
+      </span>
+    </div>
+  );
+}
+
+const VISIBLE_ROWS = 8;
+
+function Standings({
+  title,
+  standings,
+  showDelta,
+}: {
+  title: string;
+  standings: QuizStanding[];
+  showDelta: boolean;
+}) {
+  return (
+    <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[56px]">
+      <Potato className="absolute right-[-160px] bottom-[-260px] w-[640px] -rotate-8 opacity-90" />
+      <h1 className="font-display text-[72px] leading-none font-extrabold text-butter">{title}</h1>
+      <StandingsTable standings={standings.slice(0, VISIBLE_ROWS)} showDelta={showDelta} />
+    </div>
+  );
+}
+
+function StandingsTable({
+  standings,
+  showDelta,
+  highlightWinner = false,
+}: {
+  standings: QuizStanding[];
+  showDelta: boolean;
+  highlightWinner?: boolean;
+}) {
+  return (
+    <ol className="relative mt-10 flex max-w-[1400px] flex-col gap-4">
+      {standings.map((entry) => {
+        const winner = highlightWinner && entry.rank === 1;
+        return (
+          <li
+            key={entry.playerId}
+            className={`flex h-[88px] items-center gap-8 rounded-[28px] px-8 ${
+              winner ? 'border-[6px] border-ink bg-butter text-ink' : 'bg-ink/35'
+            }`}
+          >
+            <span className="w-[72px] font-display text-[44px] font-extrabold tabular-nums">
+              {entry.rank}
             </span>
-            <div className="h-[64px] flex-1 overflow-hidden rounded-full border-[5px] border-ink bg-ink/40">
-              <div
-                className="h-full rounded-full transition-[width] duration-150"
-                style={{
-                  width: `${(player.taps / target) * 100}%`,
-                  backgroundColor: playerColor(player.colorIndex),
-                }}
-              />
-            </div>
-            <span className="w-[120px] text-right font-display text-[40px] font-bold tabular-nums">
-              {player.taps}
+            <span
+              className="size-[28px] shrink-0 rounded-full border-[3px] border-ink"
+              style={{ backgroundColor: playerColor(entry.colorIndex) }}
+            />
+            <span className="min-w-0 flex-1 truncate font-display text-[40px] font-bold">
+              {entry.name}
+            </span>
+            {showDelta && entry.delta > 0 && (
+              <span className="font-display text-[32px] font-bold text-correct tabular-nums">
+                +{entry.delta}
+              </span>
+            )}
+            {!showDelta && (
+              <span className={`text-[28px] ${winner ? 'text-ink/80' : 'text-chalk/70'}`}>
+                верных: {entry.correct}
+              </span>
+            )}
+            <span className="w-[260px] text-right font-display text-[44px] font-extrabold tabular-nums">
+              {entry.score}
             </span>
           </li>
-        ))}
-      </ul>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Final({ standings }: { standings: QuizStanding[] }) {
+  const winners = standings.filter((entry) => entry.rank === 1);
+  const headline =
+    winners.length === 1
+      ? `Победа: ${winners[0]?.name ?? ''}!`
+      : winners.length > 1
+        ? `Ничья: ${winners.map((entry) => entry.name).join(', ')}`
+        : 'Итоги';
+  const best = winners[0]?.score ?? 0;
+  return (
+    <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[56px]">
+      <Potato className="absolute right-[-160px] bottom-[-260px] w-[640px] -rotate-8 opacity-90" />
+      <h1 className="font-display text-[88px] leading-none font-extrabold text-butter">
+        {headline}
+      </h1>
+      <p className="mt-4 text-[32px] text-chalk/80">
+        {best} {pointsWord(best)} у лидера
+      </p>
+      <StandingsTable
+        standings={standings.slice(0, VISIBLE_ROWS)}
+        showDelta={false}
+        highlightWinner
+      />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameManifest } from '@freepotato/protocol';
+import type { GameManifest, GameSetting } from '@freepotato/protocol';
 import {
   backToLobby,
   createRoom,
@@ -9,11 +9,28 @@ import {
   joinRoom,
   leaveRoom,
   setConnected,
-  startGame,
+  startGame as startGameWithDefs,
   toRoomView,
   transferCaptain,
+  updateSettings,
+  type Actor,
   type Room,
 } from './domain.ts';
+
+const settings: GameSetting[] = [
+  {
+    type: 'select',
+    id: 'pack',
+    label: 'Pack',
+    options: [
+      { value: 'a', label: 'A' },
+      { value: 'b', label: 'B' },
+    ],
+    default: 'a',
+  },
+  { type: 'number', id: 'duration', label: 'Duration', min: 10, max: 60, step: 5, default: 30 },
+  { type: 'toggle', id: 'bonus', label: 'Bonus', default: true },
+];
 
 const game: GameManifest = {
   id: 'quiz',
@@ -22,7 +39,12 @@ const game: GameManifest = {
   minPlayers: 2,
   maxPlayers: 3,
   version: '0',
+  settings,
 };
+
+function startGame(current: Room, actor: Actor): Room {
+  return startGameWithDefs(current, actor, settings, 100);
+}
 
 function room(): Room {
   return createRoom({ code: 'ABCD', game, hostToken: 'host', now: 0 });
@@ -126,5 +148,68 @@ describe('game lifecycle', () => {
     const lobby = backToLobby(finished, { role: 'screen' });
     expect(lobby.status).toBe('lobby');
     expect(lobby.results).toBeNull();
+  });
+});
+
+describe('settings', () => {
+  it('starts with defaults and accepts valid changes from the captain', () => {
+    const result = withPlayers('A', 'B');
+    expect(result.settings).toEqual({ pack: 'a', duration: 30, bonus: true });
+    const changed = updateSettings(
+      result,
+      { role: 'player', playerId: 'p0' },
+      { pack: 'b', duration: 15, bonus: false },
+      settings,
+    );
+    expect(changed.settings).toEqual({ pack: 'b', duration: 15, bonus: false });
+  });
+
+  it('rejects unknown keys, invalid values and non-captains', () => {
+    const result = withPlayers('A', 'B');
+    const captain = { role: 'player', playerId: 'p0' } as const;
+    for (const patch of [
+      { nope: 1 },
+      { pack: 'z' },
+      { duration: 12 },
+      { duration: 65 },
+      { bonus: 'yes' },
+    ]) {
+      expect(errorCode(() => updateSettings(result, captain, patch, settings))).toBe(
+        'INVALID_REQUEST',
+      );
+    }
+    expect(
+      errorCode(() =>
+        updateSettings(result, { role: 'player', playerId: 'p1' }, { pack: 'b' }, settings),
+      ),
+    ).toBe('NOT_ALLOWED');
+  });
+
+  it('refreshes settings on start when an option disappeared', () => {
+    const result = updateSettings(
+      withPlayers('A', 'B'),
+      { role: 'screen' },
+      { pack: 'b' },
+      settings,
+    );
+    const fewerPacks: GameSetting[] = [
+      {
+        type: 'select',
+        id: 'pack',
+        label: 'Pack',
+        options: [{ value: 'a', label: 'A' }],
+        default: 'a',
+      },
+    ];
+    const started = startGameWithDefs(result, { role: 'screen' }, fewerPacks, 5);
+    expect(started.settings).toEqual({ pack: 'a' });
+    expect(started.startedAt).toBe(5);
+  });
+
+  it('cannot change settings during a game', () => {
+    const playing = startGame(withPlayers('A', 'B'), { role: 'screen' });
+    expect(
+      errorCode(() => updateSettings(playing, { role: 'screen' }, { pack: 'b' }, settings)),
+    ).toBe('WRONG_STATE');
   });
 });

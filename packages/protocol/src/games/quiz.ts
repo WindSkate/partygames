@@ -1,29 +1,112 @@
 import { z } from 'zod';
 import { PlayerPublicSchema } from '../room.ts';
 
-/**
- * Views and inputs of the quiz game. Stage 1 ships a placeholder "tap race"
- * that exercises the core ↔ game contract; stage 2 replaces it with the quiz.
- */
+/** Views, inputs, settings and results of the quiz game. */
 
-export const TAP_RACE_TARGET = 20;
+export const QUIZ_OPTION_COUNT = 4;
 
-export const QuizInputSchema = z.object({ type: z.literal('tap') });
+/** Setting ids of the quiz (see the game's manifest for labels and ranges). */
+export const QuizSettingIds = {
+  pack: 'pack',
+  questionCount: 'questionCount',
+  questionDuration: 'questionDuration',
+  speedBonus: 'speedBonus',
+} as const;
+
+/** A confirmed answer. Selecting without confirming never leaves the phone. */
+export const QuizInputSchema = z.object({
+  type: z.literal('answer'),
+  questionIndex: z.number().int().min(0),
+  optionIndex: z
+    .number()
+    .int()
+    .min(0)
+    .max(QUIZ_OPTION_COUNT - 1),
+});
 export type QuizInput = z.infer<typeof QuizInputSchema>;
 
-export const QuizScreenViewSchema = z.object({
-  kind: z.literal('tap-race'),
-  target: z.number().int(),
-  players: z.array(PlayerPublicSchema.extend({ taps: z.number().int() })),
-  winnerId: z.string().nullable(),
+export const QuizStandingSchema = z.object({
+  playerId: z.string(),
+  name: z.string(),
+  colorIndex: z.number().int(),
+  score: z.number().int(),
+  /** Points earned on the last question. */
+  delta: z.number().int(),
+  correct: z.number().int(),
+  /** 1-based; tied scores share a rank. */
+  rank: z.number().int(),
 });
+export type QuizStanding = z.infer<typeof QuizStandingSchema>;
+
+const question = {
+  index: z.number().int(),
+  total: z.number().int(),
+  text: z.string(),
+  options: z.array(z.string()).length(QUIZ_OPTION_COUNT),
+};
+/** Epoch milliseconds on the server clock. */
+const deadline = z.number();
+
+export const QuizScreenViewSchema = z.discriminatedUnion('phase', [
+  z.object({ phase: z.literal('intro'), total: z.number().int(), deadline }),
+  z.object({
+    phase: z.literal('question'),
+    ...question,
+    deadline,
+    durationMs: z.number().int(),
+    players: z.array(PlayerPublicSchema),
+    /** Ids of players who confirmed an answer. */
+    answered: z.array(z.string()),
+  }),
+  z.object({
+    phase: z.literal('reveal'),
+    ...question,
+    correctIndex: z.number().int(),
+    players: z.array(PlayerPublicSchema),
+    /** Player ids per option, in option order. */
+    picks: z.array(z.array(z.string())).length(QUIZ_OPTION_COUNT),
+  }),
+  z.object({
+    phase: z.literal('leaderboard'),
+    index: z.number().int(),
+    total: z.number().int(),
+    standings: z.array(QuizStandingSchema),
+    deadline,
+  }),
+  z.object({ phase: z.literal('final'), standings: z.array(QuizStandingSchema) }),
+]);
 export type QuizScreenView = z.infer<typeof QuizScreenViewSchema>;
 
-export const QuizPlayerViewSchema = z.object({
-  kind: z.literal('tap-race'),
-  target: z.number().int(),
-  taps: z.number().int(),
-  finished: z.boolean(),
-  won: z.boolean(),
-});
+export const QuizPlayerViewSchema = z.discriminatedUnion('phase', [
+  z.object({ phase: z.literal('intro'), total: z.number().int(), deadline }),
+  z.object({
+    phase: z.literal('question'),
+    ...question,
+    deadline,
+    durationMs: z.number().int(),
+    /** The confirmed answer, or null. */
+    answeredIndex: z.number().int().nullable(),
+    /** False for players who joined during this question. */
+    canAnswer: z.boolean(),
+  }),
+  z.object({
+    phase: z.literal('reveal'),
+    ...question,
+    correctIndex: z.number().int(),
+    answeredIndex: z.number().int().nullable(),
+    gained: z.number().int(),
+    score: z.number().int(),
+  }),
+  z.object({
+    phase: z.literal('final'),
+    rank: z.number().int(),
+    score: z.number().int(),
+    correct: z.number().int(),
+    total: z.number().int(),
+    playerCount: z.number().int(),
+  }),
+]);
 export type QuizPlayerView = z.infer<typeof QuizPlayerViewSchema>;
+
+export const QuizResultsSchema = z.object({ standings: z.array(QuizStandingSchema) });
+export type QuizResults = z.infer<typeof QuizResultsSchema>;

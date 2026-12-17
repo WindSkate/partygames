@@ -1,6 +1,7 @@
 /**
- * End-to-end smoke test of the lobby flow over real sockets: screen, two players,
- * game start, input, reconnect, finish, back to lobby, captain transfer and leave.
+ * Smoke test of the lobby and quiz flow over real sockets: screen, two players,
+ * settings, start, answers, reconnect, reveal, back to lobby, captain transfer and leave.
+ * The full game to the final results is covered by the Playwright test (npm run e2e).
  *
  * Needs core and game-quiz running (`npm run dev`). Usage:
  *   npm run smoke                      # against http://localhost:3000
@@ -11,9 +12,16 @@ import { io, type Socket } from 'socket.io-client';
 const baseUrl = process.argv[2] ?? 'http://localhost:3000';
 
 type AnyResult = { ok: boolean; error?: string; [key: string]: unknown };
-type View = { kind?: string; winnerId?: string | null } | null;
+type View = {
+  phase?: string;
+  index?: number;
+  answered?: string[];
+  correctIndex?: number;
+  answeredIndex?: number | null;
+} | null;
 type Room = {
   code: string;
+  settings: Record<string, unknown>;
   status: string;
   captainId: string | null;
   players: { id: string; connected: boolean }[];
@@ -89,15 +97,51 @@ check(
 
 check((await ask(phoneB, 'room:start', {})).error === 'NOT_ALLOWED', 'non-captain cannot start');
 check(
-  (await ask(phoneB, 'game:input', { payload: { type: 'tap' } })).error === 'WRONG_STATE',
+  (
+    await ask(phoneB, 'game:input', {
+      payload: { type: 'answer', questionIndex: 0, optionIndex: 0 },
+    })
+  ).error === 'WRONG_STATE',
   'input before start is rejected',
 );
+const time = await ask(phoneA, 'clock:sync', {});
+check(
+  time.ok && Math.abs((time.now as number) - Date.now()) < 5000,
+  'clock sync returns server time',
+);
+check(
+  (await ask(phoneB, 'room:updateSettings', { settings: { questionCount: '5' } })).error ===
+    'NOT_ALLOWED',
+  'non-captain cannot change settings',
+);
+check(
+  (await ask(phoneA, 'room:updateSettings', { settings: { questionDuration: 12 } })).error ===
+    'INVALID_REQUEST',
+  'off-step setting value is rejected',
+);
+check(
+  (
+    await ask(phoneA, 'room:updateSettings', {
+      settings: { questionCount: '5', questionDuration: 10 },
+    })
+  ).ok,
+  'captain changes settings',
+);
+await wait(100);
+check(
+  screen.room?.settings.questionCount === '5' && screen.room.settings.questionDuration === 10,
+  'screen sees the new settings',
+);
+
 check((await ask(phoneA, 'room:start', {})).ok, 'captain starts the game');
 await wait(200);
 check(
-  screen.room?.status === 'playing' && screen.view?.kind === 'tap-race',
-  'screen receives game state and view',
+  screen.room?.status === 'playing' && screen.view?.phase === 'intro',
+  'screen receives the quiz intro',
 );
+// The intro lasts 3 s before the first question.
+await wait(3300);
+check(screen.view?.phase === 'question' && screen.view.index === 0, 'first question is shown');
 
 phoneB.disconnect();
 await wait(200);
@@ -110,19 +154,32 @@ const resumed = watch(phoneB2);
 const resume = await ask(phoneB2, 'player:resume', { code, token: borya.token as string });
 await wait(100);
 check(
-  resume.ok && resume.playerId === borya.playerId && resumed.view?.kind === 'tap-race',
-  'player resumes the seat with the current view',
+  resume.ok && resume.playerId === borya.playerId && resumed.view?.phase === 'question',
+  'player resumes the seat with the current question',
 );
 check(
   screen.room?.players.find((p) => p.id === borya.playerId)?.connected === true,
   'resume marks the player online',
 );
 
-for (let tap = 0; tap < 20; tap++) await ask(phoneA, 'game:input', { payload: { type: 'tap' } });
-await wait(300);
+const answer = (optionIndex: number) => ({
+  payload: { type: 'answer', questionIndex: 0, optionIndex },
+});
+await ask(phoneA, 'game:input', answer(0));
+await wait(100);
+check(screen.view?.answered?.length === 1, 'screen sees one answer');
+await ask(phoneA, 'game:input', answer(1));
+await wait(100);
+check(screen.view?.answered?.length === 1, 'a second answer from the same player is ignored');
+await ask(phoneB2, 'game:input', answer(1));
+await wait(200);
 check(
-  screen.room?.status === 'finished' && screen.view?.winnerId === anna.playerId,
-  'game finishes with a winner',
+  screen.view?.phase === 'reveal' && typeof screen.view.correctIndex === 'number',
+  'everyone answered, so the answer is revealed early',
+);
+check(
+  resumed.view?.phase === 'reveal' && resumed.view.answeredIndex === 1,
+  'the player sees their own answer in the reveal',
 );
 
 const tv2 = await connect();
@@ -133,7 +190,7 @@ check(
 );
 check((await ask(tv2, 'screen:attach', { code, hostToken })).ok, 'screen re-attaches after reload');
 await wait(100);
-check(screen2.view?.winnerId === anna.playerId, 're-attached screen gets the last view');
+check(screen2.view?.phase === 'reveal', 're-attached screen gets the current view');
 
 check((await ask(tv2, 'room:backToLobby', {})).ok, 'screen returns the room to the lobby');
 await wait(100);
