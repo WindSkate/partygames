@@ -1,14 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
-import { gradientPng, toneWav } from './media-files.ts';
+import { beatWav, gradientPng, toneWav } from './media-files.ts';
 
 /** The development default; set ADMIN_PASSWORD when testing another stack. */
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'admin';
 
-async function signIn(page: Page): Promise<void> {
+/** Signs in and opens a section of the quiz from the list of games. */
+async function signIn(page: Page, section: 'Наборы вопросов' | 'Музыка'): Promise<void> {
   await page.goto('/admin');
   await page.getByLabel('Пароль').fill(ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Войти' }).click();
-  await expect(page.getByRole('heading', { name: 'Наборы вопросов' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Игры' })).toBeVisible();
+  await page.getByRole('link', { name: section }).click();
+  await expect(page.getByRole('heading', { name: section, level: 1 })).toBeVisible();
 }
 
 test('the admin panel rejects a wrong password', async ({ page }) => {
@@ -30,11 +33,11 @@ test('a pack made in the admin panel, with an image and a sound, is played on th
   const tvContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const tv = await tvContext.newPage();
   tv.on('dialog', (dialog) => void dialog.accept());
-  await signIn(tv);
+  await signIn(tv, 'Наборы вопросов');
 
   await tv.getByPlaceholder('Например: Кино 90-х').fill(title);
   await tv.getByRole('button', { name: 'Создать' }).click();
-  await expect(tv).toHaveURL(/\/admin\/quiz\/\d+$/);
+  await expect(tv).toHaveURL(/\/admin\/quiz\/packs\/\d+$/);
   const packId = tv.url().split('/').pop() ?? '';
 
   try {
@@ -118,3 +121,114 @@ test('a pack made in the admin panel, with an image and a sound, is played on th
     await tvContext.close();
   }
 });
+
+test('lobby music uploaded in the admin panel plays on the screen', async ({ browser }) => {
+  const title = `e2e beat ${Date.now().toString(36)}`;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  page.on('dialog', (dialog) => void dialog.accept());
+  await signIn(page, 'Музыка');
+
+  await page.getByLabel('Треки: Музыка лобби').setInputFiles({
+    name: `${title}.wav`,
+    mimeType: 'audio/wav',
+    buffer: beatWav(120),
+  });
+  const lobby = page.getByRole('list', { name: 'Музыка лобби' });
+  const row = lobby
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('button', { name: `Удалить трек «${title}»` }) });
+  await expect(row).toBeVisible();
+  // The tempo is detected in the browser while the file uploads.
+  const bpm = Number(await row.getByLabel(/Темп трека/).inputValue());
+  expect(Math.abs(bpm - 120)).toBeLessThan(2);
+
+  const tracks = (await (
+    await page.request.post('/api/admin/games/quiz', { data: { action: 'music.list' } })
+  ).json()) as {
+    result: { tracks: { id: string; title: string; enabled: boolean }[] };
+  };
+  const trackId = tracks.result.tracks.find((track) => track.title === title)?.id ?? '';
+
+  try {
+    // Other lobby tracks may exist; switch them off so the new one is the only choice.
+    const others = tracks.result.tracks.filter((track) => track.id !== trackId);
+    await setEnabled(page, others, false);
+    try {
+      await page.goto('/');
+      await page.getByRole('heading', { name: 'Квиз' }).click();
+      await expect(page).toHaveURL(/\/room\/[A-Z]{4}$/);
+      await expect(page.getByTestId('music-track')).toHaveText(`♪ ${title}`);
+      await expect(page.getByRole('button', { name: 'Включить звук' })).toHaveCount(0);
+
+      // The same room in a fresh browser session (like a TV that starts straight in
+      // the room): nobody has interacted with the site yet, so the browser blocks
+      // sound and the screen offers a button. The host token comes along.
+      const freshContext = await browser.newContext({ storageState: await context.storageState() });
+      const fresh = await freshContext.newPage();
+      await fresh.addInitScript(emulateAutoplayPolicy);
+      await fresh.goto(page.url());
+      const unlock = fresh.getByRole('button', { name: 'Включить звук' });
+      await expect(unlock).toBeVisible();
+      await unlock.click();
+      await expect(unlock).toHaveCount(0);
+      await expect(fresh.getByTestId('music-track')).toHaveText(`♪ ${title}`);
+      await freshContext.close();
+      // An empty room closes without asking; the music stops with it.
+      await page.getByRole('button', { name: 'Закрыть комнату' }).click();
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.getByTestId('music-track')).toHaveCount(0);
+    } finally {
+      await setEnabled(page, others, true);
+    }
+  } finally {
+    const response = await page.request.post('/api/admin/games/quiz', {
+      data: { action: 'music.delete', payload: { id: trackId } },
+    });
+    expect(response.ok()).toBe(true);
+    await context.close();
+  }
+});
+/** Only enabled tracks are switched off and back on; disabled ones stay as they were. */
+async function setEnabled(
+  page: Page,
+  tracks: { id: string; enabled?: boolean }[],
+  enabled: boolean,
+): Promise<void> {
+  for (const track of tracks.filter((entry) => entry.enabled !== false)) {
+    const response = await page.request.post('/api/admin/games/quiz', {
+      data: { action: 'music.update', payload: { id: track.id, enabled } },
+    });
+    expect(response.ok()).toBe(true);
+  }
+}
+
+/**
+ * Headless Chromium plays sound without any user gesture, whatever the flags.
+ * This init script makes it behave like a real browser on a cold start: audio
+ * contexts stay suspended and media refuses to play until a real click or key.
+ */
+function emulateAutoplayPolicy(): void {
+  let activated = false;
+  const activate = (event: Event) => {
+    if (event.isTrusted) activated = true;
+  };
+  window.addEventListener('pointerdown', activate, true);
+  window.addEventListener('keydown', activate, true);
+  const NativeAudioContext = window.AudioContext;
+  window.AudioContext = class extends NativeAudioContext {
+    constructor(options?: AudioContextOptions) {
+      super(options);
+      if (!activated) void this.suspend();
+    }
+    override resume(): Promise<void> {
+      return activated ? super.resume() : new Promise<void>(() => {});
+    }
+  };
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+    return activated
+      ? play.call(this)
+      : Promise.reject(new DOMException('Autoplay is blocked', 'NotAllowedError'));
+  };
+}

@@ -50,6 +50,27 @@ the captain picks; the captain's phone shows the same cards. Options may carry
 `description` and `badge` (a short fact such as "24 вопроса"), shown on the
 cards only. The screen shows one such setting; mark at most one per game.
 
+`music` (optional) asks the shared screen for background music, as two lists
+of tracks `{ id, title, key, bpm }` (`GameMusicSchema`; `key` is a media key,
+`bpm` may be null):
+
+```json
+"music": {
+  "lobby": [{ "id": "3", "title": "Вальс", "key": "uploads/<sha256>.mp3", "bpm": 96 }],
+  "game": []
+}
+```
+
+The screen plays one random `lobby` track at a time in the game's lobby and on
+its results screen, and a shuffled loop of `game` tracks while a game runs,
+crossfading between them. Volume and mute are the screen's own settings. The
+screen reads the manifest through `GET /api/games/<gameId>` every 15 s. The
+main menu has no music. A game without music leaves the field out; the music
+belongs to the game, so a game may also manage it any other way in its own
+screen module. The screen module can fade the music out for a sound of its own
+(`screenAudio.holdDuck()` in `apps/web/src/audio/engine.ts`), as the quiz does
+while a question's sound plays.
+
 `core` lists the game while the key exists and refuses to start a room if no
 instance is subscribed to the game's command channel.
 
@@ -92,7 +113,7 @@ and game services share the host clock.
 ## 4. Admin requests (optional)
 
 The admin panel (`/admin`) edits game content, such as the quiz's question
-packs. The browser calls core (`POST /api/admin/games/<gameId>` with
+packs and music. The browser calls core (`POST /api/admin/games/<gameId>` with
 `{ action, payload }`); core checks the admin session and relays the request
 over Redis, so a game still needs no HTTP server.
 
@@ -110,9 +131,14 @@ core waits 10 s for the reply, then answers the browser with `TIMEOUT`. If
 nobody is subscribed to the channel, the browser gets `GAME_NOT_AVAILABLE`.
 Actions and their schemas are game-defined; the quiz's are in
 `packages/protocol/src/games/quiz-admin.ts` (`packs.list`, `packs.get`,
-`packs.create`, `packs.save`, `packs.delete`). When content that the manifest
-lists changes, refresh the manifest at once instead of waiting for the next
-heartbeat.
+`packs.create`, `packs.save`, `packs.delete`; `music.list`, `music.create`,
+`music.update`, `music.delete`). When content that the manifest lists changes,
+refresh the manifest at once instead of waiting for the next heartbeat.
+
+The admin panel is organised per game: `/admin` lists the games, and each game
+has its own sections at `/admin/<gameId>/<section>` (the quiz: `packs`,
+`music`). A new game adds its sections to `adminGames` in
+`apps/web/src/admin/games.tsx` and its pages under `apps/web/src/admin/<gameId>/`.
 
 ## Storage
 

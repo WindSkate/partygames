@@ -43,6 +43,26 @@ export function toneWav(seconds = 1, frequency = 440, sampleRate = 8000): Buffer
     const value = Math.sin((2 * Math.PI * frequency * index) / sampleRate) * 3000;
     data.writeInt16LE(Math.round(value), index * 2);
   }
+  return wav(data, sampleRate);
+}
+
+/** A mono WAV with a low thump on every beat, for tempo detection. */
+export function beatWav(bpm: number, seconds = 12, sampleRate = 8000): Buffer {
+  const samples = Math.round(seconds * sampleRate);
+  const data = Buffer.alloc(samples * 2);
+  const beat = (60 / bpm) * sampleRate;
+  for (let index = 0; index < samples; index++) {
+    const sinceBeat = index % beat;
+    const value =
+      Math.sin((2 * Math.PI * 60 * sinceBeat) / sampleRate) *
+      Math.exp(-sinceBeat / (sampleRate * 0.04)) *
+      20_000;
+    data.writeInt16LE(Math.round(value), index * 2);
+  }
+  return wav(data, sampleRate);
+}
+
+function wav(data: Buffer, sampleRate: number): Buffer {
   const header = Buffer.alloc(44);
   header.write('RIFF', 0, 'latin1');
   header.writeUInt32LE(36 + data.length, 4);

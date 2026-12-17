@@ -123,8 +123,10 @@ backend build step; `tsc` is used only for type checking.
   screen) and a shuffled playlist of game tracks during the game, crossfading
   between them. When a question has its own sound the music fades out and comes
   back after it. Mute and separate music/effects volumes are reachable with a
-  TV remote and kept in `localStorage`; a "turn sound on" button covers blocked
-  autoplay. BPM is detected on upload in the admin panel and can be edited.
+  TV remote (`M` mutes) and kept in `localStorage`; a "turn sound on" button
+  covers blocked autoplay. BPM is detected on upload in the admin panel (in the
+  browser, from the decoded audio) and can be edited. Tracks reach the screen
+  through an optional `music` field of the game manifest.
 - **4.3 Mascot.** A cute SVG potato built from parts (body, eyes, arms, legs,
   blush) shown on the screen only: idle (breathing, blinking, looking around),
   dancing in time with the track's BPM with intensity from a live audio

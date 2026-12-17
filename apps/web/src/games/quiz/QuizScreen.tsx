@@ -5,6 +5,8 @@ import {
   type QuizStanding,
 } from '@freepotato/protocol';
 import { useEffect, useRef, useState } from 'react';
+import { screenAudio } from '../../audio/engine.ts';
+import { useScreenAudio } from '../../audio/useScreenAudio.ts';
 import { useCountdown } from '../../lib/clock.ts';
 import { pointsWord } from '../../lib/plural.ts';
 import { playerColor } from '../../ui/playerColors.ts';
@@ -150,28 +152,56 @@ function Question({ state }: { state: QuestionState }) {
 }
 
 /**
- * Plays the question's sound once it appears. Browsers may block autoplay on a
- * screen nobody has clicked yet; then a button starts it.
+ * Plays the question's sound once it appears, through the screen's effects bus;
+ * the background music fades out while it plays. Browsers may block autoplay on
+ * a screen nobody has clicked yet; then a button starts it.
  */
 function QuestionAudio({ src }: { src: string }) {
   const audio = useRef<HTMLAudioElement>(null);
-  const [blocked, setBlocked] = useState(false);
+  const releaseDuck = useRef<(() => void) | null>(null);
+  const [refused, setRefused] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const engineBlocked = useScreenAudio().blocked;
+  const blocked = refused || engineBlocked;
+
+  const duck = (on: boolean) => {
+    if (on && !releaseDuck.current) releaseDuck.current = screenAudio.holdDuck();
+    if (!on) {
+      releaseDuck.current?.();
+      releaseDuck.current = null;
+    }
+  };
 
   const play = (element: HTMLAudioElement) => {
+    screenAudio.unlock();
     element.currentTime = 0;
     element.play().then(
-      () => setBlocked(false),
-      () => setBlocked(true),
+      () => setRefused(false),
+      () => setRefused(true),
     );
   };
 
   useEffect(() => {
     const element = audio.current;
     if (!element) return;
-    play(element);
-    return () => element.pause();
+    screenAudio.connectEffect(element);
+    element.currentTime = 0;
+    element.play().then(
+      () => setRefused(false),
+      () => setRefused(true),
+    );
+    return () => {
+      element.pause();
+      releaseDuck.current?.();
+      releaseDuck.current = null;
+    };
   }, [src]);
+
+  // Sound was unlocked elsewhere (a click on the page): retry a refused start.
+  useEffect(() => {
+    if (!engineBlocked && refused && audio.current) play(audio.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engineBlocked]);
 
   return (
     <>
@@ -179,9 +209,18 @@ function QuestionAudio({ src }: { src: string }) {
         ref={audio}
         src={src}
         preload="auto"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
+        onPlay={() => {
+          setPlaying(true);
+          duck(true);
+        }}
+        onPause={() => {
+          setPlaying(false);
+          duck(false);
+        }}
+        onEnded={() => {
+          setPlaying(false);
+          duck(false);
+        }}
       />
       <button
         type="button"

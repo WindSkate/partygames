@@ -10,7 +10,14 @@ const CONTROLS_HIDE_DELAY_MS = 4000;
  * Scale controls: `+` / `-` / `0` keys, or the on-screen panel that appears on
  * pointer movement or any key press (reachable with a TV remote pointer).
  */
-export function ScaledStage({ children }: { children: ReactNode }) {
+export function ScaledStage({
+  children,
+  controls,
+}: {
+  children: ReactNode;
+  /** Extra controls for the same auto-hiding panel, e.g. sound settings in a room. */
+  controls?: (buttonClass: string) => ReactNode;
+}) {
   const stage = useStageScale();
   const { increase, decrease, reset } = stage;
   const [controlsVisible, setControlsVisible] = useState(false);
@@ -54,22 +61,31 @@ export function ScaledStage({ children }: { children: ReactNode }) {
       >
         {children}
       </div>
-      <ScaleControls stage={stage} visible={controlsVisible} />
+      <ScaleControls stage={stage} visible={controlsVisible} extra={controls} />
     </div>
   );
 }
 
 /** Rendered outside the scaled canvas so it stays usable at any scale. */
-function ScaleControls({ stage, visible }: { stage: StageScale; visible: boolean }) {
+function ScaleControls({
+  stage,
+  visible,
+  extra,
+}: {
+  stage: StageScale;
+  visible: boolean;
+  extra?: (buttonClass: string) => ReactNode;
+}) {
   const buttonClass =
-    'min-w-10 rounded-md bg-white/15 px-3 py-1.5 text-lg font-semibold hover:bg-white/30 focus:bg-white/30 focus:outline-2 focus:outline-radish';
+    'min-w-10 rounded-md bg-white/15 px-3 py-1.5 text-lg font-semibold hover:bg-white/30 focus:bg-white/30 focus:outline-2 focus:outline-radish disabled:opacity-40';
   return (
     <div
       className={`fixed right-3 bottom-3 flex items-center gap-2 rounded-lg bg-ink/90 p-2 text-white transition-opacity duration-300 ${
         visible ? 'opacity-100' : 'pointer-events-none opacity-0'
       }`}
-      aria-label="Масштаб экрана"
+      aria-label="Настройки экрана"
     >
+      {extra?.(buttonClass)}
       <span className="px-1 text-sm text-white/70">Масштаб</span>
       <button type="button" className={buttonClass} onClick={stage.decrease} aria-label="Уменьшить">
         −

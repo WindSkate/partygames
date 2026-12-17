@@ -38,6 +38,12 @@ describe('buildManifest', () => {
     });
   });
 
+  it('passes the music on to the screen', () => {
+    const track = { id: '1', title: 'Вальс', key: `uploads/${'c'.repeat(64)}.mp3`, bpm: 96 };
+    const manifest = GameManifestSchema.parse(buildManifest([], { lobby: [track], game: [] }));
+    expect(manifest.music).toEqual({ lobby: [track], game: [] });
+  });
+
   it('has no pack setting without playable packs', () => {
     const manifest = buildManifest([]);
     expect(manifest.settings.map((setting) => setting.id)).not.toContain(QuizSettingIds.pack);

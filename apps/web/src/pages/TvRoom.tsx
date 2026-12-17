@@ -4,13 +4,16 @@ import { request } from '../lib/socket.ts';
 import { useAction } from '../lib/useAction.ts';
 import { useRoomSession } from '../room/useRoomSession.ts';
 import { ScaledStage } from '../tv/ScaledStage.tsx';
+import { SoundControls, SoundUnlockPrompt } from '../tv/SoundControls.tsx';
 import { TvGame } from '../tv/TvGame.tsx';
 import { TvLobby } from '../tv/TvLobby.tsx';
+import { useGameMusic } from '../tv/useGameMusic.ts';
 
 export function TvRoom() {
   const code = useParams().code?.toUpperCase() ?? '';
   const { room, view, error, connected, closed } = useRoomSession('screen', code);
   const action = useAction();
+  useGameMusic(closed ? null : room);
 
   const start = () => void action.run(() => request('room:start', {}));
   const backToLobby = () => void action.run(() => request('room:backToLobby', {}));
@@ -50,8 +53,9 @@ export function TvRoom() {
   }
 
   return (
-    <ScaledStage>
+    <ScaledStage controls={(buttonClass) => <SoundControls buttonClass={buttonClass} />}>
       {content}
+      <SoundUnlockPrompt />
       {room && !connected && (
         <div className="absolute inset-x-0 top-0 bg-radish py-3 text-center text-[28px] font-semibold text-ink">
           Нет связи с сервером, переподключаемся…
