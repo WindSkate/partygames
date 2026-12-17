@@ -22,6 +22,7 @@
     "infra:down": "docker compose stop postgres redis seaweedfs",
     "test": "vitest run",
     "smoke": "node scripts/smoke-lobby.ts",
+    "quiz-gen": "node scripts/quiz-gen.ts",
     "e2e": "playwright test"
   },
   "devDependencies": {
