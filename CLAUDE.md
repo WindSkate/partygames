@@ -22,6 +22,9 @@ verification. Keep the user informed with short summaries per stage.
 - `scripts/` — dev tooling, e.g. the lobby smoke test.
 - `infra/` — Caddy config and other deployment files.
 - `compose.yaml` — the whole stack.
+- `.data/` — persistent data of the Docker stack (`postgres/`, `redis/`,
+  `seaweedfs/`), bind-mounted from `DATA_DIR`; gitignored. Delete a subfolder
+  (with the stack stopped) to reset that service.
 
 ## Commands
 
@@ -68,6 +71,8 @@ verification. Keep the user informed with short summaries per stage.
   (`npm ci` needs every workspace manifest), and a service to `compose.yaml`.
 - Each backend service owns one Postgres schema; add migrations as new
   numbered `.sql` files, never edit applied ones.
+- Persistent service data goes to bind mounts under `${DATA_DIR:-./.data}`,
+  not named Docker volumes.
 - Configuration comes from environment variables (`.env`, see `.env.example`);
   never commit secrets.
 - Work on a branch per stage; commit only when the user asks.

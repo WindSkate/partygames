@@ -120,7 +120,7 @@ backend build step; `tsc` is used only for type checking.
 4. **Polish** — large TV UI, animations, sounds, mobile UX, edge cases (kick,
    rename, joining mid-game).
 5. **VPS deployment** — production compose, environment variables, Postgres
-   backups.
+   backups (`pg_dump`; data already lives in plain folders under `DATA_DIR`).
 6. Second game, possibly in another language.
 
 Each stage is developed on its own branch and merged into `main` via a PR.
