@@ -14,10 +14,10 @@ createRoot(root).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<PlayerHome />} />
+        <Route path="/" element={<TvHome />} />
+        <Route path="/room/:code" element={<TvRoom />} />
+        <Route path="/join" element={<PlayerHome />} />
         <Route path="/play/:code" element={<PlayerRoom />} />
-        <Route path="/tv" element={<TvHome />} />
-        <Route path="/tv/room/:code" element={<TvRoom />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

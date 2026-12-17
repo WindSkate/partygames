@@ -193,6 +193,11 @@ export function backToLobby(room: Room, actor: Actor): Room {
   return { ...room, status: 'lobby', results: null };
 }
 
+/** Only the screen that owns the room may close it. */
+export function assertCanClose(actor: Actor): void {
+  if (actor.role !== 'screen') throw new DomainError('NOT_ALLOWED');
+}
+
 export function finishGame(room: Room, results: unknown): Room {
   if (room.status !== 'playing') throw new DomainError('WRONG_STATE');
   return { ...room, status: 'finished', results };

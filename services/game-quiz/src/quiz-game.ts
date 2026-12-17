@@ -42,14 +42,18 @@ export class QuizGame {
   readonly #config: QuizConfig;
   readonly #emit: (events: GameEvent[]) => void;
   #players: PlayerPublic[];
+  /** Players who left the room mid-game; they stay in the standings. */
+  readonly #departed = new Map<string, PlayerPublic>();
   #phase: Phase = 'intro';
   #index = 0;
   #deadline = 0;
   #questionStartedAt = 0;
   #timer: ReturnType<typeof setTimeout> | undefined;
   readonly #scores = new Map<string, Score>();
-  /** Confirmed answers to the current question. */
+  /** Answers to the current question (confirmed, or picks committed at the reveal). */
   readonly #answers = new Map<string, number>();
+  /** Selected but unconfirmed options; they become answers when time runs out. */
+  readonly #picks = new Map<string, number>();
   /** Players present when the current question started; only they may answer it. */
   readonly #eligible = new Set<string>();
 
@@ -80,12 +84,17 @@ export class QuizGame {
   }
 
   setPlayers(players: PlayerPublic[]): void {
+    const present = new Set(players.map((player) => player.id));
+    for (const player of this.#players) {
+      if (!present.has(player.id)) this.#departed.set(player.id, { ...player, connected: false });
+    }
+    for (const id of present) this.#departed.delete(id);
     this.#players = players;
     this.#publish();
     if (this.#phase === 'question' && this.#everyoneAnswered()) this.#reveal();
   }
 
-  answer(playerId: string, input: QuizInput): void {
+  input(playerId: string, input: QuizInput): void {
     if (
       this.#phase !== 'question' ||
       input.questionIndex !== this.#index ||
@@ -95,20 +104,13 @@ export class QuizGame {
     ) {
       return;
     }
-    this.#answers.set(playerId, input.optionIndex);
-    const question = this.#question();
-    const gained = scoreAnswer({
-      correct: input.optionIndex === question.correctIndex,
-      speedBonus: this.#config.speedBonus,
-      elapsedMs: Date.now() - this.#questionStartedAt,
-      durationMs: this.#config.durationMs,
-    });
-    const score = this.#score(playerId);
-    this.#scores.set(playerId, {
-      score: score.score + gained,
-      correct: score.correct + (gained > 0 ? 1 : 0),
-      delta: gained,
-    });
+    if (input.type === 'pick') {
+      this.#picks.set(playerId, input.optionIndex);
+      this.#emit([this.#playerEvent(playerId)]);
+      return;
+    }
+    this.#picks.delete(playerId);
+    this.#commit(playerId, input.optionIndex, Date.now() - this.#questionStartedAt);
 
     if (this.#everyoneAnswered()) {
       this.#reveal();
@@ -117,10 +119,27 @@ export class QuizGame {
     this.#emit([this.#screenEvent(), this.#playerEvent(playerId)]);
   }
 
+  #commit(playerId: string, optionIndex: number, elapsedMs: number): void {
+    this.#answers.set(playerId, optionIndex);
+    const gained = scoreAnswer({
+      correct: optionIndex === this.#question().correctIndex,
+      speedBonus: this.#config.speedBonus,
+      elapsedMs,
+      durationMs: this.#config.durationMs,
+    });
+    const score = this.#score(playerId);
+    this.#scores.set(playerId, {
+      score: score.score + gained,
+      correct: score.correct + (gained > 0 ? 1 : 0),
+      delta: gained,
+    });
+  }
+
   #startQuestion(index: number): void {
     this.#phase = 'question';
     this.#index = index;
     this.#answers.clear();
+    this.#picks.clear();
     this.#eligible.clear();
     for (const player of this.#players) {
       this.#eligible.add(player.id);
@@ -133,6 +152,13 @@ export class QuizGame {
   }
 
   #reveal(): void {
+    // Unconfirmed picks count as answers given at the very end: no speed bonus.
+    for (const [playerId, optionIndex] of this.#picks) {
+      if (!this.#answers.has(playerId)) {
+        this.#commit(playerId, optionIndex, this.#config.durationMs);
+      }
+    }
+    this.#picks.clear();
     this.#phase = 'reveal';
     this.#publish();
     const last = this.#index === this.#questions.length - 1;
@@ -184,13 +210,19 @@ export class QuizGame {
     return this.#scores.get(playerId) ?? { score: 0, correct: 0, delta: 0 };
   }
 
+  /** Everyone who took part in the game, including those who left. */
+  #everyone(): PlayerPublic[] {
+    return [...this.#players, ...this.#departed.values()];
+  }
+
   #standings(): QuizStanding[] {
     return rank(
-      this.#players.map((player) => ({
+      this.#everyone().map((player) => ({
         playerId: player.id,
         name: player.name,
         colorIndex: player.colorIndex,
         ...this.#score(player.id),
+        left: this.#departed.has(player.id),
       })),
     );
   }
@@ -238,7 +270,8 @@ export class QuizGame {
           phase: 'reveal',
           ...this.#questionFields(),
           correctIndex: this.#question().correctIndex,
-          players: this.#players,
+          // Includes players who left after answering, so their picks keep a name.
+          players: this.#everyone(),
           picks,
         };
       }
@@ -256,9 +289,10 @@ export class QuizGame {
   }
 
   #playerView(playerId: string): QuizPlayerView {
-    const standing = this.#standings().find((entry) => entry.playerId === playerId);
+    const standings = this.#standings();
+    const standing = standings.find((entry) => entry.playerId === playerId);
     const score = this.#score(playerId);
-    const playerCount = this.#players.length;
+    const playerCount = standings.length;
     switch (this.#phase) {
       case 'intro':
         return { phase: 'intro', total: this.#questions.length, deadline: this.#deadline };
@@ -269,6 +303,7 @@ export class QuizGame {
           deadline: this.#deadline,
           durationMs: this.#config.durationMs,
           answeredIndex: this.#answers.get(playerId) ?? null,
+          pickedIndex: this.#picks.get(playerId) ?? null,
           canAnswer: this.#eligible.has(playerId),
         };
       // The leaderboard is shown only on the screen; phones keep the answer result.

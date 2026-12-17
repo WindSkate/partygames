@@ -51,12 +51,12 @@ instance is subscribed to the game's command channel.
 Subscribe to `games:<gameId>:commands`. Each message is a JSON object with a
 `type`:
 
-| type      | fields                            | meaning                                                      |
-| --------- | --------------------------------- | ------------------------------------------------------------ |
-| `start`   | `roomCode`, `players`, `settings` | A room started (or restarted) this game. Create its state.   |
-| `stop`    | `roomCode`                        | The room left the game (back to lobby). Drop its state.      |
-| `players` | `roomCode`, `players`             | Roster changed mid-game: join, leave, disconnect, reconnect. |
-| `input`   | `roomCode`, `playerId`, `payload` | A player sent input. `payload` is game-defined; validate it. |
+| type      | fields                            | meaning                                                           |
+| --------- | --------------------------------- | ----------------------------------------------------------------- |
+| `start`   | `roomCode`, `players`, `settings` | A room started (or restarted) this game. Create its state.        |
+| `stop`    | `roomCode`                        | The room left the game (back to lobby or closed). Drop its state. |
+| `players` | `roomCode`, `players`             | Roster changed mid-game: join, leave, disconnect, reconnect.      |
+| `input`   | `roomCode`, `playerId`, `payload` | A player sent input. `payload` is game-defined; validate it.      |
 
 `players` is the full roster: `{ id, name, colorIndex, connected }[]`.
 Players may join mid-game; include them from the next round.

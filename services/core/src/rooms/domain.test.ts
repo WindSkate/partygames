@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameManifest, GameSetting } from '@freepotato/protocol';
 import {
+  assertCanClose,
   backToLobby,
   createRoom,
   DomainError,
@@ -148,6 +149,11 @@ describe('game lifecycle', () => {
     const lobby = backToLobby(finished, { role: 'screen' });
     expect(lobby.status).toBe('lobby');
     expect(lobby.results).toBeNull();
+  });
+  it('lets only the screen close the room', () => {
+    expect(() => assertCanClose({ role: 'screen' })).not.toThrow();
+    // Even the captain cannot close the room from a phone.
+    expect(errorCode(() => assertCanClose({ role: 'player', playerId: 'p0' }))).toBe('NOT_ALLOWED');
   });
 });
 

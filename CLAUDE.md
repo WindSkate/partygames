@@ -8,7 +8,8 @@ verification. Keep the user informed with short summaries per stage.
 
 ## Layout
 
-- `apps/web` — React + Vite SPA. `/` player (phone) UI, `/tv` screen UI.
+- `apps/web` — React + Vite SPA. Screen (TV/PC): `/` main menu, `/room/:code`
+  lobby and game. Phone: `/join` (phones opening `/` land here), `/play/:code`.
 - `services/core` — Fastify + Socket.IO: REST API, WebSocket gateway, lobbies.
 - `services/game-quiz` — quiz game engine (headless, talks to core via Redis).
 - `packages/protocol` — shared zod schemas and types for all messages.
@@ -48,7 +49,7 @@ verification. Keep the user informed with short summaries per stage.
   The contract is documented in `docs/GAME_PROTOCOL.md`; keep it in sync.
 - To test phones in dev, open the TV screen via the LAN IP (not localhost):
   the QR code uses the screen's own origin.
-- Screen (`/tv`) UI is laid out in a fixed 1920×1080 canvas inside
+- Screen UI (`/`, `/room/:code`) is laid out in a fixed 1920×1080 canvas inside
   `ScaledStage`; use pixel sizes relative to that canvas. Phone UI is regular
   responsive layout.
 - Visual style: colour and font tokens live in `apps/web/src/styles.css`

@@ -105,7 +105,7 @@ async function handle(command: GameCommand): Promise<void> {
       return;
     case 'input': {
       const input = QuizInputSchema.safeParse(command.payload);
-      if (input.success) games.get(command.roomCode)?.answer(command.playerId, input.data);
+      if (input.success) games.get(command.roomCode)?.input(command.playerId, input.data);
       return;
     }
   }

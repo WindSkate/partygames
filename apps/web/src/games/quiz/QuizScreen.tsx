@@ -27,7 +27,7 @@ export default function QuizScreen({ view }: GameScreenProps) {
     case 'leaderboard':
       return (
         <Standings
-          title={`После вопроса ${state.index + 1} из ${state.total}`}
+          title={`Вопрос ${state.index + 1} из ${state.total}`}
           standings={state.standings}
           showDelta
         />
@@ -212,7 +212,7 @@ function StandingsTable({
             key={entry.playerId}
             className={`flex h-[88px] items-center gap-8 rounded-[28px] px-8 ${
               winner ? 'border-[6px] border-ink bg-butter text-ink' : 'bg-ink/35'
-            }`}
+            } ${entry.left ? 'opacity-60' : ''}`}
           >
             <span className="w-[72px] font-display text-[44px] font-extrabold tabular-nums">
               {entry.rank}
@@ -221,8 +221,15 @@ function StandingsTable({
               className="size-[28px] shrink-0 rounded-full border-[3px] border-ink"
               style={{ backgroundColor: playerColor(entry.colorIndex) }}
             />
-            <span className="min-w-0 flex-1 truncate font-display text-[40px] font-bold">
-              {entry.name}
+            <span className="flex min-w-0 flex-1 items-baseline gap-5">
+              <span className="truncate font-display text-[40px] font-bold">{entry.name}</span>
+              {entry.left && (
+                <span
+                  className={`shrink-0 text-[28px] ${winner ? 'text-ink/80' : 'text-chalk/70'}`}
+                >
+                  не в комнате
+                </span>
+              )}
             </span>
             {showDelta && entry.delta > 0 && (
               <span className="font-display text-[32px] font-bold text-correct tabular-nums">

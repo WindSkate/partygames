@@ -1,5 +1,6 @@
 import type { GameManifest } from '@freepotato/protocol';
-import { useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
+import { isPhoneScreen } from '../lib/device.ts';
 import { session } from '../lib/session.ts';
 import { request } from '../lib/socket.ts';
 import { useAction } from '../lib/useAction.ts';
@@ -11,8 +12,14 @@ import { Wordmark } from '../ui/Wordmark.tsx';
 
 const GAMES_POLL_INTERVAL_MS = 10_000;
 
-/** Shared screen (TV/PC): pick a game to start a lobby. */
+/** Main menu on the shared screen (TV/PC): pick a game to start a lobby. */
 export function TvHome() {
+  // Phones land here from a typed address; they only ever join.
+  if (isPhoneScreen()) return <Navigate to="/join" replace />;
+  return <MainMenu />;
+}
+
+function MainMenu() {
   const games = usePolling<GameManifest[]>('/api/games', GAMES_POLL_INTERVAL_MS);
   const navigate = useNavigate();
   const create = useAction();
@@ -22,7 +29,7 @@ export function TvHome() {
     const result = await create.run(() => request('screen:create', { gameId }));
     if (result.ok) {
       session.setHostToken(result.room.code, result.hostToken);
-      void navigate(`/tv/room/${result.room.code}`);
+      void navigate(`/room/${result.room.code}`);
     }
   };
 
@@ -32,7 +39,15 @@ export function TvHome() {
         <Potato className="absolute right-[-170px] bottom-[-230px] w-[940px] -rotate-8 motion-safe:animate-rise" />
 
         <div className="relative flex flex-col">
-          <Wordmark className="text-[44px] text-chalk" />
+          <div className="flex items-center justify-between">
+            <Wordmark className="text-[44px] text-chalk" />
+            <Link
+              to="/join"
+              className="rounded-full border-[5px] border-ink bg-chalk px-10 py-4 font-display text-[30px] font-bold text-ink outline-none hover:bg-white focus-visible:ring-[10px] focus-visible:ring-radish"
+            >
+              Подключиться к лобби
+            </Link>
+          </div>
 
           <h1 className="mt-[64px] font-display text-[150px] leading-[0.95] font-extrabold tracking-[-0.02em] text-butter">
             Во что играем?
