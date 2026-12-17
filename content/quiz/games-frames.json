@@ -1,0 +1,168 @@
+{
+  "title": "Угадай игру по кадру",
+  "description": "Знаменитые компьютерные игры глазами нейросети. Узнаете, что за игра?",
+  "text": "Что это за игра?",
+  "style": "Video game screenshot, high quality, highly detailed, no HUD, no text, no captions, no watermark, no logos.",
+  "questions": [
+    {
+      "prompt": "A scientist in a bulky orange hazard suit with a crowbar stands in a futuristic underground research facility test chamber as a huge glowing anomalous energy beam explodes from a machine, alarms flashing. Late 1990s PC shooter look.",
+      "options": ["Half-Life", "Doom", "Quake", "BioShock"],
+      "correct": 0
+    },
+    {
+      "prompt": "A neon-soaked 1980s Miami-like beach city at sunset: pastel art-deco hotels, palm trees, a white sports car on the ocean drive, a man in a Hawaiian shirt. Video game screenshot, third-person open-world crime game.",
+      "options": ["Mafia", "GTA: Vice City", "Saints Row", "Scarface: The World Is Yours"],
+      "correct": 1
+    },
+    {
+      "prompt": "An overgrown post-apocalyptic city: a bearded middle-aged man with a backpack and a teenage girl stand on a ruined building floor and look at a giraffe walking through the ruins. Realistic video game graphics.",
+      "options": ["Death Stranding", "Days Gone", "The Last of Us", "Metro Exodus"],
+      "correct": 2
+    },
+    {
+      "prompt": "A world made entirely of cubes: blocky green hills, square trees, a blocky player with a pickaxe, a green pixelated four-legged creeper creature sneaking behind. Sunset, pixel textures. Video game screenshot.",
+      "options": ["Roblox", "Terraria", "Lego Worlds", "Minecraft"],
+      "correct": 3
+    },
+    {
+      "prompt": "Hand-drawn 2D video game: a tiny knight with a white round mask with two horns and a small nail sword stands in a dark blue melancholic underground cavern kingdom full of bugs, glowing lamps. Gloomy and beautiful.",
+      "options": ["Hollow Knight", "Ori and the Blind Forest", "Dead Cells", "Celeste"],
+      "correct": 0
+    },
+    {
+      "prompt": "1930s rubber hose cartoon style, like an old Fleischer cartoon: a little character in red shorts whose head is a white porcelain teacup with a red-and-white striped drinking straw sticking out of it, pie-cut eyes, white gloves, shoots finger-gun bullets at a giant grinning boss, hand-drawn watercolor backgrounds, film grain, old animation look.",
+      "options": ["Bendy and the Ink Machine", "Cuphead", "Rayman", "Enter the Gungeon"],
+      "correct": 1
+    },
+    {
+      "prompt": "A bright colorful platformer world: a short plumber with a red cap and mustache jumps over a green pipe, floating question mark blocks, brown mushrooms walking, a castle in the distance. 3D game screenshot.",
+      "options": ["Sonic the Hedgehog", "Crash Bandicoot", "Super Mario", "Rayman"],
+      "correct": 2
+    },
+    {
+      "prompt": "Giant colorful falling blocks made of four squares each (L, T, S and straight shapes) fill a tall well, stacked in lines, against a night sky with onion-domed Russian cathedral towers. Retro puzzle game.",
+      "options": ["Pac-Man", "Arkanoid", "Space Invaders", "Тетрис"],
+      "correct": 3
+    },
+    {
+      "prompt": "An abandoned Soviet city overgrown with trees, a rusty Ferris wheel. A man in a gas mask and hooded military jacket with a rifle walks carefully, a shimmering anomaly distorts the air ahead, a radiation counter crackles. Video game screenshot.",
+      "options": ["S.T.A.L.K.E.R.", "Metro 2033", "Fallout", "Atomic Heart"],
+      "correct": 0
+    },
+    {
+      "prompt": "A clean white futuristic test chamber with an orange oval portal on one wall and a blue oval portal on the other, a grey cube with pink hearts on the floor, a cute white turret robot. First-person puzzle game screenshot.",
+      "options": ["The Talos Principle", "Portal", "Half-Life", "Superliminal"],
+      "correct": 1
+    },
+    {
+      "prompt": "A warrior in a horned iron helmet and fur armor stands on a snowy northern mountain peak, a huge dragon lands on a stone wall breathing fire, Nordic ruins below. Fantasy RPG screenshot.",
+      "options": ["Ведьмак 3", "Dark Souls", "The Elder Scrolls V: Skyrim", "Dragon Age"],
+      "correct": 2
+    },
+    {
+      "prompt": "A lone armored knight sits resting by a small bonfire with a coiled sword stuck in it, among ruins of a dark gothic kingdom with dragons in the distance. Melancholic dark fantasy game screenshot.",
+      "options": ["Elden Ring", "Bloodborne", "The Elder Scrolls V: Skyrim", "Dark Souls"],
+      "correct": 3
+    },
+    {
+      "prompt": "A flying blue school bus hanging from a hot air balloon over a colorful cartoon island, dozens of players in wacky skins skydive from it with gliders. Bright stylized battle royale game screenshot.",
+      "options": ["Fortnite", "PUBG", "Apex Legends", "Fall Guys"],
+      "correct": 0
+    },
+    {
+      "prompt": "Cute simple bean-shaped crewmates with no arms and tiny stubby legs, solid colored bodies (red, blue, green, yellow, pink), a wide light-blue visor and a small backpack, stand in a cafeteria of a spaceship around an emergency button, one red astronaut looks suspicious. Flat 2D cartoon game style.",
+      "options": ["Fall Guys", "Among Us", "Lethal Company", "Overcooked"],
+      "correct": 1
+    },
+    {
+      "prompt": "A big wooden slingshot launches an angry round red bird toward fragile towers of wood, ice and stone occupied by grinning green pigs with helmets. Bright cartoon mobile game.",
+      "options": ["Plants vs. Zombies", "Cut the Rope", "Angry Birds", "Worms"],
+      "correct": 2
+    },
+    {
+      "prompt": "A dark blue maze with small dots, a yellow round character with a big open mouth eating dots, chased by four colorful ghosts: red, pink, cyan and orange. Retro arcade game, glowing neon.",
+      "options": ["Space Invaders", "Тетрис", "Galaga", "Pac-Man"],
+      "correct": 3
+    },
+    {
+      "prompt": "A green armored space marine with a huge double-barreled shotgun fights horned demons in a burning hellish base on Mars, lava, gore-free, heavy metal vibe. First-person shooter screenshot.",
+      "options": ["Doom", "Quake", "Half-Life", "Serious Sam"],
+      "correct": 0
+    },
+    {
+      "prompt": "A gang of outlaws in cowboy hats sits around a campfire at their camp in the mountains of the American frontier in 1899, horses and tents, a man in a worn hat writes in a journal. Realistic western video game.",
+      "options": ["GTA V", "Red Dead Redemption 2", "Call of Juarez", "Desperados"],
+      "correct": 1
+    },
+    {
+      "prompt": "A green-skinned orc warrior with tusks and huge shoulder pads and a human knight in blue and gold armor face each other in a colorful stylized fantasy world with mountains and a castle. MMORPG screenshot.",
+      "options": ["Lineage II", "Warhammer Online", "World of Warcraft", "Allods Online"],
+      "correct": 2
+    },
+    {
+      "prompt": "A sandy Middle Eastern town with beige walls, wooden crates and arches; soldiers in tactical gear with rifles run between the crates toward a bomb site. Competitive first-person shooter screenshot.",
+      "options": ["Call of Duty", "Battlefield", "Valorant", "Counter-Strike"],
+      "correct": 3
+    },
+    {
+      "prompt": "A suburban house in cutaway view, a cheerful person in a living room with a big green diamond floating above their head, mood bars and needs. Life simulation game screenshot.",
+      "options": ["The Sims", "SimCity", "Animal Crossing", "Stardew Valley"],
+      "correct": 0
+    },
+    {
+      "prompt": "A young hero in a blue tunic glides with a paraglider over a vast green plateau with ruins, a giant volcano and a ruined castle in the distance surrounded by dark red mist. Watercolor-like open world game.",
+      "options": [
+        "Genshin Impact",
+        "The Legend of Zelda: Breath of the Wild",
+        "Immortals Fenyx Rising",
+        "Ведьмак 3"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "A bald pale-skinned warrior with a thick beard and a red tattoo across his body, holding a frost axe, walks through a snowy Norse forest with a young boy holding a bow. Realistic action game screenshot.",
+      "options": ["Hellblade", "Assassin's Creed Valhalla", "God of War", "Dark Souls"],
+      "correct": 2
+    },
+    {
+      "prompt": "A rainy neon megacity at night with huge holographic ads; a mercenary with a chrome cybernetic arm and glowing implants stands next to a futuristic car. First-person RPG screenshot.",
+      "options": ["Deus Ex", "Watch Dogs", "Mirror's Edge", "Cyberpunk 2077"],
+      "correct": 3
+    },
+    {
+      "prompt": "A WWII Soviet T-34 tank and a German Tiger tank fire at each other across a wheat field with burning houses, dust and explosions. Multiplayer tank game screenshot, third-person view.",
+      "options": ["World of Tanks", "War Thunder", "Company of Heroes", "Battlefield"],
+      "correct": 0
+    },
+    {
+      "prompt": "A hooded assassin in white robes with a hidden blade dives from the top of a medieval Italian church tower toward a hay cart far below, an eagle flies nearby. Action-adventure game screenshot.",
+      "options": ["Prince of Persia", "Assassin's Creed", "Dishonored", "Ведьмак 3"],
+      "correct": 1
+    },
+    {
+      "prompt": "The grand marble hall of a city police station converted from an art museum, at night, a young police officer with a pistol, a shambling zombie in the shadows, red emergency lights. Survival horror game screenshot.",
+      "options": ["Silent Hill", "Dead Space", "Resident Evil", "The Evil Within"],
+      "correct": 2
+    },
+    {
+      "prompt": "A white-haired monster hunter with two swords on his back rides a brown horse through a misty swampy Slavic forest, a ruined tower, a crow. Open world fantasy RPG screenshot.",
+      "options": [
+        "Dragon Age",
+        "Kingdom Come: Deliverance",
+        "The Elder Scrolls V: Skyrim",
+        "Ведьмак 3"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "A suburban backyard lawn divided into rows: cartoon sunflowers and green pea-shooting plants defend the house from a line of goofy cartoon zombies walking from the right. Bright casual game.",
+      "options": ["Plants vs. Zombies", "Angry Birds", "Kingdom Rush", "Clash of Clans"],
+      "correct": 0
+    },
+    {
+      "prompt": "A fantasy adventure map seen from above at an angle: a hero on horseback with a banner, castles, gold piles, wood and ore resources, griffins guarding a bridge, mountains and forests. Classic 1999 turn-based strategy game.",
+      "options": ["Disciples II", "Герои меча и магии III", "King's Bounty", "Warcraft III"],
+      "correct": 1
+    }
+  ]
+}

@@ -30,6 +30,48 @@ ComfyUI, and a backlog of pack ideas. Read this before working on quiz content.
 The spec is the source of truth and is committed; images are not. Rendering is
 seeded, so the same spec reproduces (nearly) the same images on the same GPU.
 
+## Publishing to production
+
+Production is the VPS at https://freepotato.org (same Docker stack). Packs
+reach it the same way as the local stack: `quiz-gen --upload --site`, which
+uploads the images through the admin API and creates or replaces each pack by
+title. Images live in the site's S3 store, so neither the JSON export/import of
+the admin panel nor copying `.data/` moves them: `.data/seaweedfs` is
+SeaweedFS's internal volume format and can only be replaced whole, losing what
+the site already holds. Because media keys are content hashes, re-uploading
+the same images gives the same keys, so a pack imported earlier as JSON finds
+its images once they are uploaded.
+
+The agent never types the production admin password (not even one pasted into
+chat); the user runs the upload themselves. Give them these commands, run from
+the project root on the machine that holds `.data/quiz-gen/` (every image must
+be rendered first):
+
+```powershell
+$env:ADMIN_PASSWORD = Read-Host "VPS admin password"
+```
+
+```powershell
+foreach ($p in "movie-frames","movie-trivia","series-frames","games-frames","cities-frames","anime-frames") { npm run quiz-gen -- "content/quiz/$p.json" --upload --site https://freepotato.org }
+```
+
+```powershell
+Remove-Item Env:ADMIN_PASSWORD
+```
+
+List only the packs that changed. The environment variable wins over
+`ADMIN_PASSWORD` in the local `.env`. Each pack prints `Created pack …` or
+`Updated pack …`. A pack that reuses frames (`movie-trivia`) must be uploaded
+again whenever a frame it references changes.
+
+To verify without the password, fetch an image: its key is the SHA-256 of
+the cached file, served publicly at `/media/uploads/<sha256>.png`:
+
+```sh
+f=$(ls .data/quiz-gen/movie-frames/01-*.png)
+curl -sI "https://freepotato.org/media/uploads/$(sha256sum "$f" | cut -d' ' -f1).png" | head -1
+```
+
 ## ComfyUI setup on the dev machine
 
 - Comfy Desktop, API on `http://127.0.0.1:8188` (must be running; check
@@ -47,6 +89,28 @@ seeded, so the same spec reproduces (nearly) the same images on the same GPU.
 - To use another model (e.g. an SDXL checkpoint or a LoRA for a style),
   change `fluxWorkflow` or add a `workflow` option to the spec; keep the hash
   over the whole workflow so caching stays correct.
+
+### Reusing frames of another pack
+
+A question may carry `"image": "<pack>/<n>"` instead of `prompt`: it reuses
+the rendered image of question `n` of that pack (from its cache), nothing is
+rendered. `content/quiz/movie-trivia.json` asks about the films of
+`movie-frames` this way (director, year, actors). Its questions never name the
+film: the player has to recognize it from the frame first. Re-upload such a
+pack after re-rolling a frame it uses. Only append questions to a pack whose
+frames are referenced, so the numbers stay stable.
+
+### SDXL checkpoints (anime)
+
+A spec may set `"checkpoint": "<file>.safetensors"` (a file in
+`models/checkpoints`) and `"negative"` to render with an SDXL model instead of
+Flux: `sdxlWorkflow` in `scripts/quiz-gen.ts` (28 steps, euler ancestral,
+cfg 5.5, 1344×768). Illustrious-based models know anime characters by their
+Danbooru names, so their prompts are comma-separated tags rather than prose,
+e.g. `masterpiece, best quality, anime screenshot, 1boy, uzumaki naruto,
+konohagakure, ...`; put the quality tags in `style` and the usual ones
+(`lowres, bad anatomy, text, watermark, signature, worst quality`) in
+`negative`.
 
 ## Writing prompts
 

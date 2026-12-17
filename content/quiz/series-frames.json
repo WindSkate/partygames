@@ -1,0 +1,283 @@
+{
+  "title": "Угадай сериал по кадру",
+  "description": "Кадры из знаменитых сериалов, нарисованные нейросетью. Узнаете, откуда сцена?",
+  "text": "Из какого сериала этот кадр?",
+  "style": "Still frame from a TV series, cinematic, shot on digital cinema camera, natural film grain, realistic, highly detailed, no text, no captions, no watermark, no logos.",
+  "questions": [
+    {
+      "prompt": "Middle of the New Mexico desert under a harsh sun. Next to an old beige and white RV camper stands a balding middle-aged man with glasses, wearing only white briefs and a green button-up shirt, holding a gas mask. Endless blue sky, scrubland.",
+      "options": ["Во все тяжкие", "Фарго", "Озарк", "Настоящий детектив"],
+      "correct": 0
+    },
+    {
+      "prompt": "A dark medieval stone throne hall. At the top of steps stands a huge jagged throne made of hundreds of fused, melted swords. Cold light falls through tall narrow windows, banners hang on the walls. Epic fantasy.",
+      "options": ["Викинги", "Игра престолов", "Ведьмак", "Колесо времени"],
+      "correct": 1
+    },
+    {
+      "prompt": "A cozy 1990s New York coffee shop with brick walls, a big orange velvet sofa in the middle, a coffee table with big mugs. Six young friends in 90s clothes sit and laugh on the sofa and armchairs. Warm sitcom lighting, big window to the street.",
+      "options": ["Как я встретил вашу маму", "Теория большого взрыва", "Друзья", "Сайнфелд"],
+      "correct": 2
+    },
+    {
+      "prompt": "Night in a small 1980s American town. Four kids on BMX bicycles ride through a dark forest road holding flashlights, the sky above glows ominous red, a power line flickers. Nostalgic 1980s sci-fi horror look.",
+      "options": ["Тьма", "Секретные материалы", "Твин Пикс", "Очень странные дела"],
+      "correct": 3
+    },
+    {
+      "prompt": "Winter, late 1980s Soviet city, a snowy courtyard between grey prefabricated apartment blocks. A group of tough teenage boys in tracksuits, knitted hats and short jackets stand in a circle, one older guy in a sheepskin coat talks to them. Gritty, cold colors.",
+      "options": ["Слово пацана", "Бригада", "Улицы разбитых фонарей", "Чики"],
+      "correct": 0
+    },
+    {
+      "prompt": "Moscow in the early 1990s. Four young men in long black leather coats stand next to a black Mercedes sedan on a snowy street, looking confident and dangerous. Kiosks and a grey Soviet building behind. Crime drama.",
+      "options": ["Бандитский Петербург", "Бригада", "Ментовские войны", "Склифосовский"],
+      "correct": 1
+    },
+    {
+      "prompt": "Modern London street, a black front door with brass numbers next to a sandwich shop. A tall thin man with dark curly hair in a long dark wool coat with the collar up and a blue scarf, sharp gaze, next to a shorter man in a beige jumper. Overcast light.",
+      "options": ["Доктор Кто", "Лютер", "Шерлок", "Элементарно"],
+      "correct": 2
+    },
+    {
+      "prompt": "A tall old-fashioned blue wooden police telephone box with a lamp on top tumbles through a swirling vortex of time and space, lightning and colorful clouds around it. British science fiction.",
+      "options": ["Звёздный путь", "Светлячок", "Чёрное зеркало", "Доктор Кто"],
+      "correct": 3
+    },
+    {
+      "prompt": "Live-action photo of a family of five with bright yellow skin sitting on a sofa in front of a TV in a suburban living room: a bald heavy dad in a white shirt, a mom with a very tall blue beehive hairdo, a spiky-haired boy, a girl and a baby with a pacifier. A painting of a sailboat on the wall.",
+      "options": ["Симпсоны", "Гриффины", "Футурама", "Южный парк"],
+      "correct": 0
+    },
+    {
+      "prompt": "A sheriff in a tan uniform and hat rides a horse along an empty highway into an abandoned American city. On the opposite lanes, thousands of abandoned cars. Hungry undead shamble between the cars. Post-apocalyptic, overcast.",
+      "options": ["Одни из нас", "Ходячие мертвецы", "Королевство", "Сквозь снег"],
+      "correct": 1
+    },
+    {
+      "prompt": "A huge dusty playground arena with painted walls showing a blue sky. In the background a giant doll of a girl with black bob haircut in an orange dress and yellow shirt turns around. Hundreds of adult men and women in identical teal-green tracksuits with white number patches on the chest freeze mid-step in fear, guards in pink jumpsuits and black masks with geometric symbols stand along the walls.",
+      "options": ["Алиса в Пограничье", "Бумажный дом", "Игра в кальмара", "Чёрное зеркало"],
+      "correct": 2
+    },
+    {
+      "prompt": "Inside a money printing vault, robbers in bright red jumpsuits and white porcelain masks of a surrealist painter's face with a long thin upturned waxed mustache, raised eyebrows and a wide grin stand among stacks of euro banknotes and printing machines. Money flies in the air. Heist thriller.",
+      "options": ["Острые козырьки", "Люпен", "Игра в кальмара", "Бумажный дом"],
+      "correct": 3
+    },
+    {
+      "prompt": "1919 industrial Birmingham. A gang of men in newsboy flat caps (no top hats), sharp three-piece tweed suits and long dark overcoats, with undercut haircuts, walk in slow motion toward the camera along a smoky cobblestone street, fire and sparks from foundries behind them. Moody brown and grey palette.",
+      "options": ["Острые козырьки", "Подпольная империя", "Улица потрошителя", "Безумцы"],
+      "correct": 0
+    },
+    {
+      "prompt": "A grim monster hunter with long white hair and cat-like yellow eyes, two swords on his back, in black leather armor, stands in a misty medieval village holding the severed head of a monster. A cheerful bard with a lute in the background.",
+      "options": ["Игра престолов", "Ведьмак", "Властелин колец: Кольца власти", "Колесо времени"],
+      "correct": 1
+    },
+    {
+      "prompt": "Night, 1986, Soviet Ukraine. In the distance, clearly visible, a large Soviet nuclear power plant complex with a tall red and white striped ventilation chimney; its reactor building is destroyed and burning with orange fire, and a ghostly glowing blue-white beam of light rises from it straight up into the night sky. Townspeople in coats with children stand on a railway bridge, watching. Muted green palette.",
+      "options": ["Тьма", "Чёрное зеркало", "Чернобыль", "Сквозь снег"],
+      "correct": 2
+    },
+    {
+      "prompt": "Black and white film, spring 1945, Berlin. A calm intelligent man in a black 1940s officer uniform sits at a window of a quiet office, thinking, a cup of coffee and a chessboard on the table. Melancholic Soviet TV drama from the 1970s.",
+      "options": [
+        "Место встречи изменить нельзя",
+        "ТАСС уполномочен заявить",
+        "Ликвидация",
+        "Семнадцать мгновений весны"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "Post-war Moscow, 1945. A tough police captain in a leather jacket and a flat cap and a young man in a military tunic with medals stand next to an old bread delivery van on a cobblestone street at dusk. 1970s Soviet detective series look.",
+      "options": [
+        "Место встречи изменить нельзя",
+        "Ликвидация",
+        "Улицы разбитых фонарей",
+        "Семнадцать мгновений весны"
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "Apartment of two young physicists in Pasadena: a whiteboard covered with equations, comic book figurines, a telescope. A tall thin man in a superhero T-shirt over a long-sleeve shirt sits in his specific spot on the left side of a brown couch, a shorter man with glasses holds takeout food. Bright sitcom lighting.",
+      "options": ["Компьютерщики", "Теория большого взрыва", "Кремниевая долина", "Друзья"],
+      "correct": 1
+    },
+    {
+      "prompt": "A dull paper company office in Pennsylvania with cubicles and fluorescent lights. Close-up on a desk: a transparent wobbly cube of yellow gelatin on a plate, with a black metal office stapler clearly visible suspended inside the jelly. A man in a short-sleeve shirt and tie stares at it in disbelief, a smirking coworker in the background looks into the camera.",
+      "options": ["Парки и зоны отдыха", "Бруклин 9-9", "Офис", "Кремниевая долина"],
+      "correct": 2
+    },
+    {
+      "prompt": "A surreal room with heavy red velvet curtains on every wall and a black and white zigzag chevron floor. A small man in a red suit dances, a classical marble statue stands in the corner, an armchair. Dreamlike, uncanny.",
+      "options": ["Секретные материалы", "Настоящий детектив", "Очень странные дела", "Твин Пикс"],
+      "correct": 3
+    },
+    {
+      "prompt": "Night in a dark forest. Two FBI agents in suits and trench coats, a tall man and a red-haired woman, point flashlights up at a blinding white light from an unidentified flying object above the trees. 1990s TV look, blue tones.",
+      "options": ["Секретные материалы", "Грань", "Сверхъестественное", "Твин Пикс"],
+      "correct": 0
+    },
+    {
+      "prompt": "A big Moscow apartment in the 2000s. A tired kind father with glasses sits on a sofa surrounded by five daughters of different ages: a goth teen in black, a glamorous blonde in pink, a nerdy girl with glasses, a sporty tomboy and a tiny girl; a grandmother peeks from the kitchen. Bright sitcom lighting.",
+      "options": ["Воронины", "Папины дочки", "Счастливы вместе", "Кухня"],
+      "correct": 1
+    },
+    {
+      "prompt": "A gloomy shoe salesman in a cheap brown suit slumps on a sofa with one hand tucked into his trousers waistband, his wife in a leopard print top with big hair yells at him, a red-haired teen daughter rolls her eyes. Cramped 2000s Moscow apartment, sitcom lighting.",
+      "options": ["Воронины", "Папины дочки", "Счастливы вместе", "Универ"],
+      "correct": 2
+    },
+    {
+      "prompt": "The busy kitchen of an upscale Moscow restaurant: steam, fire on the stoves, cooks in white uniforms. A young cook drops a pan of food, a strict bald head chef in a black uniform shouts at him, other cooks giggle. Comedy series.",
+      "options": ["Отель Элеон", "Интерны", "Универ", "Кухня"],
+      "correct": 3
+    },
+    {
+      "prompt": "A corridor of a Moscow city hospital. A grumpy bearded head doctor in a white coat with a sarcastic smile stands in front of four nervous young interns in white coats and scrubs, one of them holds a clipboard upside down. Comedy series lighting.",
+      "options": ["Интерны", "Склифосовский", "Доктор Хаус", "Клиника"],
+      "correct": 0
+    },
+    {
+      "prompt": "A hospital diagnostics office with a glass wall. An unshaven doctor in a blazer over a T-shirt leans on a wooden cane, throws a big red and grey rubber ball, an orange pill bottle in his other hand. A whiteboard with handwritten symptoms behind him. Cool blue lighting.",
+      "options": ["Анатомия страсти", "Доктор Хаус", "Клиника", "Скорая помощь"],
+      "correct": 1
+    },
+    {
+      "prompt": "A tropical island beach just after a plane crash: a huge broken fuselage of a passenger jet lies on the white sand, an engine still roars and smokes, survivors in torn clothes run around in panic. Jungle behind, bright sun.",
+      "options": ["Йеллоуджекетс", "Манифест", "Остаться в живых", "Последний человек на Земле"],
+      "correct": 2
+    },
+    {
+      "prompt": "A gothic school ball in a hall decorated with white branches. A pale girl with two long black braids, in a black dress with a white collar, dances an odd stiff jerky dance with wide eyes, while other students in pastel costumes stare. Gothic comedy.",
+      "options": [
+        "Леденящие душу приключения Сабрины",
+        "Академия Амбрелла",
+        "Американская история ужасов",
+        "Уэнсдэй"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "Night, a lonely highway in rural America. A shiny black 1967 four-door classic sedan with its trunk open, the trunk full of guns, salt and holy water. Two brothers in plaid shirts and leather jackets stand beside it, one with a shotgun. Moonlight and fog.",
+      "options": ["Сверхъестественное", "Гримм", "Настоящая кровь", "Ван Хельсинг"],
+      "correct": 0
+    },
+    {
+      "prompt": "A sterile white futuristic laboratory. A naked humanoid robot body made of white artificial muscle is lifted out of a milky bath by a robotic arm, half-finished. In the background, a cowboy town in a desert is visible on a giant screen. Cold clinical light.",
+      "options": [
+        "Чёрное зеркало",
+        "Мир Дикого Запада",
+        "Люди",
+        "Электрические сны Филипа К. Дика"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "A heavy-set balding middle-aged man in a white bathrobe and undershirt walks down the long driveway of a big New Jersey suburban house in the morning to pick up the newspaper, wild ducks swim in the backyard pool. Mob drama, natural light.",
+      "options": ["Подпольная империя", "Прослушка", "Клан Сопрано", "Острые козырьки"],
+      "correct": 2
+    },
+    {
+      "prompt": "Colombia, late 1980s. A stocky man with curly black hair and a thick mustache in a casual polo shirt sits on a hacienda terrace counting mountains of cash bundles, armed bodyguards around, green hills of Medellin behind. Warm saturated colors.",
+      "options": ["Королева юга", "Во все тяжкие", "Озарк", "Нарко"],
+      "correct": 3
+    },
+    {
+      "prompt": "A run-down low-rise housing project courtyard in Baltimore. Young drug dealers sit on a battered orange couch in the middle of the yard, while two tired detectives watch them from an unmarked car with binoculars. Gritty, documentary style.",
+      "options": ["Прослушка", "Щит", "Полиция Майами: Отдел нравов", "Настоящий детектив"],
+      "correct": 0
+    },
+    {
+      "prompt": "A small cramped lawyer office in the back room of a nail salon in Albuquerque. A fast-talking lawyer in a loud colorful suit with a garish tie talks on the phone, framed diplomas on a fake marble wall. Warm yellow tones.",
+      "options": ["Во все тяжкие", "Лучше звоните Солу", "Форс-мажоры", "Юристы Бостона"],
+      "correct": 1
+    },
+    {
+      "prompt": "A lake in the Missouri Ozarks under a cold blue-grey sky. A calm financial advisor in a quilted vest stands on a wooden dock next to a boat, holding a heavy bag stuffed with cash, his worried wife on the shore. Cold desaturated blue palette.",
+      "options": ["Нарко", "Миллиарды", "Озарк", "Фарго"],
+      "correct": 2
+    },
+    {
+      "prompt": "A police interrogation room in Louisiana. A gaunt detective with long hair and a mustache smokes and calmly makes little human figures out of a crushed beer can, a video camera records him. Swamps and refineries of the bayou visible through the window.",
+      "options": ["Охотник за разумом", "Фарго", "Мост", "Настоящий детектив"],
+      "correct": 3
+    },
+    {
+      "prompt": "Miami. A neat, polite forensic blood spatter analyst in a short-sleeve shirt stands in a room completely wrapped in plastic sheeting, holding up a glass microscope slide with a single drop of blood. Sunny palm trees outside, unsettling calm.",
+      "options": ["Декстер", "Ганнибал", "Охотник за разумом", "Ты"],
+      "correct": 0
+    },
+    {
+      "prompt": "Snowy Minnesota prairie, an empty highway in winter. A small-town police officer in a fur-flap hat and a brown parka inspects a car crashed into a snowbank next to a wooden fence, a crow on the fence, white sky. Dark comedy crime mood.",
+      "options": ["Твин Пикс", "Фарго", "Убийство", "Настоящий детектив"],
+      "correct": 1
+    },
+    {
+      "prompt": "Odessa, summer 1946. A sunny courtyard with laundry lines and wooden balconies. A charismatic police officer in a white summer tunic with a pencil mustache argues with loud neighbours, a black 1940s car by the gate. Warm Soviet nostalgia.",
+      "options": [
+        "Место встречи изменить нельзя",
+        "Однажды в Ростове",
+        "Ликвидация",
+        "Бандитский Петербург"
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "1920s Atlantic City boardwalk at night, prohibition era. A sharp-dressed political boss in a tailored three-piece suit with a red carnation on his lapel walks along the boardwalk past the ocean, flanked by gangsters, crates of whiskey being unloaded. Rich period colors.",
+      "options": ["Клан Сопрано", "Острые козырьки", "Безумцы", "Подпольная империя"],
+      "correct": 3
+    },
+    {
+      "prompt": "A lone bounty hunter in battered shiny silver chrome armor, a full helmet with a T-shaped black visor and a brown cape walks across a dusty desert planet with twin suns; behind him floats a small round hovering pram pod. Space western, wide shot.",
+      "options": ["Мандалорец", "Андор", "Светлячок", "Основание"],
+      "correct": 0
+    },
+    {
+      "prompt": "A strange virtual reality world: a vast cracked desert under a sky with three suns at once in chaotic positions, one huge and close, burning the land. Dehydrated people lie like dry leaves on the ground. A man in a sleek VR headset in the foreground. Eerie sci-fi.",
+      "options": ["Основание", "Задача трёх тел", "Мир Дикого Запада", "Чёрное зеркало"],
+      "correct": 1
+    },
+    {
+      "prompt": "A rugged industrial spaceship drifts past a dark rocky asteroid with a huge mining station built into it, ice and dust in the asteroid belt, the sun far away. Realistic hard science fiction, NASA-like detail.",
+      "options": [
+        "Звёздный крейсер Галактика",
+        "Основание",
+        "Пространство",
+        "Звёздный путь: Дискавери"
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "An eerie minimalist corporate office: endless bright white corridors, and in the middle of a huge empty white room with green carpet a single workstation: four desks joined in a plus-shaped cross with low divider panels, each with a small boxy beige retro computer with a green-text monitor. Four office workers in business clothes sit at them blankly. Cold, symmetrical.",
+      "options": ["Чёрное зеркало", "Офис", "Локи", "Разделение"],
+      "correct": 3
+    },
+    {
+      "prompt": "A young woman in a bright blue jumpsuit with yellow trim steps out of a giant round steel vault door in a mountain and squints at a ruined, radioactive Los Angeles desert wasteland. Retro-futuristic 1950s Americana, sunny and grim.",
+      "options": ["Фоллаут", "Ходячие мертвецы", "Одни из нас", "Сквозь снег"],
+      "correct": 0
+    },
+    {
+      "prompt": "On the top floor of a corporate skyscraper, an adult blond man in his forties, a superhero with an unsettling perfect smile in a dark blue costume with golden eagle shoulder pieces and a cape made of the American flag, hovers in the air in a glass meeting room, his eyes glowing laser red. Terrified employees in suits below. Satirical superhero drama.",
+      "options": ["Неуязвимый", "Пацаны", "Хранители", "Академия Амбрелла"],
+      "correct": 1
+    },
+    {
+      "prompt": "A pastel-colored perfect suburban world: smiling people in soft pink and mint clothes rate each other with their smartphones, glowing star rating icons float above each person. A young woman with a forced smile holds a coffee. Satirical sci-fi.",
+      "options": ["Разделение", "Мир Дикого Запада", "Чёрное зеркало", "Видоизменённый углерод"],
+      "correct": 2
+    },
+    {
+      "prompt": "A huge retro-futuristic bureaucratic office in amber and brown 1970s colors, endless rows of desks with tube computers and pneumatic mail tubes. A man in a brown suit and a man with a horned golden helmet sit at a desk with a stack of files. Time-travel sci-fi.",
+      "options": ["Разделение", "Доктор Кто", "Тьма", "Локи"],
+      "correct": 3
+    },
+    {
+      "prompt": "Russian winter during a deadly pandemic. A small convoy of SUVs drives along a snowy road through a dark pine forest toward a frozen lake, people in gas masks and down jackets stand by a roadblock with burning barrels. Cold, tense, post-apocalyptic.",
+      "options": ["Эпидемия", "Ходячие мертвецы", "Чернобыль", "Сквозь снег"],
+      "correct": 0
+    }
+  ]
+}

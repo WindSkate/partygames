@@ -183,6 +183,176 @@
       "prompt": "A prim Edwardian nanny in a long dark coat and a flowered hat floats down from the cloudy sky over the chimneys of London rooftops, holding an open black umbrella with a parrot-head handle and a carpet bag. Whimsical, Edwardian era, soft pastel colors.",
       "options": ["Питер Пэн", "Мэри Поппинс", "Паддингтон", "Чарли и шоколадная фабрика"],
       "correct": 1
+    },
+    {
+      "prompt": "Prehistoric African savanna at dawn. A group of shaggy apes gathers in awe around a tall, perfectly smooth black rectangular monolith standing in the dust, the sun rising exactly above it. Silent, majestic.",
+      "options": [
+        "Заводной апельсин",
+        "Барри Линдон",
+        "Космическая одиссея 2001 года",
+        "С широко закрытыми глазами"
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "Four young men in white overalls with white braces, black bowler hats and heavy black boots stand in a dark concrete underpass holding canes, the leader has a false eyelash on one eye and a smirk. Stark, stylized 1970s dystopia.",
+      "options": [
+        "Цельнометаллическая оболочка",
+        "Космическая одиссея 2001 года",
+        "Сияние",
+        "Заводной апельсин"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "A US Marine Corps barracks in the 1960s. A furious drill sergeant in a campaign hat screams into the face of a chubby recruit with a freshly shaved head, a line of identical shaved recruits in white T-shirts stand at attention.",
+      "options": [
+        "Цельнометаллическая оболочка",
+        "Взвод",
+        "Апокалипсис сегодня",
+        "Спасти рядового Райана"
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "Night in 1970s New York. A lonely young man with a mohawk haircut in a green army jacket sits behind the wheel of a yellow checker taxi cab, neon signs and steam from manholes reflect on the wet windshield. Gritty and tense.",
+      "options": ["Злые улицы", "Таксист", "Бешеный бык", "Король комедии"],
+      "correct": 1
+    },
+    {
+      "prompt": "A wild party on a 1990s stock brokerage trading floor: brokers in suits scream and cheer, money and confetti fly, a marching band plays, a young stockbroker stands on a desk with a microphone like a rock star.",
+      "options": ["Славные парни", "Казино", "Волк с Уолл-стрит", "Авиатор"],
+      "correct": 2
+    },
+    {
+      "prompt": "1954. Two US marshals in fedoras and trench coats stand on a ferry deck in a storm, approaching a rocky island with a grim fortress-like psychiatric hospital and an old lighthouse. Dark, ominous sky.",
+      "options": ["Отступники", "Ирландец", "Банды Нью-Йорка", "Остров проклятых"],
+      "correct": 3
+    },
+    {
+      "prompt": "A retro 1950s-themed diner with old cars as booths. On a small stage, a man in a black suit and string tie and a woman with a sharp black bob haircut and a white shirt dance the twist barefoot, making V-signs across their eyes.",
+      "options": ["Криминальное чтиво", "Бешеные псы", "Джеки Браун", "Убить Билла"],
+      "correct": 0
+    },
+    {
+      "prompt": "Six men in identical black suits, white shirts, thin black ties and sunglasses walk in slow motion side by side across a sunny Los Angeles parking lot, confident and cool.",
+      "options": [
+        "Криминальное чтиво",
+        "Бешеные псы",
+        "Омерзительная восьмёрка",
+        "Доказательство смерти"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "A blonde woman in a yellow motorcycle jumpsuit with black stripes holds a katana in a Japanese restaurant bathed in blue light, surrounded by dozens of fighters in black suits and black domino masks. Stylized martial arts action.",
+      "options": ["Доказательство смерти", "Джеки Браун", "Убить Билла", "Однажды в Голливуде"],
+      "correct": 2
+    },
+    {
+      "prompt": "1941, a farmhouse kitchen in the French countryside. A smiling, polite SS colonel in a grey-green 1940s Wehrmacht-style uniform and peaked officer cap, long black leather coat over it, sits at the wooden table and drinks a big glass of milk, a nervous dairy farmer sits opposite him smoking a pipe. Tense calm.",
+      "options": [
+        "Джанго освобождённый",
+        "Омерзительная восьмёрка",
+        "Однажды в Голливуде",
+        "Бесславные ублюдки"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "The American South before the Civil War. A freed man in a flamboyant bright blue velvet suit with a frilly collar rides a horse next to a small wagon with a big wooden tooth wobbling on a spring on its roof. Spaghetti western look.",
+      "options": [
+        "Джанго освобождённый",
+        "Омерзительная восьмёрка",
+        "Бесславные ублюдки",
+        "Однажды в Голливуде"
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "Los Angeles, 1969, golden hour. A tanned stuntman in a Hawaiian shirt drives a cream Cadillac convertible along a boulevard with neon movie theater marquees and palm trees. Warm nostalgic film look.",
+      "options": [
+        "Джеки Браун",
+        "Однажды в Голливуде",
+        "Криминальное чтиво",
+        "Доказательство смерти"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "A dark wood-paneled office with closed blinds, on a wedding day. A dignified old man in a tuxedo with a red rose on his lapel sits in a leather chair stroking a grey cat on his lap, a petitioner stands in the shadows. Warm amber tones.",
+      "options": ["Однажды в Америке", "Славные парни", "Крёстный отец", "Лицо со шрамом"],
+      "correct": 2
+    },
+    {
+      "prompt": "Dawn over a tropical coast in Vietnam. A formation of military helicopters flies low over the sea toward a village, palm trees burning with napalm behind them, an officer in a cavalry hat stands on the beach. Epic war film.",
+      "options": [
+        "Взвод",
+        "Охотник на оленей",
+        "Цельнометаллическая оболочка",
+        "Апокалипсис сегодня"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "A dim basement of a bar lit by a single bare bulb. Two shirtless men fight bare-knuckled in the middle of a circle of cheering office workers, a man in a red leather jacket watches calmly. Green-yellow grungy color grade.",
+      "options": ["Бойцовский клуб", "Семь", "Исчезнувшая", "Зодиак"],
+      "correct": 0
+    },
+    {
+      "prompt": "An empty dry field under high-voltage power lines in the desert. Two detectives in suits, one young and one older, stand tense as a delivery van approaches in the dust, a small cardboard box on the ground. Bleak, overexposed light.",
+      "options": ["Зодиак", "Семь", "Бойцовский клуб", "Молчание ягнят"],
+      "correct": 1
+    },
+    {
+      "prompt": "A villain with smeared white clown makeup, dark eyes and a red scarred smile, in a nurse's uniform, walks calmly away from a big hospital that explodes behind him in a ball of fire. Gritty modern city.",
+      "options": ["Джокер", "Престиж", "Тёмный рыцарь", "Начало"],
+      "correct": 2
+    },
+    {
+      "prompt": "A laid-back long-haired man with a goatee in a bathrobe, sunglasses and jelly sandals holds a milky cocktail at a 1990s bowling alley, his friends in bowling shirts argue behind him. Warm retro colors.",
+      "options": ["Старикам тут не место", "Фарго", "Бартон Финк", "Большой Лебовски"],
+      "correct": 3
+    },
+    {
+      "prompt": "A remote gas station in West Texas, 1980. A menacing tall man with a strange shoulder-length dark pageboy bob haircut and bangs, in a dark denim jacket, stands at the counter flipping a silver coin in the air, holding a metal compressed-air tank with a long hose and a bolt gun, the nervous old clerk looks at the coin.",
+      "options": ["Старикам тут не место", "Большой Лебовски", "Фарго", "Залечь на дно в Брюгге"],
+      "correct": 0
+    },
+    {
+      "prompt": "A rain-drenched neon megacity at night, giant animated advertisement of a geisha on a skyscraper wall, a flying police car passes, a man in a trench coat eats noodles at a crowded street stall under umbrellas.",
+      "options": ["Чужой", "Бегущий по лезвию", "Вспомнить всё", "Гаттака"],
+      "correct": 1
+    },
+    {
+      "prompt": "Inside a gigantic derelict alien spaceship made of bone-like biomechanical walls, astronauts in bulky 1970s spacesuits with flashlights discover a huge fossilized alien pilot sitting in a chair at a telescope. Dark and eerie.",
+      "options": ["Нечто", "Сквозь горизонт", "Чужой", "Бегущий по лезвию"],
+      "correct": 2
+    },
+    {
+      "prompt": "Black and white, 1960. A lonely roadside motel at night with a neon vacancy sign, and on a hill above it a creepy dark Victorian house with one lit window. Rain on the road. Classic suspense.",
+      "options": ["Птицы", "Головокружение", "Окно во двор", "Психо"],
+      "correct": 3
+    },
+    {
+      "prompt": "A small seaside town in 1960s California. A blonde woman in an elegant green suit sits smoking on a bench by a schoolyard, while behind her hundreds of black crows silently gather on the playground climbing frame. Technicolor suspense.",
+      "options": ["Птицы", "Психо", "Головокружение", "На север через северо-запад"],
+      "correct": 0
+    },
+    {
+      "prompt": "A pink pastel grand hotel on a snowy mountain in a fictional Central European country, a tiny funicular climbs to it, perfectly symmetrical composition, a bellboy in a purple uniform and a concierge in front. Whimsical storybook look.",
+      "options": [
+        "Королевство полной луны",
+        "Отель «Гранд Будапешт»",
+        "Французский вестник",
+        "Семейка Тененбаум"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "Three men in worn coats walk carefully through an overgrown, flooded industrial ruin with green grass and rusty metal, a black dog follows them, a motorized railway trolley stands on old tracks. Sepia and green tones, slow contemplative Soviet cinema.",
+      "options": ["Солярис", "Зеркало", "Сталкер", "Андрей Рублёв"],
+      "correct": 2
     }
   ]
 }

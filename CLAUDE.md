@@ -50,6 +50,9 @@ verification. Keep the user informed with short summaries per stage.
   images and questions to the admin API (`--site`, default the Docker stack on
   :8080) and creates or replaces the pack with the same title. Change a
   question's `seed` to re-roll its image.
+  Production (https://freepotato.org): the user runs it with `--site` and
+  their own password; see "Publishing to production" in
+  `docs/QUIZ_AI_PACKS.md`.
 - `docker compose up --build -d` — full stack behind Caddy on
   http://localhost:8080.
 
