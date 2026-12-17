@@ -4,6 +4,7 @@ import {
   type QuizScreenView,
   type QuizStanding,
 } from '@freepotato/protocol';
+import { useEffect, useRef, useState } from 'react';
 import { useCountdown } from '../../lib/clock.ts';
 import { pointsWord } from '../../lib/plural.ts';
 import { playerColor } from '../../ui/playerColors.ts';
@@ -63,9 +64,12 @@ function Question({ state }: { state: QuestionState }) {
   return (
     <div className="flex h-full flex-col px-[72px] pb-[56px]">
       <div className="flex items-center justify-between gap-12">
-        <span className="text-[32px] text-chalk/75">
-          Вопрос {state.index + 1} из {state.total}
-        </span>
+        <div className="flex items-center gap-8">
+          <span className="text-[32px] text-chalk/75">
+            Вопрос {state.index + 1} из {state.total}
+          </span>
+          {state.audio && <QuestionAudio key={state.index} src={state.audio} />}
+        </div>
         {state.phase === 'question' ? (
           <Timer deadline={state.deadline} durationMs={state.durationMs} />
         ) : (
@@ -73,11 +77,24 @@ function Question({ state }: { state: QuestionState }) {
         )}
       </div>
 
-      <h1 className="mt-6 line-clamp-3 font-display text-[60px] leading-[1.12] font-bold text-chalk">
-        {state.text}
-      </h1>
+      <div className="mt-6 flex min-h-0 flex-1 gap-12">
+        <h1
+          className={`min-w-0 flex-1 font-display leading-[1.12] font-bold text-chalk ${
+            state.image ? 'line-clamp-5 text-[52px]' : 'line-clamp-3 text-[60px]'
+          }`}
+        >
+          {state.text}
+        </h1>
+        {state.image && (
+          <img
+            src={state.image}
+            alt="Иллюстрация к вопросу"
+            className="h-full w-auto max-w-[860px] shrink-0 rounded-[32px] border-[6px] border-ink bg-ink/40 object-contain"
+          />
+        )}
+      </div>
 
-      <ol className="mt-auto grid grid-cols-2 gap-7">
+      <ol className="mt-8 grid grid-cols-2 gap-7">
         {state.options.map((option, index) => {
           const correct = reveal && index === state.correctIndex;
           const pickers = reveal
@@ -88,7 +105,7 @@ function Question({ state }: { state: QuestionState }) {
           return (
             <li
               key={index}
-              className={`flex min-h-[150px] items-center gap-6 rounded-[32px] border-[6px] border-ink px-8 py-5 text-ink transition-opacity duration-300 ${
+              className={`flex items-center gap-6 ${state.image ? 'min-h-[120px]' : 'min-h-[150px]'} rounded-[32px] border-[6px] border-ink px-8 py-5 text-ink transition-opacity duration-300 ${
                 correct ? 'bg-correct' : 'bg-chalk'
               } ${reveal && !correct ? 'opacity-40' : ''}`}
             >
@@ -129,6 +146,54 @@ function Question({ state }: { state: QuestionState }) {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Plays the question's sound once it appears. Browsers may block autoplay on a
+ * screen nobody has clicked yet; then a button starts it.
+ */
+function QuestionAudio({ src }: { src: string }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [blocked, setBlocked] = useState(false);
+  const [playing, setPlaying] = useState(false);
+
+  const play = (element: HTMLAudioElement) => {
+    element.currentTime = 0;
+    element.play().then(
+      () => setBlocked(false),
+      () => setBlocked(true),
+    );
+  };
+
+  useEffect(() => {
+    const element = audio.current;
+    if (!element) return;
+    play(element);
+    return () => element.pause();
+  }, [src]);
+
+  return (
+    <>
+      <audio
+        ref={audio}
+        src={src}
+        preload="auto"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+      />
+      <button
+        type="button"
+        onClick={() => audio.current && play(audio.current)}
+        className={`flex items-center gap-4 rounded-full border-[5px] border-ink px-7 py-2 font-display text-[28px] font-bold outline-none focus-visible:ring-[8px] focus-visible:ring-radish ${
+          blocked ? 'bg-butter text-ink motion-safe:animate-pulse' : 'bg-chalk/15 text-chalk'
+        }`}
+      >
+        <span aria-hidden="true">{blocked ? '▶' : playing ? '♪' : '↻'}</span>
+        {blocked ? 'Включить звук' : playing ? 'Звучит' : 'Ещё раз'}
+      </button>
+    </>
   );
 }
 

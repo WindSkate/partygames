@@ -5,18 +5,22 @@ import { databaseUrlFromEnv, runMigrations } from '@freepotato/server-kit';
 import {
   GAME_HEARTBEAT_INTERVAL_MS,
   GAME_MANIFEST_TTL_SECONDS,
+  GameAdminRequestSchema,
   GameCommandSchema,
   GameManifestSchema,
   QuizInputSchema,
   QuizSettingIds,
   RedisChannels,
   RedisKeys,
+  type GameAdminReply,
+  type GameAdminRequest,
   type GameCommand,
   type GameEvent,
   type GameSettings,
 } from '@freepotato/protocol';
+import { handleAdminRequest } from './admin.ts';
 import { buildManifest } from './manifest.ts';
-import { drawQuestions, listPacks, seedPacks } from './packs.ts';
+import { drawQuestions, listPlayablePacks, seedPacks } from './packs.ts';
 import { QuizGame } from './quiz-game.ts';
 
 const log = (message: string, ...details: unknown[]) =>
@@ -41,7 +45,7 @@ const games = new Map<string, QuizGame>();
 /** Keeps the manifest (with the current pack list) alive so core lists the game. */
 async function heartbeat(): Promise<void> {
   try {
-    const manifest = GameManifestSchema.parse(buildManifest(await listPacks(sql)));
+    const manifest = GameManifestSchema.parse(buildManifest(await listPlayablePacks(sql)));
     await redis.set(manifestKey, JSON.stringify(manifest), 'EX', GAME_MANIFEST_TTL_SECONDS);
   } catch (error) {
     console.error('[game-quiz] heartbeat failed', error);
@@ -111,8 +115,42 @@ async function handle(command: GameCommand): Promise<void> {
   }
 }
 
-subscriber.on('message', (_channel: string, message: string) => {
-  const parsed = GameCommandSchema.safeParse(JSON.parse(message));
+/** Admin requests from core (pack editing); exactly one reply each. */
+async function answerAdmin(request: GameAdminRequest): Promise<void> {
+  let reply: GameAdminReply;
+  try {
+    const { reply: outcome, changed } = await handleAdminRequest(sql, request);
+    reply = { requestId: request.requestId, ...outcome };
+    // Lobbies see new or edited packs right away instead of on the next heartbeat.
+    if (changed) await heartbeat();
+  } catch (error) {
+    console.error('[game-quiz] admin request failed', request.action, error);
+    reply = { requestId: request.requestId, ok: false, error: 'INTERNAL' };
+  }
+  await redis.publish(RedisChannels.gameAdminReplies, JSON.stringify(reply));
+}
+
+const commandChannel = RedisChannels.gameCommands('quiz');
+const adminChannel = RedisChannels.gameAdmin('quiz');
+
+subscriber.on('message', (channel: string, message: string) => {
+  let data: unknown;
+  try {
+    data = JSON.parse(message);
+  } catch {
+    console.warn('[game-quiz] ignoring non-JSON message', message);
+    return;
+  }
+  if (channel === adminChannel) {
+    const request = GameAdminRequestSchema.safeParse(data);
+    if (!request.success) {
+      console.warn('[game-quiz] ignoring malformed admin request', message);
+      return;
+    }
+    void answerAdmin(request.data);
+    return;
+  }
+  const parsed = GameCommandSchema.safeParse(data);
   if (!parsed.success) {
     console.warn('[game-quiz] ignoring malformed command', message);
     return;
@@ -121,7 +159,7 @@ subscriber.on('message', (_channel: string, message: string) => {
     console.error('[game-quiz] command failed', parsed.data.type, error);
   });
 });
-await subscriber.subscribe(RedisChannels.gameCommands('quiz'));
+await subscriber.subscribe(commandChannel, adminChannel);
 
 await heartbeat();
 const timer = setInterval(() => void heartbeat(), GAME_HEARTBEAT_INTERVAL_MS);

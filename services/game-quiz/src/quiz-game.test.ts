@@ -9,8 +9,14 @@ import type {
 import { PHASE_MS, QuizGame, type QuizQuestion } from './quiz-game.ts';
 
 const questions: QuizQuestion[] = [
-  { text: 'Q1', options: ['a', 'b', 'c', 'd'], correctIndex: 1 },
-  { text: 'Q2', options: ['a', 'b', 'c', 'd'], correctIndex: 2 },
+  { text: 'Q1', options: ['a', 'b', 'c', 'd'], correctIndex: 1, image: null, audio: null },
+  {
+    text: 'Q2',
+    options: ['a', 'b', 'c', 'd'],
+    correctIndex: 2,
+    image: `uploads/${'a'.repeat(64)}.png`,
+    audio: `uploads/${'b'.repeat(64)}.mp3`,
+  },
 ];
 
 const player = (id: string, name: string, connected = true): PlayerPublic => ({
@@ -70,6 +76,20 @@ describe('QuizGame', () => {
     vi.advanceTimersByTime(10_000 + PHASE_MS.reveal);
     expect(screen()?.phase).toBe('final');
     expect(finished()?.standings).toHaveLength(2);
+  });
+
+  it('sends media URLs of a question to the screen and the phones', () => {
+    const { game, screen, playerView } = setup();
+    game.start();
+    vi.advanceTimersByTime(PHASE_MS.intro);
+    expect(screen()).toMatchObject({ phase: 'question', image: null, audio: null });
+    vi.advanceTimersByTime(10_000 + PHASE_MS.reveal + PHASE_MS.leaderboard);
+    const media = {
+      image: `/media/uploads/${'a'.repeat(64)}.png`,
+      audio: `/media/uploads/${'b'.repeat(64)}.mp3`,
+    };
+    expect(screen()).toMatchObject({ phase: 'question', index: 1, ...media });
+    expect(playerView('a')).toMatchObject({ phase: 'question', index: 1, ...media });
   });
 
   it('reveals early once every connected player answered, and scores by speed', () => {

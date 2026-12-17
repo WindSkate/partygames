@@ -86,8 +86,26 @@ backend build step; `tsc` is used only for type checking.
 - Scoring: points for a correct answer plus a speed bonus (can be disabled in
   settings).
 - End of game: final results table, saved to Postgres.
-- Questions are stored as packs in the database. A seed pack is loaded from
-  JSON; an admin UI and media come in stage 3.
+- Questions are stored as packs in the database. Seed packs are loaded from
+  JSON once; after that packs are edited in the admin panel.
+- Media: a question may have an image (shown on the screen next to the
+  question) and a sound (played by the screen during the question; if the
+  browser blocks autoplay, a button starts it). Phones show text only.
+
+## Admin panel (stage 3)
+
+- `/admin`, a regular responsive page, protected by one password
+  (`ADMIN_PASSWORD`). A login sets a signed HttpOnly cookie for 7 days;
+  failed logins are throttled per address.
+- Packs: create, edit (title, description, questions with four options, the
+  right one, image and sound), reorder and delete questions, delete packs,
+  import and export as JSON (the seed pack format). Empty packs are drafts
+  and are not offered in the lobby.
+- Uploads go through core, which checks the real file type by its bytes
+  (JPG, PNG, WebP, GIF; MP3, OGG, WAV, M4A, WebM audio), limits the size
+  (10 MB images, 20 MB audio) and stores the file in S3 under its content
+  hash. Files are served publicly and cached forever under `/media`.
+- Unused media files are not cleaned up yet.
 
 ## Stages
 

@@ -1,3 +1,5 @@
 node_modules
 dist
 package-lock.json
+# Tool-managed files (Claude Code settings, installed skills).
+.claude

@@ -1,5 +1,6 @@
 import {
   QUIZ_OPTION_COUNT,
+  mediaUrl,
   type GameEvent,
   type PlayerPublic,
   type QuizInput,
@@ -14,6 +15,9 @@ export interface QuizQuestion {
   text: string;
   options: string[];
   correctIndex: number;
+  /** Media keys (see `mediaUrl`). */
+  image: string | null;
+  audio: string | null;
 }
 
 export interface QuizConfig {
@@ -234,6 +238,8 @@ export class QuizGame {
       total: this.#questions.length,
       text: question.text,
       options: question.options,
+      image: question.image ? mediaUrl(question.image) : null,
+      audio: question.audio ? mediaUrl(question.audio) : null,
     };
   }
 
