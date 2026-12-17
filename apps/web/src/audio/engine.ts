@@ -37,6 +37,8 @@ export interface MusicClock {
   trackId: string;
   /** Seconds into the track. */
   time: number;
+  /** Track length in seconds; null until the file's metadata is known. */
+  duration: number | null;
   bpm: number | null;
 }
 
@@ -232,7 +234,13 @@ export class ScreenAudio {
   musicClock(): MusicClock | null {
     const deck = this.#deck;
     if (!deck || deck.element.paused) return null;
-    return { trackId: deck.track.id, time: deck.element.currentTime, bpm: deck.track.bpm };
+    const { currentTime, duration } = deck.element;
+    return {
+      trackId: deck.track.id,
+      time: currentTime,
+      duration: Number.isFinite(duration) && duration > 0 ? duration : null,
+      bpm: deck.track.bpm,
+    };
   }
 
   // --- Internals

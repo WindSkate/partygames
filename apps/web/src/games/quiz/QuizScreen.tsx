@@ -112,6 +112,7 @@ function Question({ state }: { state: QuestionState }) {
         <div className="flex items-center gap-8">
           {/* Small enough to sit in the row without making it taller; cheers at each reveal. */}
           <Mascot
+            moves="calm"
             className="-my-[30px] h-[116px] w-[101px] shrink-0"
             reaction={reveal ? { type: 'cheer', id: state.index } : null}
           />

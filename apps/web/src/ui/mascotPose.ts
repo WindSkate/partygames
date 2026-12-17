@@ -1,4 +1,5 @@
 import type { BeatState } from '../audio/beat.ts';
+import { isPowerMove, type DancePlan } from './choreography.ts';
 
 /**
  * What the mascot is doing. `dance` follows the music, `listen` is for a
@@ -16,15 +17,24 @@ export interface MascotPose {
   /** Whole figure: lift in px (negative is up) and lean in degrees around the feet. */
   lift: number;
   lean: number;
+  /** Whole figure: rotation in the screen plane around its middle, degrees (180 is upside down). */
+  roll: number;
+  /** Turn around its own vertical axis, in turns: 0 faces us, 0.5 shows the back. */
+  turn: number;
   /** Body squash and stretch around its bottom. */
   scaleX: number;
   scaleY: number;
   /** Arm angles in degrees; 0 hangs straight down, positive swings the left arm out. */
   armLeft: number;
   armRight: number;
-  /** Foot lifts in px (negative is up). */
+  /** Arm length, 1 full … ~0.4 bent with the fist tucked in at the shoulder. */
+  reach: number;
+  /** Foot lifts in px (negative is up, toward the body). */
   legLeft: number;
   legRight: number;
+  /** Leg swings out to the side, degrees (positive is outward for both legs). */
+  kickLeft: number;
+  kickRight: number;
   /** Pupil offset in px. */
   lookX: number;
   lookY: number;
@@ -33,9 +43,41 @@ export interface MascotPose {
   /** Closed happy eyes (^^) and an open mouth. */
   happy: number;
   open: number;
+  /** Frowning brows and narrowed eyes (gabber). */
+  fierce: number;
+}
+
+/** Angles that wrap around: eased and mixed the short way, so a full turn ends where it began. */
+export const POSE_PERIODS: Partial<Record<keyof MascotPose, number>> = { roll: 360, turn: 1 };
+
+/** The difference `value` wrapped into [-period/2, period/2). */
+export const wrapAngle = (value: number, period: number) =>
+  value - period * Math.round(value / period);
+
+/** Blends two poses; wrapping angles take the short way. */
+export function mixPose(from: MascotPose, to: MascotPose, amount: number): MascotPose {
+  const result = { ...from };
+  for (const key of Object.keys(from) as (keyof MascotPose)[]) {
+    const period = POSE_PERIODS[key];
+    const delta = period ? wrapAngle(to[key] - from[key], period) : to[key] - from[key];
+    result[key] = from[key] + delta * amount;
+  }
+  return result;
 }
 
 const TAU = Math.PI * 2;
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+const smooth = (value: number) => {
+  const x = clamp01(value);
+  return x * x * (3 - 2 * x);
+};
+/** 0 before `from`, 1 after `to`, smooth in between. */
+const ramp = (at: number, from: number, to: number) => smooth((at - from) / (to - from));
+/** 1 inside a move of `beats`, fading in and out at its ends. */
+const envelope = (at: number, beats: number, fadeIn = 0.3, fadeOut = 0.4) =>
+  ramp(at, 0, fadeIn) * (1 - ramp(at, beats - fadeOut, beats));
+
+const STILL = { roll: 0, turn: 0, reach: 1, kickLeft: 0, kickRight: 0, fierce: 0 } as const;
 
 /** A blink every few seconds, with a quick double blink now and then. */
 function blinkAt(time: number): number {
@@ -58,6 +100,7 @@ function gaze(time: number): { lookX: number; lookY: number } {
 function idle(time: number): MascotPose {
   const breath = Math.sin((TAU * time) / 3.2);
   return {
+    ...STILL,
     lift: 0,
     lean: 1.5 * Math.sin(time * 0.5),
     scaleX: 1 - 0.012 * breath,
@@ -73,38 +116,212 @@ function idle(time: number): MascotPose {
   };
 }
 
-function dance(time: number, beat: BeatState): MascotPose {
+/** The everyday dance: a sway over two beats, stepping and swinging the arms. */
+function groove(time: number, beat: BeatState): MascotPose {
   const k = 0.45 + 0.55 * beat.intensity;
   const phase = beat.phase;
-  // A two-beat cycle drives the sway, the arms and the steps.
   const swing = Math.sin((TAU * beat.beat) / 2);
   const hit = Math.exp(-phase * 7);
   const up = Math.sin(Math.PI * phase);
-  // Every other two bars: hands up and a big grin.
-  const party = Math.floor(beat.beat / 8) % 2 === 1;
   const wiggle = 10 * Math.sin(TAU * phase * 2);
   return {
+    ...STILL,
     lift: -24 * k * up,
     lean: 7 * k * swing,
     scaleX: 1 + 0.08 * k * hit - 0.02 * k * up,
     scaleY: 1 - 0.09 * k * hit + 0.04 * k * up,
-    armLeft: party ? 140 + 22 * swing + wiggle : 30 + k * 100 * (0.5 + 0.5 * swing) + wiggle * 0.5,
-    armRight: party
-      ? -140 + 22 * swing - wiggle
-      : -30 - k * 100 * (0.5 - 0.5 * swing) - wiggle * 0.5,
+    armLeft: 30 + k * 100 * (0.5 + 0.5 * swing) + wiggle * 0.5,
+    armRight: -30 - k * 100 * (0.5 - 0.5 * swing) - wiggle * 0.5,
     legLeft: -16 * k * Math.max(0, swing),
     legRight: -16 * k * Math.max(0, -swing),
     lookX: 5 * swing,
     lookY: -3,
-    blink: party ? 0 : blinkAt(time),
-    happy: party ? 1 : 0,
-    open: party ? 1 : 0.35 * hit,
+    blink: blinkAt(time),
+    happy: 0,
+    open: 0.35 * hit,
   };
+}
+
+/** A bar with both hands up and a big grin. `at` is beats into the move. */
+function handsUp(time: number, beat: BeatState, at: number): MascotPose {
+  const base = groove(time, beat);
+  const swing = Math.sin((TAU * beat.beat) / 2);
+  const wiggle = 10 * Math.sin(TAU * beat.phase * 2);
+  const party: MascotPose = {
+    ...base,
+    armLeft: 140 + 22 * swing + wiggle,
+    armRight: -140 + 22 * swing - wiggle,
+    blink: 0,
+    happy: 1,
+    open: 1,
+  };
+  return mixPose(base, party, envelope(at, 4));
+}
+
+/** A crouch, a hop with a full turn on the spot, and arms up on landing. */
+function spin(time: number, beat: BeatState, at: number): MascotPose {
+  const base = groove(time, beat);
+  const turning = clamp01((at - 1) / 1.5);
+  const air = Math.sin(Math.PI * turning);
+  const crouch = ramp(at, 0.4, 1) * (1 - ramp(at, 1, 1.25));
+  const landed = ramp(at, 2.5, 2.8);
+  const move: MascotPose = {
+    ...base,
+    lift: -34 * air + 10 * crouch,
+    lean: 0,
+    turn: smooth(turning),
+    scaleX: 1 + 0.09 * crouch,
+    scaleY: 1 - 0.11 * crouch + 0.05 * air,
+    armLeft: 95 + 55 * landed,
+    armRight: -95 - 55 * landed,
+    legLeft: -12 * air,
+    legRight: -12 * air,
+    lookX: 0,
+    lookY: -3,
+    blink: 0,
+    happy: landed,
+    open: 0.4 + 0.5 * landed,
+  };
+  return mixPose(base, move, envelope(at, 4, 0.6, 0.6));
+}
+
+/**
+ * 16 beats: drops onto its head, spins with the legs in a V, freezes on the
+ * downbeat and flips back onto its feet.
+ */
+function headspin(time: number, beat: BeatState, at: number): MascotPose {
+  const base = groove(time, beat);
+  const crouch = ramp(at, 0, 0.5) * (1 - ramp(at, 0.5, 1.2));
+  const down = ramp(at, 0.4, 2);
+  const spinning = ramp(at, 2, 2.6) * (1 - ramp(at, 11.4, 12));
+  const freeze = ramp(at, 12, 12.25) * (1 - ramp(at, 14, 14.6));
+  const flip = ramp(at, 14, 15.4);
+  const hop = Math.sin(Math.PI * clamp01((at - 14) / 1.4));
+  const settle = Math.exp(-Math.max(0, at - 12) * 6) * (at >= 12 ? 1 : 0);
+  const scissor = 8 * Math.sin(TAU * at);
+  const move: MascotPose = {
+    ...STILL,
+    lift: 12 * crouch - 34 * hop,
+    lean: 0,
+    roll: 180 * down + 180 * flip + 4 * spinning * Math.sin(Math.PI * at),
+    turn: 6 * smooth((at - 2) / 10),
+    scaleX: 1 + 0.08 * crouch + 0.06 * settle,
+    scaleY: 1 - 0.1 * crouch - 0.07 * settle,
+    armLeft: 40 + 112 * down * (1 - flip) + 20 * flip,
+    armRight: -40 - 112 * down * (1 - flip) - 20 * flip,
+    legLeft: -24 * freeze,
+    legRight: 0,
+    kickLeft: (34 + scissor) * spinning + 58 * freeze,
+    kickRight: (34 - scissor) * spinning - 12 * freeze,
+    lookX: 0,
+    lookY: 0,
+    blink: 0,
+    happy: Math.max(freeze, flip),
+    open: 0.45 * spinning + 0.8 * Math.max(freeze, flip),
+  };
+  return mixPose(base, move, envelope(at, 16, 0.3, 0.6));
+}
+
+/**
+ * 16 beats: gets down, spins like a wheel on its back with the legs tucked
+ * and scissoring, freezes lying on its side with a hand up, and pops back up.
+ */
+function backspin(time: number, beat: BeatState, at: number): MascotPose {
+  const base = groove(time, beat);
+  const down = ramp(at, 0.2, 1.6) * (1 - ramp(at, 14, 15));
+  const spinning = ramp(at, 1.6, 2.2) * (1 - ramp(at, 11.4, 12));
+  const freeze = ramp(at, 12, 12.25) * (1 - ramp(at, 14, 14.6));
+  const up = ramp(at, 14, 15.4);
+  const hop = Math.sin(Math.PI * clamp01((at - 14.2) / 1.3));
+  const scissor = 16 * Math.sin(TAU * at);
+  const move: MascotPose = {
+    ...STILL,
+    lift: 30 * down - 30 * hop,
+    lean: 0,
+    roll: -(4 * 360 + 90) * smooth((at - 1.6) / 10.4) + 90 * up,
+    turn: 0,
+    scaleX: 1 + 0.06 * down,
+    scaleY: 1 - 0.12 * down,
+    armLeft: 30 + (40 + 20 * Math.sin(TAU * at * 0.5)) * spinning + 60 * freeze,
+    armRight: -30 - (40 + 20 * Math.sin(TAU * at * 0.5)) * spinning - 65 * freeze,
+    legLeft: -38 * down,
+    legRight: -38 * down,
+    kickLeft: (36 + scissor) * spinning + 70 * freeze,
+    kickRight: (36 - scissor) * spinning - 20 * freeze,
+    lookX: 0,
+    lookY: 0,
+    blink: 0,
+    happy: Math.max(freeze, up),
+    open: 0.5 * spinning + 0.8 * Math.max(freeze, up),
+  };
+  return mixPose(base, move, envelope(at, 16, 0.3, 0.6));
+}
+
+/**
+ * Gabber (hakken): stomps a foot on every beat, fists tucked in at the
+ * shoulders that punch straight down with each stomp, frowning. `pump`
+ * (0..1) throws both fists up instead.
+ */
+function gabber(time: number, beat: BeatState, pump: number): MascotPose {
+  const k = 0.5 + 0.5 * beat.intensity;
+  const phase = beat.phase;
+  const side = Math.floor(beat.beat) % 2 === 0 ? 1 : -1;
+  const hit = Math.exp(-phase * 9);
+  const up = Math.sin(Math.PI * phase);
+  // Tucked: bent, fists out to the sides at shoulder height. A stomp straightens them down.
+  const tucked = 64 + 6 * up;
+  const down = 24;
+  const punch = Math.exp(-phase * 6);
+  const angle = tucked + (down - tucked) * punch;
+  const reach = 0.4 + 0.6 * punch;
+  const fistUp = 140 + 22 * hit;
+  return {
+    ...STILL,
+    lift: -12 * k * up + 3 * hit,
+    lean: 4 * k * side,
+    scaleX: 1 + 0.1 * k * hit,
+    scaleY: 1 - 0.12 * k * hit + 0.03 * up,
+    armLeft: angle * (1 - pump) + fistUp * pump,
+    armRight: -(angle * (1 - pump) + fistUp * pump),
+    reach: reach * (1 - pump) + pump,
+    legLeft: side > 0 ? -24 * k * up : 0,
+    legRight: side < 0 ? -24 * k * up : 0,
+    kickLeft: side > 0 ? 16 * up : -4,
+    kickRight: side < 0 ? 16 * up : -4,
+    lookX: 0,
+    lookY: 4,
+    blink: blinkAt(time),
+    happy: 0,
+    open: 0.12 + 0.4 * k * hit + 0.3 * pump,
+    fierce: 1,
+  };
+}
+
+function dance(time: number, beat: BeatState, plan: DancePlan | null): MascotPose {
+  const move = plan?.move ?? null;
+  const at = move ? beat.beat - move.start : 0;
+  if (plan?.style === 'gabber') {
+    return gabber(time, beat, move?.kind === 'pump' ? envelope(at, move.beats) : 0);
+  }
+  if (!move || at < 0) return groove(time, beat);
+  switch (move.kind) {
+    case 'handsUp':
+      return handsUp(time, beat, at);
+    case 'spin':
+      return spin(time, beat, at);
+    case 'headspin':
+      return headspin(time, beat, at);
+    case 'backspin':
+      return backspin(time, beat, at);
+    case 'pump':
+      return groove(time, beat);
+  }
 }
 
 function listen(time: number, beat: BeatState): MascotPose {
   const nod = beat.active ? Math.sin(TAU * beat.phase) * (0.4 + 0.6 * beat.intensity) : 0;
   return {
+    ...STILL,
     lift: -2 * nod,
     lean: -9 + 2 * nod,
     scaleX: 1,
@@ -127,6 +344,7 @@ function cheer(time: number, beat: BeatState): MascotPose {
   const up = Math.sin(Math.PI * phase);
   const flap = Math.sin(time * 13);
   return {
+    ...STILL,
     lift: -38 * up,
     lean: 4 * Math.sin(time * 3),
     scaleX: 1 + 0.07 * Math.exp(-phase * 7) - 0.03 * up,
@@ -143,11 +361,15 @@ function cheer(time: number, beat: BeatState): MascotPose {
   };
 }
 
-/** The pose for this moment; `reaction` overlays a gesture started `reactionAge` seconds ago. */
+/**
+ * The pose for this moment. `plan` says what to dance (style and move) in
+ * `dance` mode; `reaction` overlays a gesture started `reactionAge` seconds ago.
+ */
 export function mascotPose(
   mode: MascotMode,
   time: number,
   beat: BeatState,
+  plan: DancePlan | null = null,
   reaction: MascotReaction | null = null,
   reactionAge = 0,
 ): MascotPose {
@@ -158,7 +380,7 @@ export function mascotPose(
       pose = idle(time);
       break;
     case 'dance':
-      pose = dance(time, beat);
+      pose = dance(time, beat, plan);
       break;
     case 'listen':
       pose = listen(time, beat);
@@ -167,7 +389,9 @@ export function mascotPose(
       pose = cheer(time, beat);
       break;
   }
-  if (reaction === 'wave') {
+  // No waving from the floor: the power move finishes first.
+  const onFloor = mode === 'dance' && plan?.move && isPowerMove(plan.move.kind);
+  if (reaction === 'wave' && !onFloor) {
     const fade = Math.min(1, reactionAge / 0.2, (REACTION_SECONDS.wave - reactionAge) / 0.3);
     pose = {
       ...pose,

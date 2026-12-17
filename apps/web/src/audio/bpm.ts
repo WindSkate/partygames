@@ -6,12 +6,19 @@ const FRAMES_PER_SECOND = 200;
 const SEARCH_BPM = { min: 60, max: 200 } as const;
 /** Most dance and pop music sits around here; octave errors are pulled toward it. */
 const PREFERRED_BPM = 120;
+/**
+ * A pick is doubled when the correlation at half its lag is nearly as strong:
+ * then a hit really lands on every half of it (fast four-on-the-floor music
+ * like gabber, which the pull toward 120 would otherwise halve).
+ */
+const DOUBLE_TEMPO_RATIO = 0.8;
 
 /**
  * Estimates the tempo of mono samples (ideally low-passed, so the kick drum
  * dominates). Builds an onset-strength envelope, autocorrelates it over the
  * lags of 60–200 BPM, weights the result toward ~120 BPM to avoid half/double
- * tempo picks, and refines the peak between frames. Null for silence or noise.
+ * tempo picks, doubles it when a hit lands on every half beat too (fast
+ * music), and refines the peak between frames. Null for silence or noise.
  */
 export function estimateBpm(samples: Float32Array, sampleRate: number): number | null {
   const hop = Math.max(1, Math.round(sampleRate / FRAMES_PER_SECOND));
@@ -57,6 +64,21 @@ export function estimateBpm(samples: Float32Array, sampleRate: number): number |
     }
   }
   if (bestLag < 0) return null;
+
+  // Half the lag (double the tempo), if it is a peak about as strong: the faster tempo is real.
+  const half = Math.round(bestLag / 2);
+  let halfPeak = -1;
+  for (let lag = Math.max(minLag, half - 2); lag <= Math.min(maxLag, half + 2); lag++) {
+    if (halfPeak < 0 || correlation[lag]! > correlation[halfPeak]!) halfPeak = lag;
+  }
+  if (
+    halfPeak > 0 &&
+    correlation[halfPeak]! >= correlation[halfPeak - 1]! &&
+    correlation[halfPeak]! >= correlation[halfPeak + 1]! &&
+    correlation[halfPeak]! >= DOUBLE_TEMPO_RATIO * correlation[bestLag]!
+  ) {
+    bestLag = halfPeak;
+  }
 
   // Parabolic interpolation around the peak gives a sub-frame lag.
   const left = correlation[bestLag - 1]!;

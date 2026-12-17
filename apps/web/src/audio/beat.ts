@@ -9,6 +9,14 @@ export interface BeatState {
   intensity: number;
   /** Something audible is playing. */
   active: boolean;
+  /** Tempo: the track's own BPM, else the one heard in the hits; null while unknown. */
+  bpm: number | null;
+  /** The music track the beats count from (beat 0 is its start), if there is one. */
+  track: {
+    id: string;
+    /** Beats in the whole track, when both its BPM and length are known. */
+    beats: number | null;
+  } | null;
 }
 
 /** Below this energy the room counts as quiet. */
@@ -40,7 +48,14 @@ export class BeatTracker {
   #trackId: string | null = null;
   #offset = 0;
   #free = 0;
-  #state: BeatState = { beat: 0, phase: 0, intensity: 0, active: false };
+  #state: BeatState = {
+    beat: 0,
+    phase: 0,
+    intensity: 0,
+    active: false,
+    bpm: null,
+    track: null,
+  };
 
   /** `now` is a monotonic time in seconds, e.g. `performance.now() / 1000`. */
   update(now: number, levels: AudioLevels | null, clock: MusicClock | null): BeatState {
@@ -72,7 +87,9 @@ export class BeatTracker {
     }
 
     let beat: number;
+    let bpm: number | null;
     if (clock?.bpm) {
+      bpm = clock.bpm;
       if (clock.trackId !== this.#trackId) {
         this.#trackId = clock.trackId;
         this.#offset = 0;
@@ -88,14 +105,22 @@ export class BeatTracker {
     } else {
       this.#trackId = clock?.trackId ?? null;
       const sorted = [...this.#gaps].sort((a, b) => a - b);
-      const period = sorted.length >= 3 ? sorted[Math.floor(sorted.length / 2)]! : DEFAULT_PERIOD;
+      const heard = sorted.length >= 3 ? sorted[Math.floor(sorted.length / 2)]! : null;
+      const period = heard ?? DEFAULT_PERIOD;
+      bpm = heard === null ? null : 60 / heard;
       this.#free += dt / period;
       if (onset) this.#free -= wrap(this.#free) * 0.35;
       beat = this.#free;
     }
 
     const phase = beat - Math.floor(beat);
-    this.#state = { beat, phase, intensity, active };
+    const track = clock
+      ? {
+          id: clock.trackId,
+          beats: clock.bpm && clock.duration ? (clock.duration * clock.bpm) / 60 : null,
+        }
+      : null;
+    this.#state = { beat, phase, intensity, active, bpm, track };
     return this.#state;
   }
 
