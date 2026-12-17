@@ -98,7 +98,7 @@ export function TvLobby({
             type="button"
             onClick={onStart}
             disabled={missing > 0 || busy}
-            className="shrink-0 rounded-full border-[6px] border-ink bg-butter px-14 py-6 whitespace-nowrap font-display text-[40px] font-bold text-ink shadow-[0_12px_0_var(--color-ink)] outline-none focus-visible:ring-[10px] focus-visible:ring-radish active:translate-y-1 active:shadow-[0_4px_0_var(--color-ink)] disabled:border-chalk/30 disabled:bg-transparent disabled:text-chalk/55 disabled:shadow-none"
+            className="shrink-0 rounded-full border-[6px] border-ink bg-butter px-14 py-6 whitespace-nowrap font-display text-[40px] font-bold text-ink shadow-[0_12px_0_var(--color-ink)] outline-none focus-visible:ring-[10px] focus-visible:ring-radish active:translate-y-1 active:shadow-[0_4px_0_var(--color-ink)] disabled:border-chalk/40 disabled:bg-transparent disabled:text-chalk/70 disabled:shadow-none"
           >
             Начать игру
           </button>

@@ -175,6 +175,17 @@ export class ScreenAudio {
     graph.context.createMediaElementSource(element).connect(graph.effectsIn);
   }
 
+  /**
+   * Where to play a synthesized effect: the audio context and the effects
+   * input. Null while sound is blocked by the browser, so effects are skipped
+   * rather than queued up to burst out later.
+   */
+  effectsOutput(): { context: AudioContext; destination: AudioNode } | null {
+    const graph = this.#ensureGraph();
+    if (!graph || graph.context.state !== 'running') return null;
+    return { context: graph.context, destination: graph.effectsIn };
+  }
+
   /** Fades the music out until the returned release function is called. */
   holdDuck(): () => void {
     this.#duckHolds++;

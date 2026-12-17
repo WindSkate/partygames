@@ -12,7 +12,8 @@ verification. Keep the user informed with short summaries per stage.
   lobby and game. Phone: `/join` (phones opening `/` land here), `/play/:code`.
   Admin panel: `/admin`, a section per game (`/admin/quiz/packs`,
   `/admin/quiz/music`; password from `ADMIN_PASSWORD`, `admin` by default in
-  development). Screen sound (music, ducking, volume): `apps/web/src/audio`.
+  development). Screen sound (music, ducking, volume, synthesized UI sounds):
+  `apps/web/src/audio`.
 - `services/core` — Fastify + Socket.IO: REST API, WebSocket gateway, lobbies,
   admin API (`/api/admin`: login, media upload to S3, relay to games).
 - `services/game-quiz` — quiz game engine (headless, talks to core via Redis).

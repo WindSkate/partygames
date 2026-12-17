@@ -152,7 +152,8 @@ test('lobby music uploaded in the admin panel plays on the screen', async ({ bro
 
   try {
     // Other lobby tracks may exist; switch them off so the new one is the only choice.
-    const others = tracks.result.tracks.filter((track) => track.id !== trackId);
+    // Only tracks that play now: ones the user turned off stay off afterwards.
+    const others = tracks.result.tracks.filter((track) => track.id !== trackId && track.enabled);
     await setEnabled(page, others, false);
     try {
       await page.goto('/');

@@ -142,6 +142,22 @@ backend build step; `tsc` is used only for type checking.
 - **4.4 Polish.** Phase transition animations, short UI sounds synthesized in
   code, a TV readability pass, phone UX (screen wake lock, vibration, clear
   waiting/reconnecting states, no accidental zoom or scroll).
+  - Animations (CSS keyframes in `styles.css`, all `motion-safe`): every step
+    of a game enters with a fade and rise; answer options pop in one by one,
+    the correct one bounces at the reveal; standings rows slide in; lobby
+    tiles and "answered" chips pop.
+  - Sounds: oscillator tones on the effects bus (`apps/web/src/audio/sfx.ts`),
+    so the effects volume and mute apply and nothing is downloaded. The room
+    plays join, leave and game start; the quiz plays a chime per question
+    (not when the question has its own sound), a pop per answer, ticks in
+    the last five seconds, a chord at the reveal, a slide for the standings
+    and a fanfare for the results. Skipped while the browser blocks sound.
+  - Readability: no screen text below 24 px; secondary text at 80% opacity.
+  - Phone: the display stays on in a room (Wake Lock, re-taken when the page
+    comes back; the screen holds one too), vibration for a new question, a
+    sent answer, right or wrong and a win (none on iPhones; off with reduced
+    motion), no double-tap zoom or pull-to-refresh (pinch zoom stays), a
+    sticky reconnecting banner and a clear connecting state.
 
 ## Stages
 

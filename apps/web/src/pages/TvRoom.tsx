@@ -2,18 +2,23 @@ import { Link, Navigate, useParams } from 'react-router';
 import { errorMessage } from '../lib/errors.ts';
 import { request } from '../lib/socket.ts';
 import { useAction } from '../lib/useAction.ts';
+import { useWakeLock } from '../lib/wakeLock.ts';
 import { useRoomSession } from '../room/useRoomSession.ts';
 import { ScaledStage } from '../tv/ScaledStage.tsx';
 import { SoundControls, SoundUnlockPrompt } from '../tv/SoundControls.tsx';
 import { TvGame } from '../tv/TvGame.tsx';
 import { TvLobby } from '../tv/TvLobby.tsx';
 import { useGameMusic } from '../tv/useGameMusic.ts';
+import { useRoomSounds } from '../tv/useRoomSounds.ts';
 
 export function TvRoom() {
   const code = useParams().code?.toUpperCase() ?? '';
   const { room, view, error, connected, closed } = useRoomSession('screen', code);
   const action = useAction();
   useGameMusic(closed ? null : room);
+  useRoomSounds(closed ? null : room);
+  // A laptop or TV browser must not dim or sleep in the middle of a game.
+  useWakeLock(room !== null && !closed);
 
   const start = () => void action.run(() => request('room:start', {}));
   const backToLobby = () => void action.run(() => request('room:backToLobby', {}));
@@ -39,10 +44,15 @@ export function TvRoom() {
   } else if (!room) {
     content = <p className="p-[96px] text-[40px] text-chalk/80">Подключаемся к комнате…</p>;
   } else if (room.status === 'lobby') {
-    content = <TvLobby room={room} onStart={start} busy={action.busy} error={action.error} />;
+    content = (
+      <div key="lobby" className="h-full motion-safe:animate-enter">
+        <TvLobby room={room} onStart={start} busy={action.busy} error={action.error} />
+      </div>
+    );
   } else {
     content = (
       <TvGame
+        key="game"
         room={room}
         view={view}
         onBackToLobby={backToLobby}
