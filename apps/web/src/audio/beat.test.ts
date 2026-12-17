@@ -20,7 +20,12 @@ describe('BeatTracker', () => {
     for (let frame = 0; frame < FPS * 20; frame++) {
       const time = frame / FPS;
       const sinceHit = (((frame - firstHit) % beatFrames) + beatFrames) % beatFrames;
-      const state = tracker.update(time, levels(sinceHit), { trackId: 'a', time, bpm: 120 });
+      const state = tracker.update(time, levels(sinceHit), {
+        trackId: 'a',
+        time,
+        duration: null,
+        bpm: 120,
+      });
       if (frame > FPS * 15 && sinceHit === 0) errors.push(distanceToBeat(state.beat));
     }
     expect(errors.length).toBeGreaterThan(5);

@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { sampleBeat } from '../audio/beatClock.ts';
-import { screenAudio } from '../audio/engine.ts';
+import { isPowerMove } from './choreography.ts';
+import { liveDance, type DanceSource } from './danceClock.ts';
 import {
+  POSE_PERIODS,
   REACTION_SECONDS,
   mascotPose,
   stillPose,
+  wrapAngle,
   type MascotMode,
   type MascotPose,
   type MascotReaction,
@@ -19,9 +21,16 @@ type Part =
   | 'body'
   | 'armLeft'
   | 'armRight'
+  | 'armLeftLine'
+  | 'armLeftHand'
+  | 'armRightLine'
+  | 'armRightHand'
+  | 'front'
+  | 'back'
   | 'eyesOpen'
   | 'pupils'
   | 'eyesHappy'
+  | 'brows'
   | 'mouth'
   | 'tongue';
 
@@ -29,6 +38,10 @@ type Part =
 const GROUND = 440;
 const BODY_BOTTOM = 385;
 const EYE_LINE = 195;
+/** The figure rolls (upside down for a headspin) around its middle. */
+const ROLL_CENTER = [200, 245] as const;
+/** How far the face slides sideways while the mascot turns around. */
+const FACE_RADIUS = 120;
 
 /** How fast each value follows its target (per second); blinking is not eased. */
 const EASE = { fast: 22, soft: 10 };
@@ -42,20 +55,34 @@ export interface MascotProps {
   mood?: 'auto' | 'cheer' | 'idle';
   /** A gesture to play once; change `id` to play it again. */
   reaction?: { type: MascotReaction; id: string | number } | null;
+  /**
+   * `all` includes the rare power moves on the floor (headspin, backspin);
+   * `calm` keeps to its feet, for a small mascot squeezed next to text.
+   */
+  moves?: 'all' | 'calm';
+  /** The music to follow; the screen's own by default (the dev preview passes a metronome). */
+  source?: DanceSource;
 }
 
 /**
  * The freepotato mascot, alive: breathes, blinks and looks around, dances in
- * time with the music, cups an ear while a question's sound plays, waves and
- * cheers. Drawn as SVG and moved with transforms only, so it stays cheap on a
- * TV. Reduced motion keeps it still, blinking.
+ * time with the music (now and then a flourish, once a track a headspin or a
+ * backspin, gabber to fast music), cups an ear while a question's sound
+ * plays, waves and cheers. Drawn as SVG and moved with transforms only, so it
+ * stays cheap on a TV. Reduced motion keeps it still, blinking.
  */
-export function Mascot({ className, mood = 'auto', reaction = null }: MascotProps) {
+export function Mascot({
+  className,
+  mood = 'auto',
+  reaction = null,
+  moves = 'all',
+  source = liveDance,
+}: MascotProps) {
   const svg = useRef<SVGSVGElement>(null);
-  const moodRef = useRef(mood);
+  const settings = useRef({ mood, moves, source });
   useEffect(() => {
-    moodRef.current = mood;
-  }, [mood]);
+    settings.current = { mood, moves, source };
+  }, [mood, moves, source]);
   const active = useRef<{ type: MascotReaction; startedAt: number } | null>(null);
   const reactionId = useRef(reaction?.id);
 
@@ -86,21 +113,24 @@ export function Mascot({ className, mood = 'auto', reaction = null }: MascotProp
       if (reduced.matches) {
         target = stillPose(time);
       } else {
-        const beat = sampleBeat(now);
+        const { mood: currentMood, moves: allowed, source: dance } = settings.current;
+        const { beat, plan, music, ducked } = dance(now);
         const gesture = active.current;
         const age = gesture ? time - gesture.startedAt : 0;
         if (gesture && age > REACTION_SECONDS[gesture.type]) active.current = null;
         const mode: MascotMode =
-          moodRef.current === 'cheer'
+          currentMood === 'cheer'
             ? 'cheer'
-            : moodRef.current === 'idle'
+            : currentMood === 'idle'
               ? 'idle'
-              : screenAudio.getSnapshot().ducked
+              : ducked
                 ? 'listen'
-                : beat.active && screenAudio.musicClock()
+                : beat.active && music
                   ? 'dance'
                   : 'idle';
-        target = mascotPose(mode, time, beat, active.current?.type ?? null, age);
+        const floor = plan.move && isPowerMove(plan.move.kind);
+        const ownPlan = allowed === 'calm' && floor ? { ...plan, move: null } : plan;
+        target = mascotPose(mode, time, beat, ownPlan, active.current?.type ?? null, age);
       }
 
       if (!pose) pose = { ...target };
@@ -109,8 +139,11 @@ export function Mascot({ className, mood = 'auto', reaction = null }: MascotProp
       for (const key of Object.keys(target) as (keyof MascotPose)[]) {
         if (key === 'blink') pose.blink = target.blink;
         else {
-          const rate = key === 'happy' || key === 'open' || key === 'lean' ? soft : fast;
-          pose[key] += (target[key] - pose[key]) * rate;
+          const rate =
+            key === 'happy' || key === 'open' || key === 'lean' || key === 'fierce' ? soft : fast;
+          const period = POSE_PERIODS[key];
+          const delta = target[key] - pose[key];
+          pose[key] += (period ? wrapAngle(delta, period) : delta) * rate;
         }
       }
       apply(parts, pose);
@@ -158,60 +191,81 @@ export function Mascot({ className, mood = 'auto', reaction = null }: MascotProp
 
         <g data-part="body">
           <g data-part="armLeft">
-            <Arm side={-1} />
+            <Arm side={-1} part="armLeft" />
           </g>
           <g data-part="armRight">
-            <Arm side={1} />
+            <Arm side={1} part="armRight" />
           </g>
 
           <path
             d="M200 55C292 49 352 122 348 216C344 312 288 384 199 385C106 386 50 318 52 222C54 126 110 61 200 55Z"
             className="fill-spud"
           />
-          <ellipse cx="110" cy="158" rx="10" ry="7" className="fill-spud-dark" />
-          <ellipse cx="302" cy="118" rx="8" ry="6" className="fill-spud-dark" />
-          <ellipse cx="318" cy="292" rx="11" ry="8" className="fill-spud-dark" />
-          <ellipse cx="156" cy="344" rx="8" ry="5" className="fill-spud-dark" />
-          <ellipse cx="122" cy="262" rx="25" ry="14" className="fill-radish" opacity="0.5" />
-          <ellipse cx="288" cy="256" rx="25" ry="14" className="fill-radish" opacity="0.5" />
 
-          <g data-part="eyesOpen">
-            <ellipse cx="160" cy="195" rx="30" ry="36" className="fill-chalk" />
-            <ellipse cx="244" cy="190" rx="33" ry="39" className="fill-chalk" />
-            <g data-part="pupils">
-              <circle cx="164" cy="200" r="16" className="fill-ink" />
-              <circle cx="248" cy="195" r="17" className="fill-ink" />
-              <circle cx="170" cy="192" r="5" className="fill-chalk" />
-              <circle cx="255" cy="186" r="5.5" className="fill-chalk" />
-            </g>
+          {/* The back: only spots, seen while it turns around. */}
+          <g data-part="back" opacity="0">
+            <ellipse cx="146" cy="128" rx="11" ry="8" className="fill-spud-dark" />
+            <ellipse cx="262" cy="176" rx="9" ry="6" className="fill-spud-dark" />
+            <ellipse cx="178" cy="250" rx="13" ry="9" className="fill-spud-dark" />
+            <ellipse cx="292" cy="300" rx="8" ry="6" className="fill-spud-dark" />
+            <ellipse cx="120" cy="320" rx="9" ry="6" className="fill-spud-dark" />
           </g>
-          <g data-part="eyesHappy" opacity="0">
+
+          <g data-part="front">
+            <ellipse cx="110" cy="158" rx="10" ry="7" className="fill-spud-dark" />
+            <ellipse cx="302" cy="118" rx="8" ry="6" className="fill-spud-dark" />
+            <ellipse cx="318" cy="292" rx="11" ry="8" className="fill-spud-dark" />
+            <ellipse cx="156" cy="344" rx="8" ry="5" className="fill-spud-dark" />
+            <ellipse cx="122" cy="262" rx="25" ry="14" className="fill-radish" opacity="0.5" />
+            <ellipse cx="288" cy="256" rx="25" ry="14" className="fill-radish" opacity="0.5" />
+
+            <g data-part="eyesOpen">
+              <ellipse cx="160" cy="195" rx="30" ry="36" className="fill-chalk" />
+              <ellipse cx="244" cy="190" rx="33" ry="39" className="fill-chalk" />
+              <g data-part="pupils">
+                <circle cx="164" cy="200" r="16" className="fill-ink" />
+                <circle cx="248" cy="195" r="17" className="fill-ink" />
+                <circle cx="170" cy="192" r="5" className="fill-chalk" />
+                <circle cx="255" cy="186" r="5.5" className="fill-chalk" />
+              </g>
+            </g>
+            <g data-part="eyesHappy" opacity="0">
+              <path
+                d="M134 202Q160 174 186 202M216 197Q244 167 272 197"
+                className="stroke-ink"
+                strokeWidth="10"
+                strokeLinecap="round"
+                fill="none"
+              />
+            </g>
+            {/* Frowning brows, inner ends down. */}
+            <g data-part="brows" opacity="0">
+              <path
+                d="M128 146L186 164M218 158L276 136"
+                className="stroke-ink"
+                strokeWidth="11"
+                strokeLinecap="round"
+              />
+            </g>
+
             <path
-              d="M134 202Q160 174 186 202M216 197Q244 167 272 197"
-              className="stroke-ink"
-              strokeWidth="10"
+              data-part="mouth"
+              d={mouthPath(0)}
+              className="fill-ink stroke-ink"
+              strokeWidth="9"
+              strokeLinejoin="round"
               strokeLinecap="round"
-              fill="none"
+            />
+            <ellipse
+              data-part="tongue"
+              cx="203"
+              cy="281"
+              rx="11"
+              ry="5"
+              className="fill-radish"
+              opacity="0"
             />
           </g>
-
-          <path
-            data-part="mouth"
-            d={mouthPath(0)}
-            className="fill-ink stroke-ink"
-            strokeWidth="9"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-          <ellipse
-            data-part="tongue"
-            cx="203"
-            cy="281"
-            rx="11"
-            ry="5"
-            className="fill-radish"
-            opacity="0"
-          />
         </g>
       </g>
     </svg>
@@ -219,20 +273,35 @@ export function Mascot({ className, mood = 'auto', reaction = null }: MascotProp
 }
 
 /** A stubby arm hanging from the shoulder (the group's origin), with a round hand. */
-function Arm({ side }: { side: -1 | 1 }) {
+function Arm({ side, part }: { side: -1 | 1; part: 'armLeft' | 'armRight' }) {
   return (
     <>
       <path
-        d={`M0 0Q${String(6 * side)} 40 0 74`}
+        data-part={`${part}Line`}
+        d={armPath(side, 1)}
         className="stroke-spud-dark"
         strokeWidth="18"
         strokeLinecap="round"
         fill="none"
       />
-      <circle cx="0" cy="84" r="17" className="fill-spud stroke-spud-dark" strokeWidth="6" />
+      <circle
+        data-part={`${part}Hand`}
+        cx="0"
+        cy={handY(1)}
+        r="17"
+        className="fill-spud stroke-spud-dark"
+        strokeWidth="6"
+      />
     </>
   );
 }
+
+/** The arm's line at `reach` of its full length (a shorter arm reads as bent, the fist tucked in). */
+function armPath(side: -1 | 1, reach: number): string {
+  return `M0 0Q${(6 * side * reach).toFixed(1)} ${(40 * reach).toFixed(1)} 0 ${(74 * reach).toFixed(1)}`;
+}
+
+const handY = (reach: number) => (74 * reach + 10).toFixed(1);
 
 /**
  * The mouth is one shape: closed it is the smile line (both edges on the same
@@ -244,13 +313,31 @@ function mouthPath(open: number): string {
   return `M180 262Q203 ${top.toFixed(1)} 226 262Q203 ${bottom.toFixed(1)} 180 262Z`;
 }
 
-const SHOULDERS = { left: [74, 232], right: [326, 232] } as const;
-const HIPS = { left: [166, 362], right: [234, 362] } as const;
+const SHOULDERS = { y: 232, half: 126 } as const;
+const HIPS = { y: 362, half: 34 } as const;
+
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+const degrees = (radians: number) => (radians * 180) / Math.PI;
+
+/**
+ * A limb swung `angle` degrees in the body's plane, as seen once the body has
+ * turned so that its front faces us by `facing` (cos of the turn): the
+ * sideways part shrinks and flips, the up-down part stays.
+ */
+function projected(angle: number, facing: number): number {
+  const radians = (angle * Math.PI) / 180;
+  return degrees(Math.atan2(Math.sin(radians) * facing, Math.cos(radians)));
+}
 
 function apply(parts: Partial<Record<Part, SVGElement>>, pose: MascotPose): void {
   const set = (part: Part, attribute: string, value: string) =>
     parts[part]?.setAttribute(attribute, value);
   const n = (value: number) => value.toFixed(2);
+
+  // Turning around: the front faces us by `facing` (1 front, -1 back), slid by `side`.
+  const yaw = 2 * Math.PI * pose.turn;
+  const facing = Math.cos(yaw);
+  const side = Math.sin(yaw);
 
   const height = Math.min(1, Math.max(0, -pose.lift / 40));
   set(
@@ -259,25 +346,56 @@ function apply(parts: Partial<Record<Part, SVGElement>>, pose: MascotPose): void
     `translate(200 ${GROUND + 4}) scale(${n(1 - 0.3 * height)} 1) translate(-200 ${-GROUND - 4})`,
   );
   set('shadow', 'opacity', n(0.3 - 0.12 * height));
-  set('figure', 'transform', `rotate(${n(pose.lean)} 200 ${GROUND}) translate(0 ${n(pose.lift)})`);
-  set('legLeft', 'transform', `translate(${HIPS.left[0]} ${n(HIPS.left[1] + pose.legLeft)})`);
-  set('legRight', 'transform', `translate(${HIPS.right[0]} ${n(HIPS.right[1] + pose.legRight)})`);
+  set(
+    'figure',
+    'transform',
+    `rotate(${n(pose.lean)} 200 ${GROUND}) translate(0 ${n(pose.lift)}) ` +
+      `rotate(${n(pose.roll)} ${ROLL_CENTER[0]} ${ROLL_CENTER[1]})`,
+  );
+  set(
+    'legLeft',
+    'transform',
+    `translate(${n(200 - HIPS.half * facing)} ${n(HIPS.y + pose.legLeft)}) rotate(${n(projected(pose.kickLeft, facing))})`,
+  );
+  set(
+    'legRight',
+    'transform',
+    `translate(${n(200 + HIPS.half * facing)} ${n(HIPS.y + pose.legRight)}) rotate(${n(projected(-pose.kickRight, facing))})`,
+  );
+  // Seen from the side a potato is a little narrower.
+  const width = pose.scaleX * (0.9 + 0.1 * Math.abs(facing));
   set(
     'body',
     'transform',
-    `translate(200 ${BODY_BOTTOM}) scale(${n(pose.scaleX)} ${n(pose.scaleY)}) translate(-200 ${-BODY_BOTTOM})`,
+    `translate(200 ${BODY_BOTTOM}) scale(${n(width)} ${n(pose.scaleY)}) translate(-200 ${-BODY_BOTTOM})`,
   );
   set(
     'armLeft',
     'transform',
-    `translate(${SHOULDERS.left[0]} ${SHOULDERS.left[1]}) rotate(${n(pose.armLeft)})`,
+    `translate(${n(200 - SHOULDERS.half * facing)} ${SHOULDERS.y}) rotate(${n(projected(pose.armLeft, facing))})`,
   );
   set(
     'armRight',
     'transform',
-    `translate(${SHOULDERS.right[0]} ${SHOULDERS.right[1]}) rotate(${n(pose.armRight)})`,
+    `translate(${n(200 + SHOULDERS.half * facing)} ${SHOULDERS.y}) rotate(${n(projected(pose.armRight, facing))})`,
   );
-  const openness = Math.max(0.08, 1 - pose.blink * 0.92);
+  set('armLeftLine', 'd', armPath(-1, pose.reach));
+  set('armRightLine', 'd', armPath(1, pose.reach));
+  set('armLeftHand', 'cy', handY(pose.reach));
+  set('armRightHand', 'cy', handY(pose.reach));
+  // Each surface slides toward the edge and narrows as it turns away, and fades out behind.
+  const surface = (part: Part, toward: number, across: number) => {
+    set(
+      part,
+      'transform',
+      `translate(${n(200 + FACE_RADIUS * across)} 0) scale(${n(toward)} 1) translate(-200 0)`,
+    );
+    set(part, 'opacity', n(clamp01((toward - 0.05) * 4)));
+  };
+  surface('front', facing, side);
+  surface('back', -facing, -side);
+
+  const openness = Math.max(0.08, (1 - pose.blink * 0.92) * (1 - 0.38 * pose.fierce));
   set(
     'eyesOpen',
     'transform',
@@ -285,6 +403,7 @@ function apply(parts: Partial<Record<Part, SVGElement>>, pose: MascotPose): void
   );
   set('eyesOpen', 'opacity', n(1 - pose.happy));
   set('eyesHappy', 'opacity', n(pose.happy));
+  set('brows', 'opacity', n(pose.fierce * (1 - pose.happy)));
   set('pupils', 'transform', `translate(${n(pose.lookX)} ${n(pose.lookY)})`);
   set('mouth', 'd', mouthPath(pose.open));
   // The tongue shows only once the mouth is open wide enough to hold it.
