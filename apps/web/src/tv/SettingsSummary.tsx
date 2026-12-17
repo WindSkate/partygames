@@ -1,14 +1,18 @@
-import type { RoomView } from '@freepotato/protocol';
+import type { GameSetting, RoomView } from '@freepotato/protocol';
 import { settingValueText } from '../room/settingsText.ts';
 
-/** Read-only lobby settings on the screen; the captain changes them from the phone. */
-export function SettingsSummary({ room }: { room: RoomView }) {
-  if (room.settingDefs.length === 0) return null;
+/**
+ * Read-only lobby settings on the screen, in one line; the captain changes
+ * them from the phone. `skip` is the setting already shown as a shelf.
+ */
+export function SettingsSummary({ room, skip }: { room: RoomView; skip?: GameSetting }) {
+  const settings = room.settingDefs.filter((setting) => setting !== skip);
+  if (settings.length === 0) return null;
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-[28px]">
-      {room.settingDefs.map((setting) => (
-        <div key={setting.id} className="contents">
-          <dt className="text-chalk/70">{setting.label}</dt>
+    <dl className="flex flex-wrap gap-x-7 gap-y-1 text-[24px] leading-snug">
+      {settings.map((setting) => (
+        <div key={setting.id} className="flex gap-2">
+          <dt className="text-chalk/70">{setting.label}:</dt>
           <dd className="font-semibold">{settingValueText(setting, room.settings[setting.id])}</dd>
         </div>
       ))}

@@ -1,23 +1,36 @@
 import type { PlayerPublic } from '@freepotato/protocol';
 import { playerColor } from '../ui/playerColors.ts';
 
+/**
+ * A player's tile in the screen lobby. Tiles sit in a fixed 4-column grid so a
+ * full room fits; the captain gets a crown, players who dropped are dimmed.
+ */
 export function PlayerBadge({ player, captain }: { player: PlayerPublic; captain: boolean }) {
   return (
     <li
-      className={`flex h-[104px] items-center gap-5 rounded-[28px] border-[5px] border-ink px-7 text-ink ${
-        player.connected ? '' : 'opacity-55'
+      className={`flex h-[72px] min-w-0 items-center gap-3 rounded-[22px] border-[5px] border-ink px-5 text-ink ${
+        player.connected ? '' : 'border-dashed opacity-55'
       }`}
       style={{ backgroundColor: playerColor(player.colorIndex) }}
     >
-      <span className="min-w-0 flex-1 truncate font-display text-[40px] font-bold">
-        {player.name}
-      </span>
-      {captain && (
-        <span className="rounded-full bg-ink px-5 py-2 text-[24px] font-semibold text-butter">
-          капитан
-        </span>
-      )}
-      {!player.connected && <span className="text-[24px] font-medium">не в сети</span>}
+      {captain && <Crown />}
+      <span className="min-w-0 truncate font-display text-[28px] font-bold">{player.name}</span>
+      {captain && <span className="sr-only">, капитан</span>}
+      {!player.connected && <span className="sr-only">, не в сети</span>}
     </li>
+  );
+}
+
+function Crown() {
+  return (
+    <svg viewBox="0 0 24 20" className="h-[26px] w-auto shrink-0" aria-hidden="true">
+      <path
+        d="M2 5l5 4 5-7 5 7 5-4-2 12H4z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

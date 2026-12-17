@@ -1,7 +1,7 @@
 import type { GameSetting, RoomView, SettingValue } from '@freepotato/protocol';
 import { request } from '../lib/socket.ts';
 import { useAction } from '../lib/useAction.ts';
-import { settingValueText } from '../room/settingsText.ts';
+import { isCardsSetting, settingValueText } from '../room/settingsText.ts';
 
 const MAX_SEGMENTS = 4;
 
@@ -95,6 +95,64 @@ function SettingControl({
           >
             +
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (isCardsSetting(setting)) {
+    return (
+      <div className="flex flex-col gap-2">
+        {label}
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label={setting.label}>
+          {setting.options.map((option) => {
+            const selected = value === option.value;
+            const detailsId = `${setting.id}-${option.value}-details`;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={option.label}
+                aria-describedby={option.description || option.badge ? detailsId : undefined}
+                disabled={disabled}
+                onClick={() => onChange(option.value)}
+                className={`flex flex-col gap-1 rounded-2xl border-4 px-4 py-3 text-left outline-none focus-visible:ring-4 focus-visible:ring-radish disabled:opacity-50 ${
+                  selected ? 'border-ink bg-butter text-ink' : 'border-chalk/30 text-chalk'
+                }`}
+              >
+                <span className="flex items-start justify-between gap-3">
+                  <span className="font-display text-lg leading-tight font-bold">
+                    {option.label}
+                  </span>
+                  {option.badge && (
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-sm font-semibold ${
+                        selected ? 'bg-ink text-butter' : 'bg-chalk/15'
+                      }`}
+                    >
+                      {option.badge}
+                    </span>
+                  )}
+                </span>
+                {option.description && (
+                  <span
+                    id={detailsId}
+                    className={`text-sm leading-snug ${selected ? 'text-ink/75' : 'text-chalk/70'}`}
+                  >
+                    {option.description}
+                    {option.badge && <span className="sr-only">, {option.badge}</span>}
+                  </span>
+                )}
+                {!option.description && option.badge && (
+                  <span id={detailsId} className="sr-only">
+                    {option.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
     );
