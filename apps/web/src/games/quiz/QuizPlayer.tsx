@@ -94,6 +94,8 @@ function Question({
       {!state.canAnswer ? (
         <p className="rounded-2xl bg-ink/40 p-4 text-lg">
           Вы вошли во время вопроса. Отвечать можно будет со следующего.
+          {state.score > 0 &&
+            ` Чтобы было честно, вы начинаете с ${state.score} ${pointsWord(state.score)}, как у последнего в таблице.`}
         </p>
       ) : (
         <>

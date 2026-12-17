@@ -52,7 +52,19 @@ test('a full quiz: lobby, settings, five questions, results, back to lobby', asy
   await expect(anna.getByText('капитан', { exact: true })).toBeVisible();
   await expect(borya.getByText('Капитан Аня начнёт игру')).toBeVisible();
 
-  // The captain picks a short game; the screen mirrors the setting.
+  // A player renames in the lobby; names stay unique and the screen follows.
+  await borya.getByRole('button', { name: 'Изменить имя' }).click();
+  await borya.getByLabel('Новое имя').fill('аня');
+  await borya.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(borya.getByText('Это имя уже занято')).toBeVisible();
+  await borya.getByLabel('Новое имя').fill('Борис');
+  await borya.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(borya.getByText('Борис (вы)')).toBeVisible();
+  await expect(tv.getByText('Борис', { exact: true })).toBeVisible();
+
+  // The captain picks the seed pack (a stack may hold other packs) and a short game;
+  // the screen mirrors the setting.
+  await anna.getByRole('radio', { name: 'Обо всём понемногу', exact: true }).click();
   await anna.getByRole('radio', { name: String(QUESTIONS), exact: true }).click();
   await expect(tv.getByText(String(QUESTIONS), { exact: true })).toBeVisible();
   await anna.getByRole('button', { name: 'Начать игру' }).click();

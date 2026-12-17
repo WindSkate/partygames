@@ -85,6 +85,14 @@ function nextColorIndex(players: StoredPlayer[]): number {
   return players.length % PLAYER_COLOR_COUNT;
 }
 
+function assertNameFree(room: Room, name: string, exceptId?: string): void {
+  const lowered = name.toLocaleLowerCase('ru');
+  const taken = room.players.some(
+    (player) => player.id !== exceptId && player.name.toLocaleLowerCase('ru') === lowered,
+  );
+  if (taken) throw new DomainError('NAME_TAKEN');
+}
+
 /** Players may join at any status; a running game picks them up from its next round. */
 export function joinRoom(
   room: Room,
@@ -92,10 +100,7 @@ export function joinRoom(
 ): Room {
   const name = params.name.trim();
   if (room.players.length >= room.maxPlayers) throw new DomainError('ROOM_FULL');
-  const lowered = name.toLocaleLowerCase('ru');
-  if (room.players.some((player) => player.name.toLocaleLowerCase('ru') === lowered)) {
-    throw new DomainError('NAME_TAKEN');
-  }
+  assertNameFree(room, name);
   const player: StoredPlayer = {
     id: params.playerId,
     name,
@@ -108,6 +113,20 @@ export function joinRoom(
     ...room,
     players: [...room.players, player],
     captainId: room.captainId ?? player.id,
+  };
+}
+
+/** Not during a game: the game keeps the names it started with in its standings. */
+export function renamePlayer(room: Room, playerId: string, rawName: string): Room {
+  if (room.status === 'playing') throw new DomainError('WRONG_STATE');
+  const current = room.players.find((player) => player.id === playerId);
+  if (!current) throw new DomainError('SESSION_NOT_FOUND');
+  const name = rawName.trim();
+  if (name === current.name) return room;
+  assertNameFree(room, name, playerId);
+  return {
+    ...room,
+    players: room.players.map((player) => (player.id === playerId ? { ...player, name } : player)),
   };
 }
 

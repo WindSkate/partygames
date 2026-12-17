@@ -30,6 +30,7 @@ export const PlayerResumePayloadSchema = z.object({
   code: RoomCodeSchema,
   token: z.string().min(1),
 });
+export const PlayerRenamePayloadSchema = z.object({ name: PlayerNameSchema });
 export const TransferCaptainPayloadSchema = z.object({ playerId: z.string().min(1) });
 export const UpdateSettingsPayloadSchema = z.object({
   settings: z.record(z.string(), z.unknown()),
@@ -61,6 +62,8 @@ export interface ClientToServerEvents {
     ack: Ack<{ room: RoomView; playerId: string }>,
   ) => void;
   'player:leave': (payload: Payload<typeof EmptyPayloadSchema>, ack: Ack) => void;
+  /** Outside a running game; names stay unique in the room (case-insensitive). */
+  'player:rename': (payload: Payload<typeof PlayerRenamePayloadSchema>, ack: Ack) => void;
   /** Captain only. */
   'room:transferCaptain': (payload: Payload<typeof TransferCaptainPayloadSchema>, ack: Ack) => void;
   /** Captain or screen, outside a running game. Unknown or invalid values are rejected. */

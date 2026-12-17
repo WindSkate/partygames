@@ -62,7 +62,10 @@ backend build step; `tsc` is used only for type checking.
 - **Accounts.** None in the MVP, players have names only. The admin panel is
   protected by one password from `.env`.
 - **Late join.** A player joining mid-game enters from the next question with
-  zero points.
+  as many points as the last player in the standings (the lowest score), so
+  they are not hopelessly behind.
+- **Rename.** A player can change their name in the lobby (same uniqueness
+  rules as joining). Players are not kicked: there is no kick feature.
 - **TV scaling.** TV browsers often render at a fixed, oversized zoom that
   cannot be changed. The screen UI is laid out on a fixed 1920×1080 virtual
   canvas and scaled with a CSS transform to fit any viewport (letterboxed).
@@ -107,6 +110,31 @@ backend build step; `tsc` is used only for type checking.
   hash. Files are served publicly and cached forever under `/media`.
 - Unused media files are not cleaned up yet.
 
+## Polish (stage 4)
+
+- **4.1 Room.** Rename in the lobby; late joiners get the lowest current score.
+- **4.2 Music.** Music belongs to a game, not to the platform: the main menu is
+  silent, the quiz lobby and the quiz itself have their own music, and a future
+  game may do something else entirely. The quiz service stores its tracks
+  (title, media key, role `lobby` or `game`, enabled, BPM) in its own schema
+  and manages them over the admin relay, like packs. The admin panel becomes
+  per game: a game list, and for the quiz its sections "Packs" and "Music".
+  The screen plays a random lobby track in the lobby (and on the results
+  screen) and a shuffled playlist of game tracks during the game, crossfading
+  between them. When a question has its own sound the music fades out and comes
+  back after it. Mute and separate music/effects volumes are reachable with a
+  TV remote and kept in `localStorage`; a "turn sound on" button covers blocked
+  autoplay. BPM is detected on upload in the admin panel and can be edited.
+- **4.3 Mascot.** A cute SVG potato built from parts (body, eyes, arms, legs,
+  blush) shown on the screen only: idle (breathing, blinking, looking around),
+  dancing in time with the track's BPM with intensity from a live audio
+  analyser, "listening" while the music is ducked for a question sound, and
+  reactions to events (waves at a new player, cheers at the end of a round).
+  Transform-only animations; respects reduced motion.
+- **4.4 Polish.** Phase transition animations, short UI sounds synthesized in
+  code, a TV readability pass, phone UX (screen wake lock, vibration, clear
+  waiting/reconnecting states, no accidental zoom or scroll).
+
 ## Stages
 
 0. **Foundation** — monorepo, docker compose (Postgres, Redis, SeaweedFS,
@@ -117,8 +145,10 @@ backend build step; `tsc` is used only for type checking.
 2. **Quiz** — game loop, timer, answers, scoring, results, Playwright e2e test.
 3. **Content** — admin UI for question packs (password protected), media
    upload to S3, images/audio in questions.
-4. **Polish** — large TV UI, animations, sounds, mobile UX, edge cases (kick,
-   rename, joining mid-game).
+4. **Polish** — see "Polish (stage 4)" below. Sub-stages, each on its own
+   branch: 4.1 rename and late join; 4.2 game music (admin per game + screen
+   audio engine); 4.3 dancing mascot; 4.4 animations, UI sounds, TV
+   readability, phone UX.
 5. **VPS deployment** — production compose, environment variables, Postgres
    backups (`pg_dump`; data already lives in plain folders under `DATA_DIR`).
 6. Second game, possibly in another language.

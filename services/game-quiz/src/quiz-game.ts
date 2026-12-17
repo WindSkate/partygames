@@ -89,10 +89,18 @@ export class QuizGame {
 
   setPlayers(players: PlayerPublic[]): void {
     const present = new Set(players.map((player) => player.id));
+    const known = new Set(this.#everyone().map((player) => player.id));
+    const startScore = this.#lateJoinScore();
     for (const player of this.#players) {
       if (!present.has(player.id)) this.#departed.set(player.id, { ...player, connected: false });
     }
     for (const id of present) this.#departed.delete(id);
+    // Late joiners start level with the last player still in the game, not hopelessly behind.
+    for (const player of players) {
+      if (!known.has(player.id)) {
+        this.#scores.set(player.id, { score: startScore, correct: 0, delta: 0 });
+      }
+    }
     this.#players = players;
     this.#publish();
     if (this.#phase === 'question' && this.#everyoneAnswered()) this.#reveal();
@@ -214,6 +222,12 @@ export class QuizGame {
     return this.#scores.get(playerId) ?? { score: 0, correct: 0, delta: 0 };
   }
 
+  /** The lowest score among players currently in the game; 0 when nobody is. */
+  #lateJoinScore(): number {
+    const scores = this.#players.map((player) => this.#score(player.id).score);
+    return scores.length > 0 ? Math.min(...scores) : 0;
+  }
+
   /** Everyone who took part in the game, including those who left. */
   #everyone(): PlayerPublic[] {
     return [...this.#players, ...this.#departed.values()];
@@ -311,6 +325,7 @@ export class QuizGame {
           answeredIndex: this.#answers.get(playerId) ?? null,
           pickedIndex: this.#picks.get(playerId) ?? null,
           canAnswer: this.#eligible.has(playerId),
+          score: score.score,
         };
       // The leaderboard is shown only on the screen; phones keep the answer result.
       case 'reveal':

@@ -1,6 +1,7 @@
 /**
  * Smoke test of the lobby and quiz flow over real sockets: screen, two players,
- * settings, start, answers, reconnect, reveal, back to lobby, captain transfer and leave.
+ * rename, settings, start, answers, reconnect, reveal, late join, back to lobby,
+ * captain transfer and leave.
  * The full game to the final results is covered by the Playwright test (npm run e2e).
  *
  * Needs core and game-quiz running (`npm run dev`). Usage:
@@ -18,13 +19,14 @@ type View = {
   answered?: string[];
   correctIndex?: number;
   answeredIndex?: number | null;
+  score?: number;
 } | null;
 type Room = {
   code: string;
   settings: Record<string, unknown>;
   status: string;
   captainId: string | null;
-  players: { id: string; connected: boolean }[];
+  players: { id: string; name: string; connected: boolean }[];
 };
 
 const sockets: Socket[] = [];
@@ -72,6 +74,7 @@ check(
 );
 
 const phoneA = await connect();
+const viewA = watch(phoneA);
 const phoneB = await connect();
 const anna = await ask(phoneA, 'player:join', { code: code.toLowerCase(), name: 'Аня' });
 check(
@@ -93,6 +96,17 @@ check(screen.room?.players.length === 2, 'screen sees both players');
 check(
   !JSON.stringify(screen.room).includes(anna.token as string),
   'session tokens are not broadcast',
+);
+
+check(
+  (await ask(phoneB, 'player:rename', { name: 'АНЯ' })).error === 'NAME_TAKEN',
+  'rename to a taken name is rejected',
+);
+check((await ask(phoneB, 'player:rename', { name: 'Борис' })).ok, 'player renames');
+await wait(100);
+check(
+  screen.room?.players.find((p) => p.id === borya.playerId)?.name === 'Борис',
+  'screen sees the new name',
 );
 
 check((await ask(phoneB, 'room:start', {})).error === 'NOT_ALLOWED', 'non-captain cannot start');
@@ -142,6 +156,10 @@ check(
 // The intro lasts 3 s before the first question.
 await wait(3300);
 check(screen.view?.phase === 'question' && screen.view.index === 0, 'first question is shown');
+check(
+  (await ask(phoneB, 'player:rename', { name: 'Боб' })).error === 'WRONG_STATE',
+  'rename is rejected during a game',
+);
 
 phoneB.disconnect();
 await wait(200);
@@ -186,6 +204,17 @@ check(
   resumed.view?.phase === 'reveal' && resumed.view.answeredIndex === 1,
   'the player sees their own answer in the reveal',
 );
+
+const phoneC = await connect();
+const viewC = watch(phoneC);
+check((await ask(phoneC, 'player:join', { code, name: 'Вера' })).ok, 'a player joins mid-game');
+await wait(200);
+check(
+  viewC.view?.phase === 'reveal' &&
+    viewC.view.score === Math.min(viewA.view?.score ?? NaN, resumed.view?.score ?? NaN),
+  'the late joiner starts with the lowest score',
+);
+await ask(phoneC, 'player:leave', {});
 
 const tv2 = await connect();
 const screen2 = watch(tv2);
