@@ -4,11 +4,12 @@ import {
   type GameAdminError,
   type GameAdminRequest,
 } from '@freepotato/protocol';
+import { createTrack, deleteTrack, listTracks, updateTrack } from './music.ts';
 import { createPack, deletePack, getPack, listAllPacks, savePack } from './packs.ts';
 
 export interface AdminOutcome {
   reply: { ok: true; result: unknown } | { ok: false; error: GameAdminError };
-  /** The pack list changed, so the manifest should be refreshed. */
+  /** Packs or music changed, so the manifest should be refreshed. */
   changed: boolean;
 }
 
@@ -59,6 +60,29 @@ export async function handleAdminRequest(
       const payload = Actions['packs.delete'].payload.safeParse(input);
       if (!payload.success) return fail('INVALID_REQUEST');
       return (await deletePack(sql, payload.data.id)) ? ok({}, true) : fail('NOT_FOUND');
+    }
+
+    case 'music.list':
+      return ok({ tracks: await listTracks(sql) });
+
+    case 'music.create': {
+      const payload = Actions['music.create'].payload.safeParse(input);
+      if (!payload.success) return fail('INVALID_REQUEST');
+      return ok(await createTrack(sql, payload.data), true);
+    }
+
+    case 'music.update': {
+      const payload = Actions['music.update'].payload.safeParse(input);
+      if (!payload.success) return fail('INVALID_REQUEST');
+      const { id, ...changes } = payload.data;
+      const updated = await updateTrack(sql, id, changes);
+      return updated ? ok(updated, true) : fail('NOT_FOUND');
+    }
+
+    case 'music.delete': {
+      const payload = Actions['music.delete'].payload.safeParse(input);
+      if (!payload.success) return fail('INVALID_REQUEST');
+      return (await deleteTrack(sql, payload.data.id)) ? ok({}, true) : fail('NOT_FOUND');
     }
 
     default:

@@ -145,6 +145,37 @@ describe('QuizGame', () => {
     expect(playerView('c')).toMatchObject({ phase: 'question', index: 1, canAnswer: true });
   });
 
+  it('ignores players who left when picking the late joiner score', () => {
+    const { game, playerView } = setup([player('a', 'Аня'), player('b', 'Боря')]);
+    game.start();
+    vi.advanceTimersByTime(PHASE_MS.intro);
+    game.input('a', answer(0, 1));
+    game.input('b', answer(0, 0));
+    const aScore = (playerView('a') as { score: number }).score;
+    expect(aScore).toBeGreaterThan(0);
+    // Боря scored nothing and left; he stays in the standings but does not set the bar.
+    game.setPlayers([player('a', 'Аня')]);
+    game.setPlayers([player('a', 'Аня'), player('c', 'Вера')]);
+    expect(playerView('c')).toMatchObject({ score: aScore });
+  });
+
+  it('starts a late joiner level with the last player', () => {
+    const { game, playerView } = setup([player('a', 'Аня'), player('b', 'Боря')]);
+    game.start();
+    vi.advanceTimersByTime(PHASE_MS.intro);
+    game.input('a', answer(0, 1));
+    game.input('b', answer(0, 1));
+    const lowest = Math.min(
+      (playerView('a') as { score: number }).score,
+      (playerView('b') as { score: number }).score,
+    );
+    expect(lowest).toBeGreaterThan(0);
+    game.setPlayers([player('a', 'Аня'), player('b', 'Боря'), player('c', 'Вера')]);
+    expect(playerView('c')).toMatchObject({ phase: 'reveal', score: lowest, gained: 0 });
+    vi.advanceTimersByTime(PHASE_MS.reveal + PHASE_MS.leaderboard);
+    expect(playerView('c')).toMatchObject({ phase: 'question', canAnswer: true, score: lowest });
+  });
+
   it('ranks the final standings', () => {
     const { game, finished } = setup();
     game.start();

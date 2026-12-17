@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { QUIZ_LIMITS, QuizPackFileSchema, type QuizPackSummary } from '@freepotato/protocol';
-import { plural } from '../lib/plural.ts';
-import { adminErrorMessage, quizAdmin } from './api.ts';
-import { card, dangerButton, field, primaryButton, secondaryButton } from './ui.ts';
+import { plural } from '../../lib/plural.ts';
+import { adminErrorMessage, quizAdmin } from '../api.ts';
+import { card, dangerButton, field, primaryButton, secondaryButton } from '../ui.ts';
 
 export const questionsWord = (count: number) => plural(count, ['вопрос', 'вопроса', 'вопросов']);
 
@@ -44,7 +44,7 @@ export function PackList() {
     event.preventDefault();
     void run(async () => {
       const pack = await quizAdmin('packs.create', { title: title.trim() });
-      void navigate(`/admin/quiz/${pack.id}`);
+      void navigate(`/admin/quiz/packs/${pack.id}`);
     });
   };
 
@@ -66,7 +66,7 @@ export function PackList() {
     const { title: packTitle, description, questions } = parsed.data;
     await run(async () => {
       const pack = await quizAdmin('packs.create', { title: packTitle, description, questions });
-      void navigate(`/admin/quiz/${pack.id}`);
+      void navigate(`/admin/quiz/packs/${pack.id}`);
     });
   };
 
@@ -143,7 +143,7 @@ export function PackList() {
             <li key={pack.id} className={`${card} flex flex-wrap items-center gap-4`}>
               <div className="min-w-0 flex-1">
                 <Link
-                  to={`/admin/quiz/${pack.id}`}
+                  to={`/admin/quiz/packs/${pack.id}`}
                   className="font-display text-lg font-bold text-ultra underline-offset-4 hover:underline"
                 >
                   {pack.title}
@@ -161,7 +161,7 @@ export function PackList() {
                   )}
                 </p>
               </div>
-              <Link to={`/admin/quiz/${pack.id}`} className={secondaryButton}>
+              <Link to={`/admin/quiz/packs/${pack.id}`} className={secondaryButton}>
                 Редактировать
               </Link>
               <button

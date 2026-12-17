@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { QuizPlayerViewSchema, type QuizPlayerView } from '@freepotato/protocol';
 import { useCountdown } from '../../lib/clock.ts';
 import { pointsWord } from '../../lib/plural.ts';
+import { vibrate } from '../../lib/vibrate.ts';
 import { primaryButton } from '../../ui/buttons.ts';
 import type { GamePlayerProps } from '../registry.ts';
 import { OPTION_LETTERS } from './letters.ts';
@@ -11,31 +12,56 @@ export default function QuizPlayer({ view, sendInput }: GamePlayerProps) {
   const parsed = QuizPlayerViewSchema.safeParse(view);
   if (!parsed.success) return <p className="text-center text-chalk/80">Игра загружается…</p>;
   const state = parsed.data;
+  // Keyed by phase and question: each step enters with an animation, and the
+  // local answer selection resets for every new question.
+  const key = 'index' in state ? `${state.phase}-${String(state.index)}` : state.phase;
+  return (
+    <div key={key} className="motion-safe:animate-enter">
+      <Phase state={state} sendInput={sendInput} />
+    </div>
+  );
+}
 
+function Phase({
+  state,
+  sendInput,
+}: {
+  state: QuizPlayerView;
+  sendInput: (payload: unknown) => void;
+}) {
   switch (state.phase) {
     case 'intro':
       return (
         <Message title="Приготовьтесь!" text={`Вопросов: ${state.total}. Смотрите на экран.`} />
       );
     case 'question':
-      // Keyed by question so the local selection resets for every new question.
-      return <Question key={state.index} state={state} sendInput={sendInput} />;
+      return <Question state={state} sendInput={sendInput} />;
     case 'reveal':
       return <Reveal state={state} />;
     case 'final':
-      return (
-        <Message
-          title={state.rank === 1 ? 'Вы победили!' : `${state.rank}-е место`}
-          text={`Из ${state.playerCount}. ${state.score} ${pointsWord(state.score)}, верных ответов: ${state.correct} из ${state.total}.`}
-        />
-      );
+      return <Final state={state} />;
   }
+}
+
+function Final({ state }: { state: Extract<QuizPlayerView, { phase: 'final' }> }) {
+  const won = state.rank === 1;
+  useEffect(() => {
+    if (won) vibrate('win');
+  }, [won]);
+  return (
+    <Message
+      title={won ? 'Вы победили!' : `${state.rank}-е место`}
+      text={`Из ${state.playerCount}. ${state.score} ${pointsWord(state.score)}, верных ответов: ${state.correct} из ${state.total}.`}
+    />
+  );
 }
 
 function Message({ title, text }: { title: string; text: string }) {
   return (
     <div className="flex flex-col gap-3 py-6 text-center">
-      <h2 className="font-display text-4xl font-extrabold text-butter">{title}</h2>
+      <h2 className="font-display text-4xl font-extrabold text-butter motion-safe:animate-pop">
+        {title}
+      </h2>
       <p className="text-lg text-chalk/85">{text}</p>
     </div>
   );
@@ -65,6 +91,12 @@ function Question({
   const timeUp = left === 0;
   const locked = confirmed || timeUp || !state.canAnswer;
   const chosen = state.answeredIndex ?? selected;
+  const canAnswer = state.canAnswer;
+
+  // A buzz tells a player looking away that the question is up.
+  useEffect(() => {
+    if (canAnswer) vibrate('nudge');
+  }, [canAnswer]);
 
   const select = (index: number) => {
     setSelected(index);
@@ -74,6 +106,7 @@ function Question({
 
   const confirm = () => {
     if (selected === null || locked) return;
+    vibrate('tap');
     sendInput({ type: 'answer', questionIndex: state.index, optionIndex: selected });
   };
 
@@ -94,6 +127,8 @@ function Question({
       {!state.canAnswer ? (
         <p className="rounded-2xl bg-ink/40 p-4 text-lg">
           Вы вошли во время вопроса. Отвечать можно будет со следующего.
+          {state.score > 0 &&
+            ` Чтобы было честно, вы начинаете с ${state.score} ${pointsWord(state.score)}, как у последнего в таблице.`}
         </p>
       ) : (
         <>
@@ -146,10 +181,14 @@ function Reveal({ state }: { state: Extract<QuizPlayerView, { phase: 'reveal' }>
       ? `+${state.gained} ${pointsWord(state.gained)}`
       : 'Мимо';
 
+  useEffect(() => {
+    if (answered) vibrate(right ? 'right' : 'wrong');
+  }, [answered, right]);
+
   return (
     <div className="flex flex-col gap-4">
       <h2
-        className={`text-center font-display text-4xl font-extrabold ${
+        className={`text-center font-display text-4xl font-extrabold motion-safe:animate-cheer ${
           right ? 'text-correct' : answered ? 'text-wrong' : 'text-chalk/80'
         }`}
       >

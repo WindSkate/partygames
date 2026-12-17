@@ -1,4 +1,4 @@
-import { QuizSettingIds, type GameManifest } from '@freepotato/protocol';
+import { QuizSettingIds, type GameManifest, type GameMusic } from '@freepotato/protocol';
 import type { PlayablePack } from './packs.ts';
 
 export const QUESTION_COUNTS = [5, 10, 15, 20] as const;
@@ -16,8 +16,11 @@ export function questionsText(count: number): string {
   return `${String(count)} ${word}`;
 }
 
-/** The manifest carries the current pack list, so it is rebuilt on every heartbeat. */
-export function buildManifest(packs: PlayablePack[]): GameManifest {
+/** The manifest carries the current packs and music, so it is rebuilt on every heartbeat. */
+export function buildManifest(
+  packs: PlayablePack[],
+  music: GameMusic = { lobby: [], game: [] },
+): GameManifest {
   const firstPack = packs[0];
   return {
     id: 'quiz',
@@ -25,7 +28,8 @@ export function buildManifest(packs: PlayablePack[]): GameManifest {
     description: 'Вопросы с четырьмя вариантами ответа на время',
     minPlayers: 1,
     maxPlayers: 12,
-    version: '0.4.0',
+    version: '0.5.0',
+    music,
     settings: [
       ...(firstPack
         ? [

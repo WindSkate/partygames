@@ -6,6 +6,7 @@ import {
   EmptyPayloadSchema,
   GameInputPayloadSchema,
   PlayerJoinPayloadSchema,
+  PlayerRenamePayloadSchema,
   PlayerResumePayloadSchema,
   ScreenAttachPayloadSchema,
   ScreenCreatePayloadSchema,
@@ -170,6 +171,12 @@ export function registerSocketHandlers(
         channels.player(code, playerId),
       ]);
       socket.data = {};
+      return {};
+    });
+
+    handle('player:rename', PlayerRenamePayloadSchema, async ({ name }) => {
+      const { code, playerId } = playerSession(socket);
+      await service.rename(code, playerId, name);
       return {};
     });
 

@@ -94,6 +94,10 @@ export class RoomService {
     await this.#mutate(code, (room) => domain.leaveRoom(room, playerId));
   }
 
+  async rename(code: string, playerId: string, name: string): Promise<void> {
+    await this.#mutate(code, (room) => domain.renamePlayer(room, playerId, name));
+  }
+
   async transferCaptain(code: string, actor: Actor, targetId: string): Promise<void> {
     await this.#mutate(code, (room) => domain.transferCaptain(room, actor, targetId));
   }

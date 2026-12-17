@@ -1,4 +1,5 @@
 import type { RoomView } from '@freepotato/protocol';
+import { Mascot } from '../ui/Mascot.tsx';
 import { Wordmark } from '../ui/Wordmark.tsx';
 import { CloseRoomButton } from './CloseRoomButton.tsx';
 import { shelfSetting } from '../room/settingsText.ts';
@@ -28,6 +29,11 @@ export function TvLobby({
   return (
     <div className="relative flex h-full gap-[72px] px-[80px] pt-[72px] pb-[72px]">
       <CloseRoomButton room={room} className="absolute top-[48px] right-[64px]" />
+      {/* Dances to the lobby music; waves when someone joins (or leaves). */}
+      <Mascot
+        className="pointer-events-none absolute right-[56px] bottom-[16px] w-[180px]"
+        reaction={{ type: 'wave', id: room.players.at(-1)?.id ?? '' }}
+      />
       <section className="flex w-[680px] shrink-0 flex-col">
         <Wordmark className="text-[44px] text-chalk" />
         <h1 className="mt-[56px] font-display text-[72px] leading-none font-extrabold text-chalk">
@@ -87,12 +93,12 @@ export function TvLobby({
           <SettingsSummary room={room} skip={shelf} />
         </div>
 
-        <div className="mt-6 flex items-center gap-10">
+        <div className="mt-6 flex items-center gap-10 pr-[220px]">
           <button
             type="button"
             onClick={onStart}
             disabled={missing > 0 || busy}
-            className="shrink-0 rounded-full border-[6px] border-ink bg-butter px-14 py-6 whitespace-nowrap font-display text-[40px] font-bold text-ink shadow-[0_12px_0_var(--color-ink)] outline-none focus-visible:ring-[10px] focus-visible:ring-radish active:translate-y-1 active:shadow-[0_4px_0_var(--color-ink)] disabled:border-chalk/30 disabled:bg-transparent disabled:text-chalk/55 disabled:shadow-none"
+            className="shrink-0 rounded-full border-[6px] border-ink bg-butter px-14 py-6 whitespace-nowrap font-display text-[40px] font-bold text-ink shadow-[0_12px_0_var(--color-ink)] outline-none focus-visible:ring-[10px] focus-visible:ring-radish active:translate-y-1 active:shadow-[0_4px_0_var(--color-ink)] disabled:border-chalk/40 disabled:bg-transparent disabled:text-chalk/70 disabled:shadow-none"
           >
             Начать игру
           </button>

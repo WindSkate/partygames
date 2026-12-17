@@ -53,7 +53,7 @@ export function OptionShelf({
     <section aria-label={setting.label}>
       <div className="flex items-baseline justify-between gap-8">
         <h2 className="font-display text-[34px] font-bold text-chalk">{setting.label}</h2>
-        <p className="min-w-0 truncate text-[24px] text-chalk/70">
+        <p className="min-w-0 truncate text-[28px] text-chalk/80">
           {chooser ? (
             <>
               Выбирает капитан <span className="font-semibold text-chalk">{chooser}</span>
@@ -95,8 +95,8 @@ export function OptionShelf({
                 </span>
                 {option.description && (
                   <span
-                    className={`mt-2 line-clamp-2 text-[22px] leading-snug ${
-                      selected ? 'text-ink/75' : 'text-chalk/70'
+                    className={`mt-2 line-clamp-2 text-[24px] leading-snug ${
+                      selected ? 'text-ink/80' : 'text-chalk/80'
                     }`}
                   >
                     {option.description}
@@ -104,7 +104,7 @@ export function OptionShelf({
                 )}
                 {option.badge && (
                   <span
-                    className={`mt-auto self-start rounded-full px-4 py-1 text-[22px] font-semibold ${
+                    className={`mt-auto self-start rounded-full px-4 py-1 text-[24px] font-semibold ${
                       selected ? 'bg-ink text-butter' : 'bg-chalk/15 text-chalk'
                     }`}
                   >

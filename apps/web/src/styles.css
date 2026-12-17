@@ -19,6 +19,41 @@
   --font-sans: 'Onest Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
 
   --animate-rise: rise 900ms cubic-bezier(0.2, 1.4, 0.4, 1) 200ms both;
+  /* A new phase or page: fades in while settling from slightly below. */
+  --animate-enter: enter 450ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  /* A tile appearing: grows from small with a little overshoot. */
+  --animate-pop: pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  /* A row arriving from the left. */
+  --animate-slide: slide 500ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  /* A short bounce to draw the eye (the correct answer, a verdict). */
+  --animate-cheer: cheer 600ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(-80px);
+  }
+}
+
+@keyframes cheer {
+  40% {
+    transform: scale(1.06) rotate(-1deg);
+  }
 }
 
 @keyframes rise {
@@ -38,4 +73,9 @@ body,
 
 body {
   @apply bg-ultra font-sans text-chalk antialiased;
+  /* Phones: no double-tap zoom or tap flashes, no pull-to-refresh by accident.
+     Pinch zoom stays available. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
 }

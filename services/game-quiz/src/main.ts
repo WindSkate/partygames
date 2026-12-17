@@ -20,6 +20,7 @@ import {
 } from '@freepotato/protocol';
 import { handleAdminRequest } from './admin.ts';
 import { buildManifest } from './manifest.ts';
+import { playableMusic } from './music.ts';
 import { drawQuestions, listPlayablePacks, seedPacks } from './packs.ts';
 import { QuizGame } from './quiz-game.ts';
 
@@ -42,10 +43,11 @@ if (seeded.length > 0) log('seeded packs', seeded);
 /** Running games by room code. Kept in memory: a restart ends running games. */
 const games = new Map<string, QuizGame>();
 
-/** Keeps the manifest (with the current pack list) alive so core lists the game. */
+/** Keeps the manifest (with the current packs and music) alive so core lists the game. */
 async function heartbeat(): Promise<void> {
   try {
-    const manifest = GameManifestSchema.parse(buildManifest(await listPlayablePacks(sql)));
+    const [packs, music] = await Promise.all([listPlayablePacks(sql), playableMusic(sql)]);
+    const manifest = GameManifestSchema.parse(buildManifest(packs, music));
     await redis.set(manifestKey, JSON.stringify(manifest), 'EX', GAME_MANIFEST_TTL_SECONDS);
   } catch (error) {
     console.error('[game-quiz] heartbeat failed', error);
@@ -115,13 +117,13 @@ async function handle(command: GameCommand): Promise<void> {
   }
 }
 
-/** Admin requests from core (pack editing); exactly one reply each. */
+/** Admin requests from core (packs and music); exactly one reply each. */
 async function answerAdmin(request: GameAdminRequest): Promise<void> {
   let reply: GameAdminReply;
   try {
     const { reply: outcome, changed } = await handleAdminRequest(sql, request);
     reply = { requestId: request.requestId, ...outcome };
-    // Lobbies see new or edited packs right away instead of on the next heartbeat.
+    // Lobbies see new or edited packs and music right away, not on the next heartbeat.
     if (changed) await heartbeat();
   } catch (error) {
     console.error('[game-quiz] admin request failed', request.action, error);

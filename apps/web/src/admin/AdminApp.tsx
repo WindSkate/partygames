@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, Route, Routes } from 'react-router';
+import { Link, Navigate, Route, Routes } from 'react-router';
 import type { AdminSession } from '@freepotato/protocol';
 import { Potato } from '../ui/Potato.tsx';
 import { Wordmark } from '../ui/Wordmark.tsx';
 import { adminErrorMessage, getSession, login, logout, setUnauthorizedHandler } from './api.ts';
-import { PackEditor } from './PackEditor.tsx';
-import { PackList } from './PackList.tsx';
+import { AdminHome, GameAdminLayout, quizAdminGame } from './games.tsx';
+import { MusicList } from './quiz/MusicList.tsx';
+import { PackEditor } from './quiz/PackEditor.tsx';
+import { PackList } from './quiz/PackList.tsx';
 import { field, primaryButton, secondaryButton } from './ui.ts';
 
 type SessionState = { status: 'loading' } | { status: 'error'; message: string } | AdminSession;
 
-/** Admin panel (`/admin`): question packs of the quiz. A regular responsive page. */
+/** Admin panel (`/admin`): content of each game. A regular responsive page. */
 export default function AdminApp() {
   const [session, setSession] = useState<SessionState>({ status: 'loading' });
 
@@ -60,9 +62,15 @@ export default function AdminApp() {
   } else {
     content = (
       <Routes>
-        <Route index element={<PackList />} />
-        <Route path="quiz/:id" element={<PackEditor />} />
-        <Route path="*" element={<PackList />} />
+        <Route index element={<AdminHome />} />
+        <Route path="quiz" element={<GameAdminLayout game={quizAdminGame} />}>
+          <Route path="packs" element={<PackList />} />
+          <Route path="packs/:id" element={<PackEditor />} />
+          <Route path="music" element={<MusicList />} />
+          <Route path="*" element={<Navigate to="packs" replace />} />
+          <Route index element={<Navigate to="packs" replace />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
     );
   }

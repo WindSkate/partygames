@@ -5,10 +5,13 @@ import {
   type QuizStanding,
 } from '@freepotato/protocol';
 import { useEffect, useRef, useState } from 'react';
+import { screenAudio } from '../../audio/engine.ts';
+import { playSound } from '../../audio/sfx.ts';
+import { useScreenAudio } from '../../audio/useScreenAudio.ts';
 import { useCountdown } from '../../lib/clock.ts';
 import { pointsWord } from '../../lib/plural.ts';
 import { playerColor } from '../../ui/playerColors.ts';
-import { Potato } from '../../ui/Potato.tsx';
+import { Mascot } from '../../ui/Mascot.tsx';
 import type { GameScreenProps } from '../registry.ts';
 import { OPTION_LETTERS } from './letters.ts';
 
@@ -19,6 +22,48 @@ export default function QuizScreen({ view }: GameScreenProps) {
     return <p className="px-[72px] text-[40px] text-chalk/80">Игра загружается…</p>;
   }
   const state = parsed.data;
+  // Each step enters with an animation; a question and its reveal are one step.
+  const step = state.phase === 'reveal' ? 'question' : state.phase;
+  const key = 'index' in state ? `${step}-${String(state.index)}` : step;
+  return (
+    <div key={key} className="h-full motion-safe:animate-enter">
+      <QuizSounds state={state} />
+      <Phase state={state} />
+    </div>
+  );
+}
+
+/** The quiz's own sounds. Mounted once per step, so mounting starts the step's sound. */
+function QuizSounds({ state }: { state: QuizScreenView }) {
+  const { phase } = state;
+  const question = state.phase === 'question' ? state : null;
+  const answered = question?.answered.length ?? 0;
+  const seconds = Math.ceil(useCountdown(question?.deadline ?? null) / 1000);
+  const hasAudio = question?.audio != null;
+  const answeredBefore = useRef(answered);
+
+  useEffect(() => {
+    if (phase === 'question' && !hasAudio) playSound('question');
+    else if (phase === 'reveal') playSound('reveal');
+    else if (phase === 'leaderboard') playSound('standings');
+    else if (phase === 'final') playSound('fanfare');
+    // The question's own sound plays instead of the chime.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  useEffect(() => {
+    if (answered > answeredBefore.current) playSound('answer');
+    answeredBefore.current = answered;
+  }, [answered]);
+
+  useEffect(() => {
+    if (phase === 'question' && seconds >= 1 && seconds <= 5) playSound('tick');
+  }, [phase, seconds]);
+
+  return null;
+}
+
+function Phase({ state }: { state: QuizScreenView }) {
   switch (state.phase) {
     case 'intro':
       return <Intro total={state.total} deadline={state.deadline} />;
@@ -42,7 +87,7 @@ function Intro({ total, deadline }: { total: number; deadline: number }) {
   const seconds = Math.ceil(useCountdown(deadline) / 1000);
   return (
     <div className="relative flex h-full flex-col justify-center overflow-hidden px-[96px] pb-[96px]">
-      <Potato className="absolute right-[-120px] bottom-[-200px] w-[820px] -rotate-8" />
+      <Mascot className="absolute right-[140px] bottom-[48px] w-[460px]" />
       <h1 className="font-display text-[150px] leading-none font-extrabold text-butter">
         Приготовьтесь!
       </h1>
@@ -65,6 +110,11 @@ function Question({ state }: { state: QuestionState }) {
     <div className="flex h-full flex-col px-[72px] pb-[56px]">
       <div className="flex items-center justify-between gap-12">
         <div className="flex items-center gap-8">
+          {/* Small enough to sit in the row without making it taller; cheers at each reveal. */}
+          <Mascot
+            className="-my-[30px] h-[116px] w-[101px] shrink-0"
+            reaction={reveal ? { type: 'cheer', id: state.index } : null}
+          />
           <span className="text-[32px] text-chalk/75">
             Вопрос {state.index + 1} из {state.total}
           </span>
@@ -106,8 +156,12 @@ function Question({ state }: { state: QuestionState }) {
             <li
               key={index}
               className={`flex items-center gap-6 ${state.image ? 'min-h-[120px]' : 'min-h-[150px]'} rounded-[32px] border-[6px] border-ink px-8 py-5 text-ink transition-opacity duration-300 ${
-                correct ? 'bg-correct' : 'bg-chalk'
+                correct
+                  ? 'bg-correct motion-safe:animate-cheer'
+                  : 'bg-chalk motion-safe:animate-pop'
               } ${reveal && !correct ? 'opacity-40' : ''}`}
+              // Options pop in one after another; the correct one bounces at the reveal.
+              style={correct ? undefined : { animationDelay: `${String(150 + index * 90)}ms` }}
             >
               <span className="flex size-[72px] shrink-0 items-center justify-center rounded-full bg-ink font-display text-[36px] font-bold text-chalk">
                 {OPTION_LETTERS[index]}
@@ -123,15 +177,17 @@ function Question({ state }: { state: QuestionState }) {
 
       {state.phase === 'question' && (
         <div className="mt-8 flex items-center gap-6">
-          <span className="shrink-0 text-[28px] text-chalk/80">
+          <span className="shrink-0 text-[30px] text-chalk/85">
             Ответили {answered.size} из {state.players.length}
           </span>
           <ul className="flex flex-wrap gap-3">
             {state.players.map((player) => (
               <li
                 key={player.id}
-                className={`rounded-full border-4 px-5 py-1 text-[24px] font-semibold ${
-                  answered.has(player.id) ? 'border-ink text-ink' : 'border-chalk/30 text-chalk/60'
+                className={`rounded-full border-4 px-5 py-1 text-[28px] font-semibold ${
+                  answered.has(player.id)
+                    ? 'border-ink text-ink motion-safe:animate-pop'
+                    : 'border-chalk/40 text-chalk/80'
                 }`}
                 style={
                   answered.has(player.id)
@@ -150,28 +206,56 @@ function Question({ state }: { state: QuestionState }) {
 }
 
 /**
- * Plays the question's sound once it appears. Browsers may block autoplay on a
- * screen nobody has clicked yet; then a button starts it.
+ * Plays the question's sound once it appears, through the screen's effects bus;
+ * the background music fades out while it plays. Browsers may block autoplay on
+ * a screen nobody has clicked yet; then a button starts it.
  */
 function QuestionAudio({ src }: { src: string }) {
   const audio = useRef<HTMLAudioElement>(null);
-  const [blocked, setBlocked] = useState(false);
+  const releaseDuck = useRef<(() => void) | null>(null);
+  const [refused, setRefused] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const engineBlocked = useScreenAudio().blocked;
+  const blocked = refused || engineBlocked;
+
+  const duck = (on: boolean) => {
+    if (on && !releaseDuck.current) releaseDuck.current = screenAudio.holdDuck();
+    if (!on) {
+      releaseDuck.current?.();
+      releaseDuck.current = null;
+    }
+  };
 
   const play = (element: HTMLAudioElement) => {
+    screenAudio.unlock();
     element.currentTime = 0;
     element.play().then(
-      () => setBlocked(false),
-      () => setBlocked(true),
+      () => setRefused(false),
+      () => setRefused(true),
     );
   };
 
   useEffect(() => {
     const element = audio.current;
     if (!element) return;
-    play(element);
-    return () => element.pause();
+    screenAudio.connectEffect(element);
+    element.currentTime = 0;
+    element.play().then(
+      () => setRefused(false),
+      () => setRefused(true),
+    );
+    return () => {
+      element.pause();
+      releaseDuck.current?.();
+      releaseDuck.current = null;
+    };
   }, [src]);
+
+  // Sound was unlocked elsewhere (a click on the page): retry a refused start.
+  useEffect(() => {
+    if (!engineBlocked && refused && audio.current) play(audio.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engineBlocked]);
 
   return (
     <>
@@ -179,9 +263,18 @@ function QuestionAudio({ src }: { src: string }) {
         ref={audio}
         src={src}
         preload="auto"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
+        onPlay={() => {
+          setPlaying(true);
+          duck(true);
+        }}
+        onPause={() => {
+          setPlaying(false);
+          duck(false);
+        }}
+        onEnded={() => {
+          setPlaying(false);
+          duck(false);
+        }}
       />
       <button
         type="button"
@@ -203,7 +296,7 @@ function PlayerDots({ players }: { players: PlayerPublic[] }) {
       {players.map((player) => (
         <li
           key={player.id}
-          className="rounded-full border-[3px] border-ink px-3 text-[22px] font-semibold"
+          className="rounded-full border-[3px] border-ink px-3 text-[26px] font-semibold"
           style={{ backgroundColor: playerColor(player.colorIndex) }}
         >
           {player.name}
@@ -252,7 +345,7 @@ function Standings({
 }) {
   return (
     <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[56px]">
-      <Potato className="absolute right-[-160px] bottom-[-260px] w-[640px] -rotate-8 opacity-90" />
+      <Mascot className="absolute right-[48px] bottom-[32px] w-[330px]" />
       <h1 className="font-display text-[72px] leading-none font-extrabold text-butter">{title}</h1>
       <StandingsTable standings={standings.slice(0, VISIBLE_ROWS)} showDelta={showDelta} />
     </div>
@@ -270,14 +363,16 @@ function StandingsTable({
 }) {
   return (
     <ol className="relative mt-10 flex max-w-[1400px] flex-col gap-4">
-      {standings.map((entry) => {
+      {standings.map((entry, index) => {
         const winner = highlightWinner && entry.rank === 1;
         return (
           <li
             key={entry.playerId}
-            className={`flex h-[88px] items-center gap-8 rounded-[28px] px-8 ${
+            className={`flex h-[88px] items-center gap-8 rounded-[28px] px-8 motion-safe:animate-slide ${
               winner ? 'border-[6px] border-ink bg-butter text-ink' : 'bg-ink/35'
             } ${entry.left ? 'opacity-60' : ''}`}
+            // Rows arrive top to bottom, after the title.
+            style={{ animationDelay: `${String(200 + index * 90)}ms` }}
           >
             <span className="w-[72px] font-display text-[44px] font-extrabold tabular-nums">
               {entry.rank}
@@ -327,7 +422,7 @@ function Final({ standings }: { standings: QuizStanding[] }) {
   const best = winners[0]?.score ?? 0;
   return (
     <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[56px]">
-      <Potato className="absolute right-[-160px] bottom-[-260px] w-[640px] -rotate-8 opacity-90" />
+      <Mascot mood="cheer" className="absolute right-[48px] bottom-[32px] w-[330px]" />
       <h1 className="font-display text-[88px] leading-none font-extrabold text-butter">
         {headline}
       </h1>

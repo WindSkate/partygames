@@ -102,6 +102,8 @@ export const QuizPlayerViewSchema = z.discriminatedUnion('phase', [
     pickedIndex: z.number().int().nullable(),
     /** False for players who joined during this question. */
     canAnswer: z.boolean(),
+    /** The player's total so far; a late joiner starts with the lowest score in the game. */
+    score: z.number().int(),
   }),
   z.object({
     phase: z.literal('reveal'),

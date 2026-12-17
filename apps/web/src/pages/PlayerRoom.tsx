@@ -5,10 +5,12 @@ import { errorMessage } from '../lib/errors.ts';
 import { session } from '../lib/session.ts';
 import { request } from '../lib/socket.ts';
 import { useAction } from '../lib/useAction.ts';
+import { useWakeLock } from '../lib/wakeLock.ts';
 import { PlayerLobby } from '../player/PlayerLobby.tsx';
 import { useRoomSession } from '../room/useRoomSession.ts';
 import { primaryButton, secondaryButton } from '../ui/buttons.ts';
 import { playerColor } from '../ui/playerColors.ts';
+import { Potato } from '../ui/Potato.tsx';
 import { Wordmark } from '../ui/Wordmark.tsx';
 
 export function PlayerRoom() {
@@ -16,6 +18,8 @@ export function PlayerRoom() {
   const { room, view, playerId, connected, error, closed } = useRoomSession('player', code);
   const navigate = useNavigate();
   const action = useAction();
+  // Players look at the TV, not at the phone: keep the phone awake while in a room.
+  useWakeLock(room !== null && !closed);
 
   const sendInput = useCallback((payload: unknown) => {
     void request('game:input', { payload });
@@ -56,7 +60,15 @@ export function PlayerRoom() {
   }
 
   if (!room || !playerId || !me) {
-    return <p className="p-6 text-lg text-chalk/80">Подключаемся к комнате…</p>;
+    return (
+      <main
+        className="flex min-h-full flex-col items-center justify-center gap-5 px-6"
+        role="status"
+      >
+        <Potato className="w-28 motion-safe:animate-bounce" />
+        <p className="text-lg text-chalk/85">Подключаемся к комнате {code}…</p>
+      </main>
+    );
   }
 
   const game = gameModules[room.gameId];
@@ -65,7 +77,11 @@ export function PlayerRoom() {
   return (
     <main className="mx-auto flex min-h-full max-w-md flex-col gap-6 px-6 pt-6 pb-10">
       {!connected && (
-        <div className="-mx-6 -mt-6 bg-radish py-2 text-center font-semibold text-ink">
+        // Sticky, so it stays in sight wherever the page is scrolled.
+        <div
+          role="status"
+          className="sticky top-0 z-10 -mx-6 -mt-6 bg-radish px-4 py-2 text-center font-semibold text-ink"
+        >
           Нет связи, переподключаемся…
         </div>
       )}

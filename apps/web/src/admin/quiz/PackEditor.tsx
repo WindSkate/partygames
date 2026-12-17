@@ -6,11 +6,11 @@ import {
   type QuizPack,
   type QuizQuestionData,
 } from '@freepotato/protocol';
-import { OPTION_LETTERS } from '../games/quiz/letters.ts';
-import { adminErrorMessage, quizAdmin } from './api.ts';
-import { MediaField } from './MediaField.tsx';
+import { OPTION_LETTERS } from '../../games/quiz/letters.ts';
+import { adminErrorMessage, quizAdmin } from '../api.ts';
+import { MediaField } from '../MediaField.tsx';
 import { questionsWord } from './PackList.tsx';
-import { card, field, iconButton, primaryButton, secondaryButton } from './ui.ts';
+import { card, field, iconButton, primaryButton, secondaryButton } from '../ui.ts';
 
 interface DraftQuestion extends QuizQuestionData {
   /** Local React key; not saved. */
@@ -149,7 +149,7 @@ export function PackEditor() {
         <p role="alert" className="font-semibold text-radish">
           {loadError}
         </p>
-        <Link to="/admin" className={`${secondaryButton} mt-4 inline-block`}>
+        <Link to="/admin/quiz/packs" className={`${secondaryButton} mt-4 inline-block`}>
           К списку наборов
         </Link>
       </div>
@@ -188,7 +188,7 @@ export function PackEditor() {
 
   const leave = () => {
     if (dirty && !window.confirm('Есть несохранённые изменения. Уйти без сохранения?')) return;
-    void navigate('/admin');
+    void navigate('/admin/quiz/packs');
   };
 
   const exportFile = () => {

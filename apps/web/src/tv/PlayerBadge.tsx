@@ -8,7 +8,7 @@ import { playerColor } from '../ui/playerColors.ts';
 export function PlayerBadge({ player, captain }: { player: PlayerPublic; captain: boolean }) {
   return (
     <li
-      className={`flex h-[72px] min-w-0 items-center gap-3 rounded-[22px] border-[5px] border-ink px-5 text-ink ${
+      className={`flex h-[72px] min-w-0 items-center gap-3 rounded-[22px] border-[5px] border-ink px-5 text-ink motion-safe:animate-pop ${
         player.connected ? '' : 'border-dashed opacity-55'
       }`}
       style={{ backgroundColor: playerColor(player.colorIndex) }}

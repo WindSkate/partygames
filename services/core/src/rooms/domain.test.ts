@@ -9,6 +9,7 @@ import {
   finishGame,
   joinRoom,
   leaveRoom,
+  renamePlayer,
   setConnected,
   startGame as startGameWithDefs,
   toRoomView,
@@ -109,6 +110,24 @@ describe('sessions', () => {
     const view = toRoomView(withPlayers('A'));
     expect(JSON.stringify(view)).not.toContain('t0');
     expect(JSON.stringify(view)).not.toContain('host');
+  });
+});
+
+describe('rename', () => {
+  it('changes the name and keeps names unique', () => {
+    const result = withPlayers('Аня', 'Боря');
+    expect(renamePlayer(result, 'p0', '  Анна ').players[0]?.name).toBe('Анна');
+    expect(errorCode(() => renamePlayer(result, 'p0', 'боря'))).toBe('NAME_TAKEN');
+    expect(renamePlayer(result, 'p0', 'Аня')).toBe(result);
+    expect(renamePlayer(result, 'p0', 'АНЯ').players[0]?.name).toBe('АНЯ');
+    expect(errorCode(() => renamePlayer(result, 'nope', 'Вера'))).toBe('SESSION_NOT_FOUND');
+  });
+
+  it('is not allowed during a game but is after it', () => {
+    const playing = startGame(withPlayers('Аня', 'Боря'), { role: 'screen' });
+    expect(errorCode(() => renamePlayer(playing, 'p0', 'Анна'))).toBe('WRONG_STATE');
+    const finished = finishGame(playing, {});
+    expect(renamePlayer(finished, 'p0', 'Анна').players[0]?.name).toBe('Анна');
   });
 });
 

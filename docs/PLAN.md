@@ -62,7 +62,10 @@ backend build step; `tsc` is used only for type checking.
 - **Accounts.** None in the MVP, players have names only. The admin panel is
   protected by one password from `.env`.
 - **Late join.** A player joining mid-game enters from the next question with
-  zero points.
+  as many points as the last player in the standings (the lowest score), so
+  they are not hopelessly behind.
+- **Rename.** A player can change their name in the lobby (same uniqueness
+  rules as joining). Players are not kicked: there is no kick feature.
 - **TV scaling.** TV browsers often render at a fixed, oversized zoom that
   cannot be changed. The screen UI is laid out on a fixed 1920×1080 virtual
   canvas and scaled with a CSS transform to fit any viewport (letterboxed).
@@ -107,6 +110,55 @@ backend build step; `tsc` is used only for type checking.
   hash. Files are served publicly and cached forever under `/media`.
 - Unused media files are not cleaned up yet.
 
+## Polish (stage 4)
+
+- **4.1 Room.** Rename in the lobby; late joiners get the lowest current score.
+- **4.2 Music.** Music belongs to a game, not to the platform: the main menu is
+  silent, the quiz lobby and the quiz itself have their own music, and a future
+  game may do something else entirely. The quiz service stores its tracks
+  (title, media key, role `lobby` or `game`, enabled, BPM) in its own schema
+  and manages them over the admin relay, like packs. The admin panel becomes
+  per game: a game list, and for the quiz its sections "Packs" and "Music".
+  The screen plays a random lobby track in the lobby (and on the results
+  screen) and a shuffled playlist of game tracks during the game, crossfading
+  between them. When a question has its own sound the music fades out and comes
+  back after it. Mute and separate music/effects volumes are reachable with a
+  TV remote (`M` mutes) and kept in `localStorage`; a "turn sound on" button
+  covers blocked autoplay. BPM is detected on upload in the admin panel (in the
+  browser, from the decoded audio) and can be edited. Tracks reach the screen
+  through an optional `music` field of the game manifest.
+- **4.3 Mascot.** A cute SVG potato built from parts (body, eyes, arms, legs,
+  blush) shown on the screen only: idle (breathing, blinking, looking around),
+  dancing in time with the track's BPM with intensity from a live audio
+  analyser, "listening" while the music is ducked for a question sound, and
+  reactions to events (waves when a player joins, cheers at each answer
+  reveal and on the results screen). It stands in the lobby corner, on the
+  intro and standings screens, and small next to the question counter.
+  The audio engine taps the mix before volume and mute into an analyser (so
+  the mascot dances on a TV turned down) and exposes the playing track's
+  position; a beat tracker takes the beat from position × BPM and nudges the
+  phase toward bass hits (without a BPM it estimates the period from the
+  hits). Transform-only animations; reduced motion keeps it still, blinking.
+- **4.4 Polish.** Phase transition animations, short UI sounds synthesized in
+  code, a TV readability pass, phone UX (screen wake lock, vibration, clear
+  waiting/reconnecting states, no accidental zoom or scroll).
+  - Animations (CSS keyframes in `styles.css`, all `motion-safe`): every step
+    of a game enters with a fade and rise; answer options pop in one by one,
+    the correct one bounces at the reveal; standings rows slide in; lobby
+    tiles and "answered" chips pop.
+  - Sounds: oscillator tones on the effects bus (`apps/web/src/audio/sfx.ts`),
+    so the effects volume and mute apply and nothing is downloaded. The room
+    plays join, leave and game start; the quiz plays a chime per question
+    (not when the question has its own sound), a pop per answer, ticks in
+    the last five seconds, a chord at the reveal, a slide for the standings
+    and a fanfare for the results. Skipped while the browser blocks sound.
+  - Readability: no screen text below 24 px; secondary text at 80% opacity.
+  - Phone: the display stays on in a room (Wake Lock, re-taken when the page
+    comes back; the screen holds one too), vibration for a new question, a
+    sent answer, right or wrong and a win (none on iPhones; off with reduced
+    motion), no double-tap zoom or pull-to-refresh (pinch zoom stays), a
+    sticky reconnecting banner and a clear connecting state.
+
 ## Stages
 
 0. **Foundation** — monorepo, docker compose (Postgres, Redis, SeaweedFS,
@@ -117,8 +169,10 @@ backend build step; `tsc` is used only for type checking.
 2. **Quiz** — game loop, timer, answers, scoring, results, Playwright e2e test.
 3. **Content** — admin UI for question packs (password protected), media
    upload to S3, images/audio in questions.
-4. **Polish** — large TV UI, animations, sounds, mobile UX, edge cases (kick,
-   rename, joining mid-game).
+4. **Polish** — see "Polish (stage 4)" below. Sub-stages, each on its own
+   branch: 4.1 rename and late join; 4.2 game music (admin per game + screen
+   audio engine); 4.3 dancing mascot; 4.4 animations, UI sounds, TV
+   readability, phone UX.
 5. **VPS deployment** — production compose, environment variables, Postgres
    backups (`pg_dump`; data already lives in plain folders under `DATA_DIR`).
 6. Second game, possibly in another language.
