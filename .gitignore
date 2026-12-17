@@ -1,3 +1,4 @@
+.idea/
 node_modules/
 dist/
 .vite/
@@ -6,3 +7,4 @@ dist/
 .DS_Store
 test-results/
 playwright-report/
+graphify-out/
