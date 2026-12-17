@@ -11,9 +11,16 @@ const EnvSchema = z.object({
   S3_ACCESS_KEY: z.string().default('freepotato'),
   S3_SECRET_KEY: z.string().default('freepotato-secret'),
   S3_BUCKET: z.string().default('media'),
+  NODE_ENV: z.string().default('development'),
+  /** Password of the admin panel; empty disables it. */
+  ADMIN_PASSWORD: z.string().optional(),
 });
 
 const env = EnvSchema.parse(process.env);
+const production = env.NODE_ENV === 'production';
+
+/** In development an unset password falls back to "admin"; in production it disables the panel. */
+const adminPassword = env.ADMIN_PASSWORD ?? (production ? '' : 'admin');
 
 export const config = {
   port: env.PORT,
@@ -27,5 +34,9 @@ export const config = {
     accessKeyId: env.S3_ACCESS_KEY,
     secretAccessKey: env.S3_SECRET_KEY,
     bucket: env.S3_BUCKET,
+  },
+  admin: {
+    password: adminPassword,
+    usingDevDefault: env.ADMIN_PASSWORD === undefined && adminPassword !== '',
   },
 } as const;

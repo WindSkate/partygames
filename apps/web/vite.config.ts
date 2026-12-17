@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 const coreUrl = process.env.CORE_URL ?? 'http://localhost:3000';
+const s3Url = process.env.S3_ENDPOINT ?? 'http://localhost:8333';
+const mediaBucket = process.env.S3_BUCKET ?? 'media';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -13,6 +15,11 @@ export default defineConfig({
     proxy: {
       '/api': coreUrl,
       '/ws': { target: coreUrl, ws: true },
+      // Uploaded media, read straight from the bucket like Caddy does in production.
+      '/media': {
+        target: s3Url,
+        rewrite: (path) => `/${mediaBucket}${path.slice('/media'.length)}`,
+      },
     },
   },
 });

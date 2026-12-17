@@ -10,7 +10,10 @@ verification. Keep the user informed with short summaries per stage.
 
 - `apps/web` — React + Vite SPA. Screen (TV/PC): `/` main menu, `/room/:code`
   lobby and game. Phone: `/join` (phones opening `/` land here), `/play/:code`.
-- `services/core` — Fastify + Socket.IO: REST API, WebSocket gateway, lobbies.
+  Admin panel: `/admin` (question packs, media upload; password from
+  `ADMIN_PASSWORD`, `admin` by default in development).
+- `services/core` — Fastify + Socket.IO: REST API, WebSocket gateway, lobbies,
+  admin API (`/api/admin`: login, media upload to S3, relay to games).
 - `services/game-quiz` — quiz game engine (headless, talks to core via Redis).
 - `packages/protocol` — shared zod schemas and types for all messages.
 - `packages/server-kit` — backend helpers: SQL migrations runner, DB URL.
@@ -45,8 +48,12 @@ verification. Keep the user informed with short summaries per stage.
   extension in relative imports.
 - Every message between clients, core and games is defined as a zod schema in
   `packages/protocol` and validated at the boundary.
-- Game services never open WebSockets to clients; they use the Redis bus.
-  The contract is documented in `docs/GAME_PROTOCOL.md`; keep it in sync.
+- Game services never open WebSockets or HTTP to clients; they use the Redis
+  bus, admin requests included. The contract is documented in
+  `docs/GAME_PROTOCOL.md`; keep it in sync.
+- Uploaded media is content-addressed (`uploads/<sha256>.<ext>`) and public
+  under `/media/<key>` (Caddy in Docker, the Vite proxy in dev). Store keys,
+  not URLs; build URLs with `mediaUrl` from `packages/protocol`.
 - To test phones in dev, open the TV screen via the LAN IP (not localhost):
   the QR code uses the screen's own origin.
 - Screen UI (`/`, `/room/:code`) is laid out in a fixed 1920×1080 canvas inside
@@ -70,6 +77,7 @@ verification. Keep the user informed with short summaries per stage.
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
 
 Rules:
+
 - When graphify-out/graph.json exists, use the graph before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. For a precise structural lookup, run a terse `file:line` command — `graphify def NAME`, `graphify callers NAME` / `graphify callees NAME` (add `--depth 3` for callers of callers), `graphify chain FROM TO`, `graphify importers FILE`, `graphify tests NAME`, or `graphify outline FILE`; `callers` already cross-checks with rg, so do not grep again to confirm. Use `graphify query "<question>"` for a broad question about how a feature spans files. Read raw files only for the lines these commands point to. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.

@@ -41,6 +41,7 @@ services:
     environment:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-freepotato}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-freepotato-secret}
+      S3_BUCKET: ${S3_BUCKET:-media}
     volumes:
       - ./infra/seaweedfs/entrypoint.sh:/opt/freepotato/entrypoint.sh:ro
       - seaweedfs-data:/data
@@ -66,6 +67,8 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-freepotato}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-freepotato-secret}
       S3_BUCKET: ${S3_BUCKET:-media}
+      # Empty disables the admin panel (/admin).
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -90,6 +93,8 @@ services:
       context: .
       dockerfile: infra/web.Dockerfile
     restart: unless-stopped
+    environment:
+      S3_BUCKET: ${S3_BUCKET:-media}
     ports:
       - ${HTTP_PORT:-8080}:80
     depends_on:

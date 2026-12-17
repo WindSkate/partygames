@@ -16,9 +16,19 @@
 		reverse_proxy core:3000
 	}
 
-	# Public media files: path-style S3 URLs, the first segment is the bucket name.
-	handle /media/* {
+	# Public media files: /media/<key> is the object <key> of the media bucket.
+	# Keys are content hashes; core stores each file with an immutable Cache-Control.
+	handle_path /media/* {
+		@write not method GET HEAD
+		respond @write 405
+		rewrite * /{$S3_BUCKET:media}{uri}
+		header X-Content-Type-Options nosniff
 		reverse_proxy seaweedfs:8333
+	}
+
+	# Media uploads go to core as raw request bodies.
+	request_body /api/admin/media {
+		max_size 25MB
 	}
 
 	handle {

@@ -52,6 +52,9 @@ const question = {
   total: z.number().int(),
   text: z.string(),
   options: z.array(z.string()).length(QUIZ_OPTION_COUNT),
+  /** Media URLs (see `mediaUrl`), or null. */
+  image: z.string().nullable(),
+  audio: z.string().nullable(),
 };
 /** Epoch milliseconds on the server clock. */
 const deadline = z.number();

@@ -82,12 +82,41 @@ The server owns all timing (question timers, deadlines). Put absolute deadlines
 align their clocks with core through the `clock:sync` socket event, and core
 and game services share the host clock.
 
+## 4. Admin requests (optional)
+
+The admin panel (`/admin`) edits game content, such as the quiz's question
+packs. The browser calls core (`POST /api/admin/games/<gameId>` with
+`{ action, payload }`); core checks the admin session and relays the request
+over Redis, so a game still needs no HTTP server.
+
+Subscribe to `games:<gameId>:admin`. Each message is
+`{ requestId, action, payload }` (`GameAdminRequestSchema`). Validate
+`payload` for the `action` and publish exactly one reply to
+`games:admin-replies`:
+
+```
+{ "requestId": "…", "ok": true, "result": { } }
+{ "requestId": "…", "ok": false, "error": "INVALID_REQUEST" | "NOT_FOUND" | "INTERNAL" }
+```
+
+core waits 10 s for the reply, then answers the browser with `TIMEOUT`. If
+nobody is subscribed to the channel, the browser gets `GAME_NOT_AVAILABLE`.
+Actions and their schemas are game-defined; the quiz's are in
+`packages/protocol/src/games/quiz-admin.ts` (`packs.list`, `packs.get`,
+`packs.create`, `packs.save`, `packs.delete`). When content that the manifest
+lists changes, refresh the manifest at once instead of waiting for the next
+heartbeat.
+
 ## Storage
 
 A game that needs a database owns its own Postgres schema (the quiz uses
 `quiz`) and applies its SQL migrations at startup with `runMigrations` from
 `packages/server-kit`. core stores every finished game in
 `core.game_sessions` (players, settings and the `results` payload).
+
+Media files (images, audio) are uploaded through core (`POST /api/admin/media`)
+into the S3 bucket. A game stores only their keys (`uploads/<sha256>.<ext>`)
+and puts public URLs (`/media/<key>`, see `mediaUrl`) into its views.
 
 ## Delivery guarantees
 
