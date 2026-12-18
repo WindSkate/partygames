@@ -3,9 +3,10 @@ import { isPowerMove, type DancePlan } from './choreography.ts';
 
 /**
  * What the mascot is doing. `dance` follows the music, `listen` is for a
- * question's own sound (the music is faded out), `cheer` jumps with both arms up.
+ * question's own sound (the music is faded out), `cheer` jumps with both arms
+ * up, `sit` sits on the floor and nods along (`sitIdle` sits still).
  */
-export type MascotMode = 'idle' | 'dance' | 'listen' | 'cheer';
+export type MascotMode = 'idle' | 'dance' | 'listen' | 'cheer' | 'sit' | 'sitIdle';
 
 /** A short gesture on top of the current mode. */
 export type MascotReaction = 'wave' | 'cheer';
@@ -45,6 +46,10 @@ export interface MascotPose {
   open: number;
   /** Frowning brows and narrowed eyes (gabber). */
   fierce: number;
+  /** Head nod: 0 level … 1 the face tipped down (the whole potato is its head). */
+  nod: number;
+  /** Sitting: past 0.5 the legs are drawn in front of the body. */
+  sit: number;
 }
 
 /** Angles that wrap around: eased and mixed the short way, so a full turn ends where it began. */
@@ -77,7 +82,16 @@ const ramp = (at: number, from: number, to: number) => smooth((at - from) / (to 
 const envelope = (at: number, beats: number, fadeIn = 0.3, fadeOut = 0.4) =>
   ramp(at, 0, fadeIn) * (1 - ramp(at, beats - fadeOut, beats));
 
-const STILL = { roll: 0, turn: 0, reach: 1, kickLeft: 0, kickRight: 0, fierce: 0 } as const;
+const STILL = {
+  roll: 0,
+  turn: 0,
+  reach: 1,
+  kickLeft: 0,
+  kickRight: 0,
+  fierce: 0,
+  nod: 0,
+  sit: 0,
+} as const;
 
 /** A blink every few seconds, with a quick double blink now and then. */
 function blinkAt(time: number): number {
@@ -339,6 +353,52 @@ function listen(time: number, beat: BeatState): MascotPose {
   };
 }
 
+/** Sitting, the mascot turns this far (in turns) to show its side: toward the left, into the screen. */
+const SIT_TURN = -0.08;
+
+/**
+ * Sitting on the floor side-on, leaning back on a hand behind it, legs
+ * stretched out forward along the floor, looking up (at the lobby's player
+ * list). With music it nods on every beat and kicks a leg up, one leg a beat.
+ * The body and the propping arm stay put, so only the face nods.
+ */
+function sit(time: number, beat: BeatState, grooving: boolean): MascotPose {
+  const breath = Math.sin((TAU * time) / 3.2);
+  const k = grooving ? 0.5 + 0.5 * beat.intensity : 0;
+  // Down on the beat, back up by the next one.
+  const nod = k * (0.5 + 0.5 * Math.cos(TAU * beat.phase));
+  // A quick kick up right after the beat, dropping back by the next one.
+  const kick = k * Math.sin(Math.PI * Math.min(1, beat.phase * 1.6)) * Math.exp(-beat.phase * 1.5);
+  const first = Math.floor(beat.beat) % 2 === 0;
+  // Forward is to the left: positive left limbs and negative right ones point that way.
+  return {
+    ...STILL,
+    lift: 40,
+    // Leaning back, away from the face.
+    lean: 10,
+    turn: SIT_TURN,
+    scaleX: 1 - 0.006 * breath,
+    scaleY: 0.97 + 0.008 * breath,
+    // The near arm (its own left) reaches back and down, long enough to prop it
+    // up on the floor; the far one is tucked away behind the body.
+    armLeft: -60,
+    armRight: -44,
+    reach: 2.1,
+    legLeft: 18,
+    legRight: 18,
+    kickLeft: 80 + (first ? 32 * kick : 0),
+    kickRight: -80 - (first ? 0 : 32 * kick),
+    // Up and forward, wandering a little.
+    lookX: -6 + 2 * Math.sin(time * 0.61) * Math.sin(time * 0.23 + 1.3),
+    lookY: -9 + 1.5 * Math.sin(time * 0.47 + 2.1) + 2 * nod,
+    blink: blinkAt(time),
+    happy: 0,
+    open: 0.12 * nod,
+    nod,
+    sit: 1,
+  };
+}
+
 function cheer(time: number, beat: BeatState): MascotPose {
   const phase = beat.active ? beat.phase : (time * 1.7) % 1;
   const up = Math.sin(Math.PI * phase);
@@ -388,10 +448,19 @@ export function mascotPose(
     case 'cheer':
       pose = cheer(time, beat);
       break;
+    case 'sit':
+    case 'sitIdle':
+      pose = sit(time, beat, mode === 'sit' && beat.active);
+      break;
   }
   // No waving from the floor: the power move finishes first.
   const onFloor = mode === 'dance' && plan?.move && isPowerMove(plan.move.kind);
-  if (reaction === 'wave' && !onFloor) {
+  const seated = mode === 'sit' || mode === 'sitIdle';
+  if (reaction === 'wave' && seated) {
+    // Its hand props it up: it greets with a grin instead, still looking at the list.
+    const fade = Math.min(1, reactionAge / 0.2, (REACTION_SECONDS.wave - reactionAge) / 0.3);
+    pose = { ...pose, happy: Math.max(pose.happy, fade), open: Math.max(pose.open, 0.6 * fade) };
+  } else if (reaction === 'wave' && !onFloor) {
     const fade = Math.min(1, reactionAge / 0.2, (REACTION_SECONDS.wave - reactionAge) / 0.3);
     pose = {
       ...pose,

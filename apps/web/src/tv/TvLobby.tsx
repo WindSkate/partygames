@@ -29,8 +29,9 @@ export function TvLobby({
   return (
     <div className="relative flex h-full gap-[72px] px-[80px] pt-[72px] pb-[72px]">
       <CloseRoomButton room={room} className="absolute top-[48px] right-[64px]" />
-      {/* Dances to the lobby music; waves when someone joins (or leaves). */}
+      {/* Sits looking up at the players, nods to the music; grins when someone joins (or leaves). */}
       <Mascot
+        mood="sit"
         className="pointer-events-none absolute right-[56px] bottom-[16px] w-[180px]"
         reaction={{ type: 'wave', id: room.players.at(-1)?.id ?? '' }}
       />

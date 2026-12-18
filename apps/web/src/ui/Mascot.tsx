@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { isPowerMove } from './choreography.ts';
 import { liveDance, type DanceSource } from './danceClock.ts';
 import {
@@ -40,8 +40,12 @@ const BODY_BOTTOM = 385;
 const EYE_LINE = 195;
 /** The figure rolls (upside down for a headspin) around its middle. */
 const ROLL_CENTER = [200, 245] as const;
+const OUTLINE =
+  'M200 55C292 49 352 122 348 216C344 312 288 384 199 385C106 386 50 318 52 222C54 126 110 61 200 55Z';
 /** How far the face slides sideways while the mascot turns around. */
 const FACE_RADIUS = 120;
+/** A nod slides the face down by this much and squeezes it around its middle, as if tipped forward. */
+const NOD = { drop: 16, squeeze: 0.08, center: 230 } as const;
 
 /** How fast each value follows its target (per second); blinking is not eased. */
 const EASE = { fast: 22, soft: 10 };
@@ -50,9 +54,10 @@ export interface MascotProps {
   className?: string;
   /**
    * `auto` dances to the screen's music, listens while a sound of its own plays
-   * and rests in silence. `cheer` celebrates (results). `idle` never dances.
+   * and rests in silence. `sit` sits on the floor and nods to the music (the
+   * lobby). `cheer` celebrates (results). `idle` never dances.
    */
-  mood?: 'auto' | 'cheer' | 'idle';
+  mood?: 'auto' | 'sit' | 'cheer' | 'idle';
   /** A gesture to play once; change `id` to play it again. */
   reaction?: { type: MascotReaction; id: string | number } | null;
   /**
@@ -79,6 +84,8 @@ export function Mascot({
   source = liveDance,
 }: MascotProps) {
   const svg = useRef<SVGSVGElement>(null);
+  // useId() has characters that do not belong in a url(#…) reference.
+  const outline = `mascot-outline-${useId().replace(/[^\w-]/g, '')}`;
   const settings = useRef({ mood, moves, source });
   useEffect(() => {
     settings.current = { mood, moves, source };
@@ -98,6 +105,7 @@ export function Mascot({
     for (const element of svg.current?.querySelectorAll<SVGElement>('[data-part]') ?? []) {
       parts[element.dataset.part as Part] = element;
     }
+    const arrange = layering(parts);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let pose: MascotPose | null = null;
     let last = performance.now();
@@ -123,11 +131,15 @@ export function Mascot({
             ? 'cheer'
             : currentMood === 'idle'
               ? 'idle'
-              : ducked
-                ? 'listen'
-                : beat.active && music
-                  ? 'dance'
-                  : 'idle';
+              : currentMood === 'sit'
+                ? beat.active && music && !ducked
+                  ? 'sit'
+                  : 'sitIdle'
+                : ducked
+                  ? 'listen'
+                  : beat.active && music
+                    ? 'dance'
+                    : 'idle';
         const floor = plan.move && isPowerMove(plan.move.kind);
         const ownPlan = allowed === 'calm' && floor ? { ...plan, move: null } : plan;
         target = mascotPose(mode, time, beat, ownPlan, active.current?.type ?? null, age);
@@ -146,6 +158,7 @@ export function Mascot({
           pose[key] += (period ? wrapAngle(delta, period) : delta) * rate;
         }
       }
+      arrange(pose.sit > 0.5);
       apply(parts, pose);
     };
     frame = requestAnimationFrame(render);
@@ -197,74 +210,76 @@ export function Mascot({
             <Arm side={1} part="armRight" />
           </g>
 
-          <path
-            d="M200 55C292 49 352 122 348 216C344 312 288 384 199 385C106 386 50 318 52 222C54 126 110 61 200 55Z"
-            className="fill-spud"
-          />
+          <path d={OUTLINE} className="fill-spud" />
+          {/* Spots and face wrap around the edge instead of sticking out past it. */}
+          <clipPath id={outline}>
+            <path d={OUTLINE} />
+          </clipPath>
+          <g clipPath={`url(#${outline})`}>
+            {/* The back: only spots, seen while it turns around. */}
+            <g data-part="back" opacity="0">
+              <ellipse cx="146" cy="128" rx="11" ry="8" className="fill-spud-dark" />
+              <ellipse cx="262" cy="176" rx="9" ry="6" className="fill-spud-dark" />
+              <ellipse cx="178" cy="250" rx="13" ry="9" className="fill-spud-dark" />
+              <ellipse cx="292" cy="300" rx="8" ry="6" className="fill-spud-dark" />
+              <ellipse cx="120" cy="320" rx="9" ry="6" className="fill-spud-dark" />
+            </g>
 
-          {/* The back: only spots, seen while it turns around. */}
-          <g data-part="back" opacity="0">
-            <ellipse cx="146" cy="128" rx="11" ry="8" className="fill-spud-dark" />
-            <ellipse cx="262" cy="176" rx="9" ry="6" className="fill-spud-dark" />
-            <ellipse cx="178" cy="250" rx="13" ry="9" className="fill-spud-dark" />
-            <ellipse cx="292" cy="300" rx="8" ry="6" className="fill-spud-dark" />
-            <ellipse cx="120" cy="320" rx="9" ry="6" className="fill-spud-dark" />
-          </g>
+            <g data-part="front">
+              <ellipse cx="110" cy="158" rx="10" ry="7" className="fill-spud-dark" />
+              <ellipse cx="302" cy="118" rx="8" ry="6" className="fill-spud-dark" />
+              <ellipse cx="318" cy="292" rx="11" ry="8" className="fill-spud-dark" />
+              <ellipse cx="156" cy="344" rx="8" ry="5" className="fill-spud-dark" />
+              <ellipse cx="122" cy="262" rx="25" ry="14" className="fill-radish" opacity="0.5" />
+              <ellipse cx="288" cy="256" rx="25" ry="14" className="fill-radish" opacity="0.5" />
 
-          <g data-part="front">
-            <ellipse cx="110" cy="158" rx="10" ry="7" className="fill-spud-dark" />
-            <ellipse cx="302" cy="118" rx="8" ry="6" className="fill-spud-dark" />
-            <ellipse cx="318" cy="292" rx="11" ry="8" className="fill-spud-dark" />
-            <ellipse cx="156" cy="344" rx="8" ry="5" className="fill-spud-dark" />
-            <ellipse cx="122" cy="262" rx="25" ry="14" className="fill-radish" opacity="0.5" />
-            <ellipse cx="288" cy="256" rx="25" ry="14" className="fill-radish" opacity="0.5" />
-
-            <g data-part="eyesOpen">
-              <ellipse cx="160" cy="195" rx="30" ry="36" className="fill-chalk" />
-              <ellipse cx="244" cy="190" rx="33" ry="39" className="fill-chalk" />
-              <g data-part="pupils">
-                <circle cx="164" cy="200" r="16" className="fill-ink" />
-                <circle cx="248" cy="195" r="17" className="fill-ink" />
-                <circle cx="170" cy="192" r="5" className="fill-chalk" />
-                <circle cx="255" cy="186" r="5.5" className="fill-chalk" />
+              <g data-part="eyesOpen">
+                <ellipse cx="160" cy="195" rx="30" ry="36" className="fill-chalk" />
+                <ellipse cx="244" cy="190" rx="33" ry="39" className="fill-chalk" />
+                <g data-part="pupils">
+                  <circle cx="164" cy="200" r="16" className="fill-ink" />
+                  <circle cx="248" cy="195" r="17" className="fill-ink" />
+                  <circle cx="170" cy="192" r="5" className="fill-chalk" />
+                  <circle cx="255" cy="186" r="5.5" className="fill-chalk" />
+                </g>
               </g>
-            </g>
-            <g data-part="eyesHappy" opacity="0">
-              <path
-                d="M134 202Q160 174 186 202M216 197Q244 167 272 197"
-                className="stroke-ink"
-                strokeWidth="10"
-                strokeLinecap="round"
-                fill="none"
-              />
-            </g>
-            {/* Frowning brows, inner ends down. */}
-            <g data-part="brows" opacity="0">
-              <path
-                d="M128 146L186 164M218 158L276 136"
-                className="stroke-ink"
-                strokeWidth="11"
-                strokeLinecap="round"
-              />
-            </g>
+              <g data-part="eyesHappy" opacity="0">
+                <path
+                  d="M134 202Q160 174 186 202M216 197Q244 167 272 197"
+                  className="stroke-ink"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </g>
+              {/* Frowning brows, inner ends down. */}
+              <g data-part="brows" opacity="0">
+                <path
+                  d="M128 146L186 164M218 158L276 136"
+                  className="stroke-ink"
+                  strokeWidth="11"
+                  strokeLinecap="round"
+                />
+              </g>
 
-            <path
-              data-part="mouth"
-              d={mouthPath(0)}
-              className="fill-ink stroke-ink"
-              strokeWidth="9"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-            <ellipse
-              data-part="tongue"
-              cx="203"
-              cy="281"
-              rx="11"
-              ry="5"
-              className="fill-radish"
-              opacity="0"
-            />
+              <path
+                data-part="mouth"
+                d={mouthPath(0)}
+                className="fill-ink stroke-ink"
+                strokeWidth="9"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+              <ellipse
+                data-part="tongue"
+                cx="203"
+                cy="281"
+                rx="11"
+                ry="5"
+                className="fill-radish"
+                opacity="0"
+              />
+            </g>
           </g>
         </g>
       </g>
@@ -304,13 +319,13 @@ function armPath(side: -1 | 1, reach: number): string {
 const handY = (reach: number) => (74 * reach + 10).toFixed(1);
 
 /**
- * The mouth is one shape: closed it is the smile line (both edges on the same
- * curve), opening it lifts the top edge a little and drops the bottom one.
+ * The mouth is one shape: closed it is a gentle smile line (both edges on the
+ * same curve), opening it lifts the top edge a little and drops the bottom one.
  */
 function mouthPath(open: number): string {
-  const top = 286 - 18 * open;
-  const bottom = 286 + 32 * open;
-  return `M180 262Q203 ${top.toFixed(1)} 226 262Q203 ${bottom.toFixed(1)} 180 262Z`;
+  const top = 278 - 10 * open;
+  const bottom = 278 + 40 * open;
+  return `M182 266Q203 ${top.toFixed(1)} 224 266Q203 ${bottom.toFixed(1)} 182 266Z`;
 }
 
 const SHOULDERS = { y: 232, half: 126 } as const;
@@ -327,6 +342,29 @@ const degrees = (radians: number) => (radians * 180) / Math.PI;
 function projected(angle: number, facing: number): number {
   const radians = (angle * Math.PI) / 180;
   return degrees(Math.atan2(Math.sin(radians) * facing, Math.cos(radians)));
+}
+
+/**
+ * Returns a function that puts the parts in drawing order: standing, the legs
+ * and arms are behind the body; sitting side-on, the legs and the near arm
+ * (propping it up) come in front. Touches the DOM only on a change.
+ */
+function layering(parts: Partial<Record<Part, SVGElement>>): (sitting: boolean) => void {
+  const { figure, body, armRight } = parts;
+  const legs = [parts.legLeft, parts.legRight];
+  const armRest = armRight?.nextSibling ?? null;
+  let current = false;
+  return (sitting) => {
+    if (sitting === current || !figure || !body || !armRight) return;
+    current = sitting;
+    for (const leg of legs) {
+      if (!leg) continue;
+      if (sitting) figure.append(leg);
+      else figure.insertBefore(leg, body);
+    }
+    if (sitting) body.append(armRight);
+    else body.insertBefore(armRight, armRest);
+  };
 }
 
 function apply(parts: Partial<Record<Part, SVGElement>>, pose: MascotPose): void {
@@ -384,16 +422,17 @@ function apply(parts: Partial<Record<Part, SVGElement>>, pose: MascotPose): void
   set('armLeftHand', 'cy', handY(pose.reach));
   set('armRightHand', 'cy', handY(pose.reach));
   // Each surface slides toward the edge and narrows as it turns away, and fades out behind.
-  const surface = (part: Part, toward: number, across: number) => {
+  const surface = (part: Part, toward: number, across: number, nod: number) => {
     set(
       part,
       'transform',
-      `translate(${n(200 + FACE_RADIUS * across)} 0) scale(${n(toward)} 1) translate(-200 0)`,
+      `translate(${n(200 + FACE_RADIUS * across)} ${n(NOD.center + NOD.drop * nod)}) ` +
+        `scale(${n(toward)} ${n(1 - NOD.squeeze * nod)}) translate(-200 ${-NOD.center})`,
     );
     set(part, 'opacity', n(clamp01((toward - 0.05) * 4)));
   };
-  surface('front', facing, side);
-  surface('back', -facing, -side);
+  surface('front', facing, side, pose.nod);
+  surface('back', -facing, -side, 0);
 
   const openness = Math.max(0.08, (1 - pose.blink * 0.92) * (1 - 0.38 * pose.fierce));
   set(
