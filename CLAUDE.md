@@ -22,6 +22,9 @@ verification. Keep the user informed with short summaries per stage.
 - `services/*/migrations` — plain SQL migrations, applied on service start.
 - `tests/e2e` — Playwright tests (`*.e2e.ts`).
 - `scripts/` — dev tooling, e.g. the lobby smoke test.
+- `content/quiz/` — specs of quiz packs with AI-generated images: questions
+  plus an image prompt each, built by `npm run quiz-gen` (see below). Guide,
+  prompt rules and pack ideas: `docs/QUIZ_AI_PACKS.md`.
 - `infra/` — Caddy config and other deployment files.
 - `compose.yaml` — the whole stack.
 - `.data/` — persistent data of the Docker stack (`postgres/`, `redis/`,
@@ -41,6 +44,15 @@ verification. Keep the user informed with short summaries per stage.
 - `npm run e2e` — Playwright: a full quiz with a screen and two phones; needs
   `npm run infra:up` (starts dev servers itself). `E2E_BASE_URL=http://localhost:8080`
   runs it against the Docker stack.
+- `npm run quiz-gen -- content/quiz/<pack>.json [--only 3,7] [--upload]` —
+  render a pack's images with the local ComfyUI (Flux.1 dev on
+  http://127.0.0.1:8188), cached in `.data/quiz-gen/<pack>/`; `--upload` sends
+  images and questions to the admin API (`--site`, default the Docker stack on
+  :8080) and creates or replaces the pack with the same title. Change a
+  question's `seed` to re-roll its image.
+  Production (https://freepotato.org): the user runs it with `--site` and
+  their own password; see "Publishing to production" in
+  `docs/QUIZ_AI_PACKS.md`.
 - `docker compose up --build -d` — full stack behind Caddy on
   http://localhost:8080.
 

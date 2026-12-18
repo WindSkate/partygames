@@ -1,0 +1,193 @@
+{
+  "title": "Аниме (изи)",
+  "formerTitles": ["Угадай аниме по кадру"],
+  "description": "Разминка: узнайте аниме по кадру, нарисованному нейросетью.",
+  "text": "Из какого аниме этот кадр?",
+  "checkpoint": "Illustrious-XL-v2.0.safetensors",
+  "style": "masterpiece, best quality, amazing quality, very aesthetic, absurdres, anime screenshot, anime coloring,",
+  "negative": "nsfw, lowres, worst quality, bad quality, bad anatomy, bad hands, extra digits, text, watermark, signature, logo, speech bubble, jpeg artifacts, blurry",
+  "questions": [
+    {
+      "prompt": "naruto (series), uzumaki naruto, 1boy, spiky hair, blonde hair, whisker markings, orange jumpsuit, forehead protector, running, konohagakure, hokage monument, outdoors, day, wide shot",
+      "options": ["Наруто", "Блич", "Ван-Пис", "Моя геройская академия"],
+      "correct": 0
+    },
+    {
+      "prompt": "jojo no kimyou na bouken, kujo jotaro, star platinum, stand (jojo), jojo pose, menacing (jojo), gakuran, long coat, hat, muscular male, dramatic, egypt, outdoors",
+      "options": [
+        "Хеллсинг",
+        "Невероятные приключения ДжоДжо",
+        "Кулак Северной звезды",
+        "Ванпанчмен"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "shingeki no kyojin, colossal titan, giant, wall, looking over wall, city, steam, 3d maneuver gear, survey corps (emblem), soldiers, flying, dramatic sky, wide shot",
+      "options": ["Токийский гуль", "Клеймор", "Атака титанов", "Человек-бензопила"],
+      "correct": 2
+    },
+    {
+      "prompt": "death note, yagami light, ryuk, shinigami, apple, holding apple, notebook, desk, writing, night, bedroom, evil smile, school uniform",
+      "options": ["Код Гиас", "Токийский гуль", "Psycho-Pass", "Тетрадь смерти"],
+      "correct": 3
+    },
+    {
+      "prompt": "one piece, monkey d. luffy, 1boy, straw hat, red vest, scar under eye, grin, thousand sunny, lion figurehead, ship, ocean, blue sky, wide shot",
+      "options": ["Ван-Пис", "Наруто", "Хантер × Хантер", "Фейри Тейл"],
+      "correct": 0
+    },
+    {
+      "prompt": "dragon ball z, son goku, super saiyan, 1boy, spiky hair, blonde hair, orange dougi, aura, powering up, screaming, floating rocks, wasteland, dragon ball (object)",
+      "options": ["Наруто", "Драконий жемчуг", "Ванпанчмен", "Блич"],
+      "correct": 1
+    },
+    {
+      "prompt": "pokemon, pokemon (anime), ash ketchum, pikachu, poke ball, holding poke ball, baseball cap, electricity, meadow, blue sky, outdoors",
+      "options": ["Дигимон", "Ёкай Вотч", "Покемон", "Магическая битва"],
+      "correct": 2
+    },
+    {
+      "prompt": "bishoujo senshi sailor moon, sailor moon, sailor mercury, sailor mars, sailor jupiter, sailor venus, sailor senshi uniform, tiara, 5girls, crescent moon, night sky, sparkle, 1990s (style), retro artstyle",
+      "options": ["Мадока Магика", "Сакура — собирательница карт", "Евангелион", "Сейлор Мун"],
+      "correct": 3
+    },
+    {
+      "prompt": "sen to chihiro no kamikakushi, kaonashi, (kaonashi:1.3), tall black shadow spirit, white mask, purple marks on mask, ogino chihiro, 1girl, sitting together, train interior, window, sea, sunset, scenery",
+      "options": ["Унесённые призраками", "Ходячий замок", "Мой сосед Тоторо", "Твоё имя"],
+      "correct": 0,
+      "seed": 3
+    },
+    {
+      "prompt": "tonari no totoro, totoro, kusakabe satsuki, umbrella, rain, bus stop, night, forest, scenery",
+      "options": [
+        "Унесённые призраками",
+        "Мой сосед Тоторо",
+        "Принцесса Мононоке",
+        "Ведьмина служба доставки"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "mononoke hime, san (mononoke hime), moro (mononoke hime), wolf, riding, fur cape, face paint, forest, scenery",
+      "options": [
+        "Навсикая из Долины ветров",
+        "Унесённые призраками",
+        "Принцесса Мононоке",
+        "Ходячий замок"
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "one-punch man, saitama (one-punch man), bald, yellow bodysuit, white cape, red gloves, punching, giant monster, explosion, city, bored",
+      "options": ["Моб Психо 100", "Драконий жемчуг", "Моя геройская академия", "Ванпанчмен"],
+      "correct": 3
+    },
+    {
+      "prompt": "kimetsu no yaiba, kamado tanjirou, kamado nezuko, checkered haori, water breathing, katana, swinging, wooden box, night, forest",
+      "options": ["Клинок, рассекающий демонов", "Наруто", "Магическая битва", "Инуяся"],
+      "correct": 0
+    },
+    {
+      "prompt": "jujutsu kaisen, gojou satoru, blindfold, white hair, smile, hand up, cursed energy, itadori yuuji, fushiguro megumi, school uniform, city",
+      "options": ["Блич", "Магическая битва", "Клинок, рассекающий демонов", "Токийский гуль"],
+      "correct": 1
+    },
+    {
+      "prompt": "chainsaw man, chainsaw man (character), denji (chainsaw man), chainsaw, white shirt, necktie, makima (chainsaw man), alley, city, night",
+      "options": ["Атака титанов", "Токийский гуль", "Человек-бензопила", "Дороро"],
+      "correct": 2
+    },
+    {
+      "prompt": "neon genesis evangelion, eva 01, mecha, ikari shinji, plugsuit, ruins, sunset, city, 1990s (style), retro artstyle, wide shot",
+      "options": ["Гандам", "Код Гиас", "Гуррен-Лаганн", "Евангелион"],
+      "correct": 3
+    },
+    {
+      "prompt": "tokyo ghoul, kaneki ken, white hair, eyepatch, mask, kagune, red eyes, rain, city, night",
+      "options": ["Токийский гуль", "Тетрадь смерти", "Паразит", "Человек-бензопила"],
+      "correct": 0
+    },
+    {
+      "prompt": "fullmetal alchemist, edward elric, alphonse elric, braid, red coat, automail, alchemy, transmutation circle, glowing, town",
+      "options": ["Ван-Пис", "Стальной алхимик", "Наруто", "Синий экзорцист"],
+      "correct": 1
+    },
+    {
+      "prompt": "boku no hero academia, midoriya izuku, all might, green hair, hero costume, lightning, clenched hand, city",
+      "options": ["Ванпанчмен", "Магическая битва", "Моя геройская академия", "Наруто"],
+      "correct": 2
+    },
+    {
+      "prompt": "cowboy bebop, spike spiegel, faye valentine, ein (cowboy bebop), smoking, spacecraft interior, blue suit, 1990s (style), retro artstyle",
+      "options": ["Самурай Чамплу", "Призрак в доспехах", "Тригун", "Ковбой Бибоп"],
+      "correct": 3
+    },
+    {
+      "prompt": "akira (1988), kaneda shoutarou, kaneda's motorcycle, akira slide, red motorcycle, motor vehicle, sliding, from side, red jacket, neo tokyo, night, cityscape, light trails, 1980s (style), retro artstyle",
+      "options": ["Акира", "Призрак в доспехах", "Ковбой Бибоп", "Евангелион"],
+      "correct": 0,
+      "seed": 2
+    },
+    {
+      "prompt": "kimi no na wa., miyamizu mitsuha, tachibana taki, comet, sky, lake, town, scenery, twilight, wide shot",
+      "options": ["Дитя погоды", "Твоё имя", "Судзумэ, закрывающая двери", "Голос формы"],
+      "correct": 1
+    },
+    {
+      "prompt": "spy x family, anya (spy x family), loid forger, yor briar, family, smirk, pink hair, living room",
+      "options": ["Сейлор Мун", "Сакура — собирательница карт", "Семья шпиона", "Моб Психо 100"],
+      "correct": 2
+    },
+    {
+      "prompt": "bleach, kurosaki ichigo, zangetsu (bleach), shihakusho, orange hair, holding sword, hollow (bleach), night sky, moon",
+      "options": ["Наруто", "Инуяся", "Магическая битва", "Блич"],
+      "correct": 3
+    },
+    {
+      "prompt": "sword art online, kirito, asuna (sao), black coat, dual wielding, swords, castle, fantasy",
+      "options": ["Мастера меча онлайн", "Re:Zero", "Оверлорд", "Восхождение героя щита"],
+      "correct": 0
+    },
+    {
+      "prompt": "hunter x hunter, gon freecss, killua zoldyck, fishing rod, skateboard, tower, outdoors, day",
+      "options": ["Ван-Пис", "Хантер × Хантер", "Наруто", "Драконий жемчуг"],
+      "correct": 1
+    },
+    {
+      "prompt": "majo no takkyuubin, kiki (majo no takkyuubin), jiji (majo no takkyuubin), broom, flying, red bow, seaside town, ocean, scenery",
+      "options": [
+        "Мой сосед Тоторо",
+        "Ходячий замок",
+        "Ведьмина служба доставки",
+        "Ариэтти из страны лилипутов"
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "re:zero kara hajimeru isekai seikatsu, rem (re:zero), ram (re:zero), 2girls, twins, maid, blue hair, pink hair, hair over one eye, roswaal mansion, garden, day",
+      "options": [
+        "Коносуба",
+        "Оверлорд",
+        "Восхождение героя щита",
+        "Re:Zero. Жизнь с нуля в альтернативном мире"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "sousou no frieren, frieren, fern (sousou no frieren), stark (sousou no frieren), elf, white hair, twintails, white capelet, holding staff, walking, flower field, blue sky, wide shot",
+      "options": [
+        "Провожающая в последний путь Фрирен",
+        "Восхождение героя щита",
+        "Re:Zero",
+        "Мастера меча онлайн"
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "solo leveling, sung jin-woo, black coat, hood, glowing eyes, blue eyes, shadow army, portal, dark, dramatic",
+      "options": ["Магическая битва", "Поднятие уровня в одиночку", "Блич", "Токийский гуль"],
+      "correct": 1
+    }
+  ]
+}

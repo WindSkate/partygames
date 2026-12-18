@@ -1,0 +1,159 @@
+{
+  "title": "Города",
+  "formerTitles": ["Угадай город"],
+  "description": "Нейросеть погуляла по знаменитым городам мира. Узнаете, где она была?",
+  "text": "Какой это город?",
+  "style": "Travel photography, wide shot, shot on a full-frame camera, natural colors, highly detailed, no text, no captions, no watermark.",
+  "questions": [
+    {
+      "prompt": "Night at a dense intersection surrounded by skyscrapers covered with giant bright LED billboards, yellow taxis, crowds of tourists on red steps, steam from a manhole.",
+      "options": ["Нью-Йорк", "Токио", "Лас-Вегас", "Гонконг"],
+      "correct": 0
+    },
+    {
+      "prompt": "A rainy evening on a bridge over a river, a famous Gothic clock tower next to a parliament building, a red double-decker bus and a red phone box in the foreground.",
+      "options": ["Будапешт", "Лондон", "Эдинбург", "Дублин"],
+      "correct": 1
+    },
+    {
+      "prompt": "Early morning on a wide river embankment, an iron lattice tower rises above Haussmann-style buildings with grey roofs, a café with small round tables, a man with a baguette.",
+      "options": ["Брюссель", "Лион", "Париж", "Монреаль"],
+      "correct": 2
+    },
+    {
+      "prompt": "A snowy winter evening on a big cobbled square in front of red brick fortress walls with a clock tower, a colorful cathedral with onion-shaped domes, festive lights.",
+      "options": ["Казань", "Санкт-Петербург", "Нижний Новгород", "Москва"],
+      "correct": 3
+    },
+    {
+      "prompt": "A white night in summer on a vast palace square: a tall red granite triumphal column topped with an angel holding a cross stands in the middle, behind it a long green-and-white baroque palace with white columns and golden details, on the other side a curved yellow building with a triumphal arch topped with a chariot. Pale pink sky at midnight, people strolling.",
+      "options": ["Санкт-Петербург", "Москва", "Стокгольм", "Рига"],
+      "correct": 0
+    },
+    {
+      "prompt": "Golden hour outside the giant ancient Roman oval amphitheater seen from the street: a massive four-story travertine facade with rows of arches, the outer wall partly broken away on one side, Vespa scooters and umbrella pine trees in front.",
+      "options": ["Афины", "Рим", "Неаполь", "Верона"],
+      "correct": 1
+    },
+    {
+      "prompt": "Narrow canals instead of streets, gondolas with gondoliers in striped shirts, colorful old palazzos rising from the water, a domed basilica in the misty morning.",
+      "options": ["Амстердам", "Брюгге", "Венеция", "Санкт-Петербург"],
+      "correct": 2
+    },
+    {
+      "prompt": "An enormous unfinished basilica with organic melting-looking stone spires and cranes beside it, palm trees, a sunny Mediterranean city with a grid of streets.",
+      "options": ["Мадрид", "Лиссабон", "Валенсия", "Барселона"],
+      "correct": 3
+    },
+    {
+      "prompt": "Narrow tall brick canal houses with gabled roofs leaning slightly, hundreds of bicycles parked on a bridge over a canal, a tour boat, autumn trees.",
+      "options": ["Амстердам", "Копенгаген", "Брюгге", "Гамбург"],
+      "correct": 0
+    },
+    {
+      "prompt": "Misty dawn on an old stone bridge lined with dark baroque statues, a Gothic castle and cathedral on a hill across the river, red roofs.",
+      "options": ["Будапешт", "Прага", "Вена", "Краков"],
+      "correct": 1
+    },
+    {
+      "prompt": "A huge ancient domed building with four minarets and a blue mosque across a square, ferries on a strait between two continents, seagulls, simit sellers.",
+      "options": ["Каир", "Баку", "Стамбул", "Тегеран"],
+      "correct": 2
+    },
+    {
+      "prompt": "A super-tall needle-like skyscraper rising above a glittering desert city, dancing fountains below at night, a sail-shaped hotel on the coast in the distance.",
+      "options": ["Доха", "Абу-Даби", "Сингапур", "Дубай"],
+      "correct": 3
+    },
+    {
+      "prompt": "An enormous scramble crossing with hundreds of people crossing in all directions at night in the rain with umbrellas, giant video screens on buildings, neon signs.",
+      "options": ["Токио", "Сеул", "Гонконг", "Шанхай"],
+      "correct": 0
+    },
+    {
+      "prompt": "Thousands of bright vermilion torii gates forming a tunnel up a forested mountain, stone fox statues, a woman in a kimono walking, soft morning light.",
+      "options": ["Токио", "Киото", "Сеул", "Пекин"],
+      "correct": 1
+    },
+    {
+      "prompt": "A vast imperial palace complex with red walls and golden yellow tiled roofs, a huge portrait-free gate tower on a giant square, white marble bridges, crowds.",
+      "options": ["Шанхай", "Сеул", "Пекин", "Ханой"],
+      "correct": 2
+    },
+    {
+      "prompt": "A dense forest of skyscrapers along a harbor at night, a red-sailed junk boat on the water, a green-and-white ferry, mountains behind the city.",
+      "options": ["Сингапур", "Шанхай", "Сидней", "Гонконг"],
+      "correct": 3
+    },
+    {
+      "prompt": "Three hotel towers joined on top by a giant boat-shaped sky park, futuristic tree-like structures glowing in a garden, a bay at night.",
+      "options": ["Сингапур", "Дубай", "Куала-Лумпур", "Гонконг"],
+      "correct": 0
+    },
+    {
+      "prompt": "A harbor with an opera house with white sail-like shells, a big steel arch bridge behind it, sailboats, sunny day.",
+      "options": ["Окленд", "Сидней", "Мельбурн", "Сан-Франциско"],
+      "correct": 1
+    },
+    {
+      "prompt": "A giant statue of Christ with open arms on top of a steep mountain above a sprawling city of bays and beaches, a sugarloaf-shaped rock in the bay.",
+      "options": ["Лиссабон", "Буэнос-Айрес", "Рио-де-Жанейро", "Мехико"],
+      "correct": 2
+    },
+    {
+      "prompt": "A red-orange suspension bridge emerging from thick fog over a strait, steep hilly streets with Victorian houses and a cable car in the foreground.",
+      "options": ["Лиссабон", "Сиэтл", "Ванкувер", "Сан-Франциско"],
+      "correct": 3
+    },
+    {
+      "prompt": "A desert boulevard at night lined with giant flashy casino hotels: a replica of an Eiffel tower, a pyramid with a light beam, a fountain show, limousines.",
+      "options": ["Лас-Вегас", "Макао", "Дубай", "Лос-Анджелес"],
+      "correct": 0
+    },
+    {
+      "prompt": "Three giant ancient stone pyramids and a lion-bodied stone statue on the edge of a huge sprawling city, camels in the sand, hazy sunset.",
+      "options": ["Мехико", "Каир", "Луксор", "Дубай"],
+      "correct": 1
+    },
+    {
+      "prompt": "The famous ruined white marble Doric temple with a long colonnade and broken pediment on top of a flat rocky hill (acropolis) high above a dense white city, olive trees, sunset over the sea in the distance.",
+      "options": ["Рим", "Стамбул", "Афины", "Неаполь"],
+      "correct": 2
+    },
+    {
+      "prompt": "A neoclassical sandstone gate with columns and a chariot with four horses on top, a modern glass dome of a parliament nearby, cyclists, winter.",
+      "options": ["Мюнхен", "Вена", "Потсдам", "Берлин"],
+      "correct": 3
+    },
+    {
+      "prompt": "A white stone kremlin fortress on a river bank with a large turquoise-domed mosque with tall minarets next to an Orthodox cathedral, a leaning red tower.",
+      "options": ["Казань", "Москва", "Нижний Новгород", "Уфа"],
+      "correct": 0
+    },
+    {
+      "prompt": "An old town of houses with carved wooden balconies on a cliff above a river, sulfur bath domes of brick, a fortress on a hill, a big metal statue of a woman above.",
+      "options": ["Ереван", "Тбилиси", "Баку", "Батуми"],
+      "correct": 1
+    },
+    {
+      "prompt": "Colorful crumbling colonial buildings, shiny 1950s American cars in pink and turquoise driving along a seafront promenade with waves splashing, cigars and music.",
+      "options": ["Мехико", "Сан-Хуан", "Гавана", "Картахена"],
+      "correct": 2
+    },
+    {
+      "prompt": "A monumental white marble mausoleum with a big onion dome and four minarets reflected in a long pool, gardens, a crowd of visitors in colorful saris.",
+      "options": ["Дели", "Мумбаи", "Лахор", "Агра"],
+      "correct": 3
+    },
+    {
+      "prompt": "A white marble cylindrical bell tower leaning heavily next to a cathedral on a green lawn, tourists pretending to hold it up for photos.",
+      "options": ["Пиза", "Флоренция", "Болонья", "Венеция"],
+      "correct": 0
+    },
+    {
+      "prompt": "A tall concrete tower with a ring-shaped observation deck rising above a lakeside skyscraper skyline, a baseball stadium next to it, winter.",
+      "options": ["Сиэтл", "Торонто", "Чикаго", "Монреаль"],
+      "correct": 1
+    }
+  ]
+}
