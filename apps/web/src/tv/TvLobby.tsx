@@ -6,6 +6,7 @@ import { shelfSetting } from '../room/settingsText.ts';
 import { JoinQr } from './JoinQr.tsx';
 import { OptionShelf } from './OptionShelf.tsx';
 import { PlayerBadge } from './PlayerBadge.tsx';
+import { RoomCode } from './RoomCode.tsx';
 import { SettingsSummary } from './SettingsSummary.tsx';
 
 export function TvLobby({
@@ -47,12 +48,7 @@ export function TvLobby({
           или зайди на <span className="font-bold text-chalk">{window.location.host}/join</span>
           <br />и введи код комнаты
         </p>
-        <div
-          className="mt-3 font-display text-[150px] leading-none font-extrabold tracking-[0.08em] text-butter"
-          data-testid="room-code"
-        >
-          {room.code}
-        </div>
+        <RoomCode code={room.code} className="mt-3" />
       </section>
 
       <section className="flex min-w-0 flex-1 flex-col">
