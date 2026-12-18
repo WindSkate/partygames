@@ -25,7 +25,7 @@ export function buildManifest(
   return {
     id: 'quiz',
     title: 'Квиз',
-    description: 'Вопросы с четырьмя вариантами ответа на время',
+    description: 'Вопросы с вариантами ответа',
     minPlayers: 1,
     maxPlayers: 12,
     version: '0.5.0',

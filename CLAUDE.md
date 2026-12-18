@@ -78,7 +78,7 @@ verification. Keep the user informed with short summaries per stage.
   responsive layout.
 - Visual style: colour and font tokens live in `apps/web/src/styles.css`
   (`ultra`, `ink`, `butter`, `spud`, `chalk`, `radish`; Unbounded for display,
-  Onest for text, both self-hosted). Use the tokens, not raw colours; the
+  Rubik for all other text, both self-hosted). Use the tokens, not raw colours; the
   potato logo is `apps/web/src/ui/Potato.tsx`, the animated mascot that dances
   to the screen's music is `apps/web/src/ui/Mascot.tsx` (poses in
   `mascotPose.ts`, what to dance when in `choreography.ts`, beat in

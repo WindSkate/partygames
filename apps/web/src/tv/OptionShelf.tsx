@@ -53,13 +53,13 @@ export function OptionShelf({
     <section aria-label={setting.label}>
       <div className="flex items-baseline justify-between gap-8">
         <h2 className="font-display text-[34px] font-bold text-chalk">{setting.label}</h2>
-        <p className="min-w-0 truncate text-[28px] text-chalk/80">
-          {chooser ? (
+        <p className="min-w-0 truncate text-[28px] font-medium text-chalk/75">
+          Выбирает капитан
+          {chooser && (
             <>
-              Выбирает капитан <span className="font-semibold text-chalk">{chooser}</span>
+              {' '}
+              <span className="font-bold text-chalk">{chooser}</span>
             </>
-          ) : (
-            'Выбирает капитан на телефоне'
           )}
         </p>
       </div>
@@ -90,13 +90,13 @@ export function OptionShelf({
                     : 'border-chalk/25 bg-ink/30 text-chalk'
                 }`}
               >
-                <span className="line-clamp-2 font-display text-[30px] leading-[1.3] font-bold">
+                <span className="line-clamp-2 shrink-0 font-display text-[30px] leading-[1.3] font-bold">
                   {option.label}
                 </span>
                 {option.description && (
                   <span
-                    className={`mt-2 line-clamp-2 text-[24px] leading-snug ${
-                      selected ? 'text-ink/80' : 'text-chalk/80'
+                    className={`mt-2 line-clamp-2 text-[21px] leading-snug font-medium ${
+                      selected ? 'text-ink/75' : 'text-chalk/70'
                     }`}
                   >
                     {option.description}
@@ -104,8 +104,8 @@ export function OptionShelf({
                 )}
                 {option.badge && (
                   <span
-                    className={`mt-auto self-start rounded-full px-4 py-1 text-[24px] font-semibold ${
-                      selected ? 'bg-ink text-butter' : 'bg-chalk/15 text-chalk'
+                    className={`mt-auto text-[20px] font-medium ${
+                      selected ? 'text-ink/60' : 'text-chalk/50'
                     }`}
                   >
                     {option.badge}

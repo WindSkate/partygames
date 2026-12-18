@@ -5,7 +5,9 @@ const CONTROLS_HIDE_DELAY_MS = 4000;
 
 /**
  * Renders children on a fixed 1920×1080 canvas scaled to fit the viewport.
- * Lay out everything inside in pixels relative to that canvas.
+ * Lay out everything inside in pixels relative to that canvas. The canvas does
+ * not clip: on a wider or taller screen, decoration placed past its edge (the
+ * menu's big mascot) carries on into the margins, which share its colour.
  *
  * Scale controls: `+` / `-` / `0` keys, or the on-screen panel that appears on
  * pointer movement or any key press (reachable with a TV remote pointer).
@@ -48,10 +50,10 @@ export function ScaledStage({
   }, [increase, decrease, reset]);
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-ink">
+    <div className="fixed inset-0 overflow-hidden bg-ultra">
       <div
         data-testid="tv-stage"
-        className="absolute top-0 left-0 overflow-hidden bg-ultra"
+        className="absolute top-0 left-0 bg-ultra"
         style={{
           width: STAGE_WIDTH,
           height: STAGE_HEIGHT,
