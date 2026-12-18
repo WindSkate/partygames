@@ -243,4 +243,35 @@ describe('QuizGame', () => {
     ]);
     expect(playerView('c')).toMatchObject({ phase: 'final', rank: 3, playerCount: 3 });
   });
+
+  it('gives a player who comes back under the same id their place and score', () => {
+    const { game, finished, playerView } = setup();
+    game.start();
+    vi.advanceTimersByTime(PHASE_MS.intro);
+    game.input('a', answer(0, 0));
+    game.input('b', answer(0, 1));
+    game.setPlayers([player('a', 'Аня')]);
+    game.setPlayers([player('a', 'Аня'), player('b', 'Боря')]);
+    expect(playerView('b')).toMatchObject({ score: 1000 });
+    vi.advanceTimersByTime(PHASE_MS.reveal + PHASE_MS.leaderboard);
+    game.input('a', answer(1, 0));
+    game.input('b', answer(1, 2));
+    vi.advanceTimersByTime(PHASE_MS.reveal);
+    expect(finished()?.standings.map((s) => [s.playerId, s.score, s.left])).toEqual([
+      ['b', 2000, false],
+      ['a', 0, false],
+    ]);
+  });
+
+  it('lets a player who comes back mid-question still answer it', () => {
+    const { game, playerView } = setup();
+    game.start();
+    vi.advanceTimersByTime(PHASE_MS.intro);
+    game.input('b', pick(0, 1));
+    game.setPlayers([player('a', 'Аня')]);
+    game.setPlayers([player('a', 'Аня'), player('b', 'Боря')]);
+    expect(playerView('b')).toMatchObject({ phase: 'question', canAnswer: true, pickedIndex: 1 });
+    vi.advanceTimersByTime(10_000);
+    expect(playerView('b')).toMatchObject({ phase: 'reveal', answeredIndex: 1, gained: 500 });
+  });
 });

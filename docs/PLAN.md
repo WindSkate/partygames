@@ -63,7 +63,9 @@ backend build step; `tsc` is used only for type checking.
   protected by one password from `.env`.
 - **Late join.** A player joining mid-game enters from the next question with
   as many points as the last player in the standings (the lowest score), so
-  they are not hopelessly behind.
+  they are not hopelessly behind. A player who left and joins again from the
+  same browser comes back under their old id (the phone keeps the token of the
+  seat it left), so a running game gives them back their place and score.
 - **Rename.** A player can change their name in the lobby (same uniqueness
   rules as joining). Players are not kicked: there is no kick feature.
 - **TV scaling.** TV browsers often render at a fixed, oversized zoom that

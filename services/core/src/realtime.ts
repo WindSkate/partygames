@@ -149,8 +149,8 @@ export function registerSocketHandlers(
       return { room: toRoomView(room) };
     });
 
-    handle('player:join', PlayerJoinPayloadSchema, async ({ code, name }) => {
-      const { room, playerId, token } = await service.join(code, name);
+    handle('player:join', PlayerJoinPayloadSchema, async ({ code, name, rejoinToken }) => {
+      const { room, playerId, token } = await service.join(code, name, rejoinToken);
       bindPlayer(socket, code, playerId);
       return { room: toRoomView(room), playerId, token };
     });

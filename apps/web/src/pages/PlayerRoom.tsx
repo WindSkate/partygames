@@ -31,6 +31,7 @@ export function PlayerRoom() {
   const leave = async () => {
     const result = await action.run(() => request('player:leave', {}));
     if (result.ok) {
+      session.setLeftToken(code, session.getPlayerToken(code));
       session.setPlayerToken(code, null);
       // Keep the code filled in: a player who left by mistake is one tap away from coming back.
       void navigate(`/join?code=${code}`, { replace: true });
@@ -78,12 +79,7 @@ export function PlayerRoom() {
   const game = gameModules[room.gameId];
   const isCaptain = room.captainId === playerId;
   const leaveConsequence =
-    [
-      room.status === 'playing' && 'Ваши очки в этой игре пропадут.',
-      isCaptain && room.players.length > 1 && 'Роль капитана перейдёт другому игроку.',
-    ]
-      .filter(Boolean)
-      .join(' ') || null;
+    isCaptain && room.players.length > 1 ? 'Роль капитана перейдёт другому игроку.' : null;
 
   return (
     <main className="mx-auto flex min-h-full max-w-md flex-col gap-6 px-6 pt-6 pb-10">

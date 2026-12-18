@@ -39,7 +39,22 @@ export interface Room {
   settingDefs: GameSetting[];
   settings: GameSettings;
   results: unknown;
+  /**
+   * Players who left, newest last: joining again with the old token gives back
+   * the same id, so a game still running keeps their score. Absent in rooms
+   * stored before it existed.
+   */
+  departed?: DepartedPlayer[];
 }
+
+export interface DepartedPlayer {
+  id: string;
+  token: string;
+  colorIndex: number;
+}
+
+/** Enough for anyone who might come back during one evening of games. */
+const DEPARTED_LIMIT = 50;
 
 /** Who performs a lobby action: the shared screen or a player. */
 export type Actor = { role: 'screen' } | { role: 'player'; playerId: string };
@@ -93,18 +108,29 @@ function assertNameFree(room: Room, name: string, exceptId?: string): void {
   if (taken) throw new DomainError('NAME_TAKEN');
 }
 
-/** Players may join at any status; a running game picks them up from its next round. */
+/**
+ * Players may join at any status; a running game picks them up from its next round.
+ * A player who left and brings their old token back as `rejoinToken` gets their
+ * old id (and colour, if still free) instead of `playerId`.
+ */
 export function joinRoom(
   room: Room,
-  params: { name: string; playerId: string; token: string; now: number },
+  params: { name: string; playerId: string; token: string; now: number; rejoinToken?: string },
 ): Room {
   const name = params.name.trim();
   if (room.players.length >= room.maxPlayers) throw new DomainError('ROOM_FULL');
   assertNameFree(room, name);
+  const departed = room.departed ?? [];
+  const returning = params.rejoinToken
+    ? departed.find((entry) => entry.token === params.rejoinToken)
+    : undefined;
+  const colorFree =
+    returning !== undefined &&
+    !room.players.some((player) => player.colorIndex === returning.colorIndex);
   const player: StoredPlayer = {
-    id: params.playerId,
+    id: returning?.id ?? params.playerId,
     name,
-    colorIndex: nextColorIndex(room.players),
+    colorIndex: colorFree ? returning.colorIndex : nextColorIndex(room.players),
     connected: true,
     token: params.token,
     joinedAt: params.now,
@@ -112,6 +138,7 @@ export function joinRoom(
   return {
     ...room,
     players: [...room.players, player],
+    departed: returning ? departed.filter((entry) => entry !== returning) : room.departed,
     captainId: room.captainId ?? player.id,
   };
 }
@@ -147,13 +174,18 @@ export function setConnected(room: Room, playerId: string, connected: boolean): 
 
 /** Removes a player; the captain role passes to the longest-present remaining player. */
 export function leaveRoom(room: Room, playerId: string): Room {
-  const players = room.players.filter((player) => player.id !== playerId);
-  if (players.length === room.players.length) throw new DomainError('SESSION_NOT_FOUND');
+  const leaver = room.players.find((player) => player.id === playerId);
+  if (!leaver) throw new DomainError('SESSION_NOT_FOUND');
+  const players = room.players.filter((player) => player !== leaver);
   const captainId =
     room.captainId === playerId
       ? ([...players].sort((a, b) => a.joinedAt - b.joinedAt)[0]?.id ?? null)
       : room.captainId;
-  return { ...room, players, captainId };
+  const departed = [
+    ...(room.departed ?? []),
+    { id: leaver.id, token: leaver.token, colorIndex: leaver.colorIndex },
+  ].slice(-DEPARTED_LIMIT);
+  return { ...room, players, captainId, departed };
 }
 
 function assertCanControl(room: Room, actor: Actor): void {

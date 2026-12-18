@@ -25,7 +25,12 @@ export const ScreenAttachPayloadSchema = z.object({
   code: RoomCodeSchema,
   hostToken: z.string().min(1),
 });
-export const PlayerJoinPayloadSchema = z.object({ code: RoomCodeSchema, name: PlayerNameSchema });
+export const PlayerJoinPayloadSchema = z.object({
+  code: RoomCodeSchema,
+  name: PlayerNameSchema,
+  /** Token of a seat the player left in this room: they come back under the same id. */
+  rejoinToken: z.string().min(1).optional(),
+});
 export const PlayerResumePayloadSchema = z.object({
   code: RoomCodeSchema,
   token: z.string().min(1),

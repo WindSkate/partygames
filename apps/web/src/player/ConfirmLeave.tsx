@@ -14,7 +14,7 @@ export function ConfirmLeave({
   onCancel,
 }: {
   code: string;
-  /** What the player loses by leaving now, if anything beyond their seat. */
+  /** What else leaving now means for the player, if anything. */
   consequence: string | null;
   busy: boolean;
   error: string | null;
@@ -51,7 +51,7 @@ export function ConfirmLeave({
           Выйти из комнаты {code}?
         </h2>
         <p id="leave-room-text" className="text-lg leading-snug">
-          {consequence ? `${consequence} ` : ''}Вернуться можно по коду комнаты.
+          Вернуться можно по коду комнаты.{consequence ? ` ${consequence}` : ''}
         </p>
         {error && (
           <p role="alert" className="font-semibold text-radish">

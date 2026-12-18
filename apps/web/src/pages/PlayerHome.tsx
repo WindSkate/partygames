@@ -28,10 +28,16 @@ export function PlayerHome() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const roomCode = code.trim().toUpperCase();
+    const rejoinToken = session.getLeftToken(roomCode);
     const result = await join.run(() =>
-      request('player:join', { code: roomCode, name: name.trim() }),
+      request('player:join', {
+        code: roomCode,
+        name: name.trim(),
+        ...(rejoinToken ? { rejoinToken } : {}),
+      }),
     );
     if (result.ok) {
+      session.setLeftToken(roomCode, null);
       session.setPlayerToken(roomCode, result.token);
       session.setName(name.trim());
       void navigate(`/play/${roomCode}`);
