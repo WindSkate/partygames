@@ -9,11 +9,11 @@ export function SettingsSummary({ room, skip }: { room: RoomView; skip?: GameSet
   const settings = room.settingDefs.filter((setting) => setting !== skip);
   if (settings.length === 0) return null;
   return (
-    <dl className="flex flex-wrap gap-x-8 gap-y-1 text-[28px] leading-snug">
+    <dl className="flex flex-wrap gap-x-8 gap-y-1 text-[28px] leading-snug font-medium">
       {settings.map((setting) => (
         <div key={setting.id} className="flex gap-2">
-          <dt className="text-chalk/80">{setting.label}:</dt>
-          <dd className="font-semibold">{settingValueText(setting, room.settings[setting.id])}</dd>
+          <dt className="text-chalk/75">{setting.label}:</dt>
+          <dd className="font-bold">{settingValueText(setting, room.settings[setting.id])}</dd>
         </div>
       ))}
     </dl>

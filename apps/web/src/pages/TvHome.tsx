@@ -47,7 +47,7 @@ function MainMenu() {
 
           <div className="mt-[60px] flex items-stretch gap-12">
             {games.error && !games.data ? (
-              <p className="max-w-[1000px] font-soft text-[36px] leading-snug font-medium">
+              <p className="max-w-[1000px] text-[36px] leading-snug font-medium">
                 Список игр не загрузился: сервер не отвечает. Проверьте, что он запущен, — экран
                 обновится сам.
               </p>
@@ -58,7 +58,7 @@ function MainMenu() {
                 ))}
                 {games.data && (
                   <div className="flex w-[480px] items-center justify-center rounded-[40px] border-[6px] border-dashed border-chalk/45 p-10 text-center">
-                    <p className="font-soft text-[38px] leading-tight font-bold text-chalk/75">
+                    <p className="text-[38px] leading-tight font-bold text-chalk/75">
                       Новые игры появятся здесь
                     </p>
                   </div>
@@ -70,7 +70,7 @@ function MainMenu() {
         </div>
 
         {/* Joining is the phone's job; the screen only hints at it. */}
-        <p className="absolute bottom-[52px] left-[96px] font-soft text-[28px] font-medium text-chalk/70">
+        <p className="absolute bottom-[52px] left-[96px] text-[28px] font-medium text-chalk/70">
           Уже есть код комнаты?{' '}
           <Link
             to="/join"

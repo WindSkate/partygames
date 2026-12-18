@@ -1,11 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/unbounded';
-@import '@fontsource-variable/onest';
-/* Latin and Cyrillic only: the full family also ships Japanese subsets. */
-@import '@fontsource/m-plus-rounded-1c/latin-500.css';
-@import '@fontsource/m-plus-rounded-1c/cyrillic-500.css';
-@import '@fontsource/m-plus-rounded-1c/latin-700.css';
-@import '@fontsource/m-plus-rounded-1c/cyrillic-700.css';
+@import '@fontsource-variable/rubik';
 
 @theme {
   /* Palette: a crisp-packet sticker on a living-room TV. */
@@ -21,10 +16,9 @@
   --color-wrong: #ff5340;
 
   --font-display: 'Unbounded Variable', 'Arial Black', sans-serif;
-  --font-sans: 'Onest Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
-  /* Soft rounded grotesque for secondary captions (hints, descriptions).
-     Loaded weights: 500 (font-medium) and 700 (font-bold). */
-  --font-soft: 'M PLUS Rounded 1c', 'Onest Variable', system-ui, sans-serif;
+  /* Rubik's softened corners and sturdy width match Unbounded; one text face
+     for everything that is not display type. */
+  --font-sans: 'Rubik Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
 
   --animate-rise: rise 900ms cubic-bezier(0.2, 1.4, 0.4, 1) 200ms both;
   /* A new phase or page: fades in while settling from slightly below. */

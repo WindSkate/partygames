@@ -2,7 +2,7 @@ import type { PlayerPublic } from '@freepotato/protocol';
 import { playerColor } from '../ui/playerColors.ts';
 
 /**
- * A player's tile in the screen lobby. Tiles sit in a fixed 4-column grid so a
+ * A player's tile in the screen lobby. Tiles sit in a fixed 3-column grid so a
  * full room fits; the captain gets a crown, players who dropped are dimmed.
  */
 export function PlayerBadge({ player, captain }: { player: PlayerPublic; captain: boolean }) {

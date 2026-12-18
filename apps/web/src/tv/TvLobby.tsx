@@ -8,8 +8,6 @@ import { OptionShelf } from './OptionShelf.tsx';
 import { PlayerBadge } from './PlayerBadge.tsx';
 import { SettingsSummary } from './SettingsSummary.tsx';
 
-const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
-
 export function TvLobby({
   room,
   onStart,
@@ -41,31 +39,19 @@ export function TvLobby({
           {room.gameTitle}
         </h1>
 
-        <ol className="mt-[48px] flex flex-col gap-5 text-[34px] leading-tight">
-          <li>
-            1. Откройте на телефоне{' '}
-            <span className="font-semibold">{window.location.host}/join</span>
-          </li>
-          <li>2. Введите код комнаты</li>
-        </ol>
+        {/* The QR code is the main way in; the link and the code are the fallback. */}
+        <h2 className="mt-[48px] text-[34px] font-bold text-chalk/85">Подключайся по QR-коду</h2>
+        <JoinQr url={joinUrl} size={280} className="mt-4" />
+
+        <p className="mt-auto text-[30px] leading-tight font-medium text-chalk/75">
+          или зайди на <span className="font-bold text-chalk">{window.location.host}/join</span>
+          <br />и введи код комнаты
+        </p>
         <div
-          className="mt-4 font-display text-[180px] leading-none font-extrabold tracking-[0.08em] text-butter"
+          className="mt-3 font-display text-[150px] leading-none font-extrabold tracking-[0.08em] text-butter"
           data-testid="room-code"
         >
           {room.code}
-        </div>
-
-        <div className="mt-auto flex items-center gap-8">
-          <JoinQr url={joinUrl} size={220} />
-          <p className="text-[30px] leading-snug text-chalk/85">
-            Или наведите камеру телефона на QR-код
-            {isLocalHost && (
-              <span className="mt-3 block text-[24px] text-radish">
-                Экран открыт через localhost — телефоны по этому адресу не зайдут. Откройте экран по
-                IP-адресу компьютера в сети.
-              </span>
-            )}
-          </p>
         </div>
       </section>
 
@@ -75,12 +61,11 @@ export function TvLobby({
         </h2>
 
         {room.players.length === 0 ? (
-          <p className="mt-6 max-w-[860px] text-[32px] leading-snug text-chalk/80">
-            Пока никого. Первый, кто войдёт, станет капитаном: выберет{' '}
-            {shelf ? shelf.label.toLowerCase() : 'настройки'} и начнёт игру со своего телефона.
+          <p className="mt-6 text-[38px] leading-tight font-bold text-chalk/75">
+            Зайдите кто-нить...
           </p>
         ) : (
-          <ul className="mt-6 grid min-h-0 grid-cols-4 content-start gap-3 overflow-hidden">
+          <ul className="mt-6 grid min-h-0 grid-cols-3 content-start gap-3 overflow-hidden">
             {room.players.map((player) => (
               <PlayerBadge key={player.id} player={player} captain={player.id === room.captainId} />
             ))}
@@ -104,7 +89,7 @@ export function TvLobby({
             Начать игру
           </button>
           <p
-            className={`text-[28px] leading-snug ${error ? 'font-semibold text-radish' : 'text-chalk/80'}`}
+            className={`text-[28px] leading-snug ${error ? 'font-bold text-radish' : 'font-medium text-chalk/75'}`}
           >
             {error ??
               (missing > 0

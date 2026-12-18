@@ -34,9 +34,9 @@ export function GameTile({ game, onSelect }: { game: GameManifest; onSelect: () 
       {gameArt[game.id]}
       <div className="flex flex-col gap-3">
         <h2 className="font-display text-[88px] leading-none font-extrabold">{game.title}</h2>
-        <p className="font-soft text-[34px] leading-snug font-medium">{game.description}</p>
+        <p className="text-[34px] leading-snug font-medium">{game.description}</p>
       </div>
-      <p className="font-soft text-[28px] font-medium text-ink/70">
+      <p className="text-[28px] font-medium text-ink/70">
         {playersLabel(game.minPlayers, game.maxPlayers)}
       </p>
     </button>
