@@ -22,7 +22,7 @@ function playersLabel(min: number, max: number): string {
 
 /**
  * One big focus target per game, so it works with a mouse and a TV remote alike.
- * Creating the lobby is wired up in stage 1.
+ * The whole tile creates the lobby; no separate button.
  */
 export function GameTile({ game, onSelect }: { game: GameManifest; onSelect: () => void }) {
   return (
@@ -34,16 +34,11 @@ export function GameTile({ game, onSelect }: { game: GameManifest; onSelect: () 
       {gameArt[game.id]}
       <div className="flex flex-col gap-3">
         <h2 className="font-display text-[88px] leading-none font-extrabold">{game.title}</h2>
-        <p className="text-[32px] leading-snug">{game.description}</p>
+        <p className="font-soft text-[34px] leading-snug font-medium">{game.description}</p>
       </div>
-      <div className="flex items-center justify-between">
-        <span className="text-[28px] font-medium">
-          {playersLabel(game.minPlayers, game.maxPlayers)}
-        </span>
-        <span className="rounded-full bg-ink px-9 py-4 text-[30px] font-semibold text-butter">
-          Создать лобби
-        </span>
-      </div>
+      <p className="font-soft text-[28px] font-medium text-ink/70">
+        {playersLabel(game.minPlayers, game.maxPlayers)}
+      </p>
     </button>
   );
 }

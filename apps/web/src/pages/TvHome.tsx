@@ -39,15 +39,7 @@ function MainMenu() {
         <Potato className="absolute right-[-170px] bottom-[-230px] w-[940px] -rotate-8 motion-safe:animate-rise" />
 
         <div className="relative flex flex-col">
-          <div className="flex items-center justify-between">
-            <Wordmark className="text-[44px] text-chalk" />
-            <Link
-              to="/join"
-              className="rounded-full border-[5px] border-ink bg-chalk px-10 py-4 font-display text-[30px] font-bold text-ink outline-none hover:bg-white focus-visible:ring-[10px] focus-visible:ring-radish"
-            >
-              Подключиться к лобби
-            </Link>
-          </div>
+          <Wordmark className="text-[44px] text-chalk" />
 
           <h1 className="mt-[64px] font-display text-[150px] leading-[0.95] font-extrabold tracking-[-0.02em] text-butter">
             Во что играем?
@@ -55,7 +47,7 @@ function MainMenu() {
 
           <div className="mt-[60px] flex items-stretch gap-12">
             {games.error && !games.data ? (
-              <p className="max-w-[900px] text-[36px] leading-snug">
+              <p className="max-w-[1000px] font-soft text-[36px] leading-snug font-medium">
                 Список игр не загрузился: сервер не отвечает. Проверьте, что он запущен, — экран
                 обновится сам.
               </p>
@@ -65,8 +57,10 @@ function MainMenu() {
                   <GameTile key={game.id} game={game} onSelect={() => void createRoom(game.id)} />
                 ))}
                 {games.data && (
-                  <div className="flex w-[480px] items-center rounded-[40px] border-[6px] border-dashed border-chalk/45 p-10 text-[32px] leading-snug text-chalk/75">
-                    Новые игры появятся здесь
+                  <div className="flex w-[480px] items-center justify-center rounded-[40px] border-[6px] border-dashed border-chalk/45 p-10 text-center">
+                    <p className="font-soft text-[38px] leading-tight font-bold text-chalk/75">
+                      Новые игры появятся здесь
+                    </p>
                   </div>
                 )}
               </>
@@ -74,6 +68,17 @@ function MainMenu() {
           </div>
           {create.error && <p className="mt-10 text-[32px] text-radish">{create.error}</p>}
         </div>
+
+        {/* Joining is the phone's job; the screen only hints at it. */}
+        <p className="absolute bottom-[52px] left-[96px] font-soft text-[28px] font-medium text-chalk/70">
+          Уже есть код комнаты?{' '}
+          <Link
+            to="/join"
+            className="rounded-lg text-chalk underline decoration-[3px] underline-offset-[8px] outline-none hover:text-butter focus-visible:ring-[6px] focus-visible:ring-radish"
+          >
+            Подключиться к лобби
+          </Link>
+        </p>
       </div>
     </ScaledStage>
   );

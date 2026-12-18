@@ -6,6 +6,13 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "-w", "@freepotato/web"],
       "port": 5173
+    },
+    {
+      "name": "web-on-docker",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@freepotato/web"],
+      "env": { "CORE_URL": "http://localhost:8080" },
+      "port": 5173
     }
   ]
 }
