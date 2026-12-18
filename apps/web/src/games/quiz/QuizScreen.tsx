@@ -108,7 +108,8 @@ function Question({ state }: { state: QuestionState }) {
 
   return (
     <div className="flex h-full flex-col px-[72px] pb-[56px]">
-      <div className="flex items-center justify-between gap-12">
+      {/* As tall as the timer, so swapping it for the verdict moves nothing below. */}
+      <div className="flex min-h-[72px] items-center justify-between gap-12">
         <div className="flex items-center gap-8">
           {/* Small enough to sit in the row without making it taller; cheers at each reveal. */}
           <Mascot
@@ -128,24 +129,27 @@ function Question({ state }: { state: QuestionState }) {
         )}
       </div>
 
-      <div className="mt-6 flex min-h-0 flex-1 gap-12">
-        <h1
-          className={`min-w-0 flex-1 font-display leading-[1.12] font-bold text-chalk ${
-            state.image ? 'line-clamp-5 text-[52px]' : 'line-clamp-3 text-[60px]'
-          }`}
-        >
-          {state.text}
-        </h1>
-        {state.image && (
+      {state.image ? (
+        // The picture leads, centred and as large as the room allows; the question sits under it.
+        <div className="mt-6 flex min-h-0 flex-1 flex-col items-center">
           <img
             src={state.image}
             alt="Иллюстрация к вопросу"
-            className="h-full w-auto max-w-[860px] shrink-0 rounded-[32px] border-[6px] border-ink bg-ink/40 object-contain"
+            className="min-h-0 w-auto max-w-full flex-1 rounded-[32px] border-[6px] border-ink bg-ink/40 object-contain"
           />
-        )}
-      </div>
+          <h1 className="mt-4 line-clamp-2 max-w-[1500px] text-center font-display text-[48px] leading-[1.12] font-bold text-chalk">
+            {state.text}
+          </h1>
+        </div>
+      ) : (
+        <div className="mt-6 flex min-h-0 flex-1">
+          <h1 className="line-clamp-3 min-w-0 flex-1 font-display text-[60px] leading-[1.12] font-bold text-chalk">
+            {state.text}
+          </h1>
+        </div>
+      )}
 
-      <ol className="mt-8 grid grid-cols-2 gap-7">
+      <ol className={`grid grid-cols-2 ${state.image ? 'mt-6 gap-5' : 'mt-8 gap-7'}`}>
         {state.options.map((option, index) => {
           const correct = reveal && index === state.correctIndex;
           const pickers = reveal
@@ -156,7 +160,7 @@ function Question({ state }: { state: QuestionState }) {
           return (
             <li
               key={index}
-              className={`flex items-center gap-6 ${state.image ? 'min-h-[120px]' : 'min-h-[150px]'} rounded-[32px] border-[6px] border-ink px-8 py-5 text-ink transition-opacity duration-300 ${
+              className={`flex items-center gap-6 ${state.image ? 'min-h-[100px] py-3' : 'min-h-[150px] py-5'} rounded-[32px] border-[6px] border-ink px-8 text-ink transition-opacity duration-300 ${
                 correct
                   ? 'bg-correct motion-safe:animate-cheer'
                   : 'bg-chalk motion-safe:animate-pop'
@@ -176,32 +180,34 @@ function Question({ state }: { state: QuestionState }) {
         })}
       </ol>
 
-      {state.phase === 'question' && (
-        <div className="mt-8 flex items-center gap-6">
-          <span className="shrink-0 text-[30px] text-chalk/85">
-            Ответили {answered.size} из {state.players.length}
-          </span>
-          <ul className="flex flex-wrap gap-3">
-            {state.players.map((player) => (
-              <li
-                key={player.id}
-                className={`rounded-full border-4 px-5 py-1 text-[28px] font-semibold ${
-                  answered.has(player.id)
-                    ? 'border-ink text-ink motion-safe:animate-pop'
-                    : 'border-chalk/40 text-chalk/80'
-                }`}
-                style={
-                  answered.has(player.id)
-                    ? { backgroundColor: playerColor(player.colorIndex) }
-                    : undefined
-                }
-              >
-                {player.name}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {/* Hidden, not removed, at the reveal: the picture and options keep their places. */}
+      <div
+        className={`flex items-center gap-6 ${state.image ? 'mt-5' : 'mt-8'} ${reveal ? 'invisible' : ''}`}
+        aria-hidden={reveal}
+      >
+        <span className="shrink-0 text-[30px] text-chalk/85">
+          Ответили {answered.size} из {state.players.length}
+        </span>
+        <ul className="flex flex-wrap gap-3">
+          {state.players.map((player) => (
+            <li
+              key={player.id}
+              className={`rounded-full border-4 px-5 py-1 text-[28px] font-semibold ${
+                answered.has(player.id)
+                  ? 'border-ink text-ink motion-safe:animate-pop'
+                  : 'border-chalk/40 text-chalk/80'
+              }`}
+              style={
+                answered.has(player.id)
+                  ? { backgroundColor: playerColor(player.colorIndex) }
+                  : undefined
+              }
+            >
+              {player.name}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
