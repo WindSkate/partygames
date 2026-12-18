@@ -4,7 +4,8 @@ import type { AdminSession } from '@freepotato/protocol';
 import { Potato } from '../ui/Potato.tsx';
 import { Wordmark } from '../ui/Wordmark.tsx';
 import { adminErrorMessage, getSession, login, logout, setUnauthorizedHandler } from './api.ts';
-import { AdminHome, GameAdminLayout, quizAdminGame } from './games.tsx';
+import { AdminHome, GameAdminLayout, mascotAdmin, quizAdminGame } from './games.tsx';
+import { PhraseList } from './mascot/PhraseList.tsx';
 import { MusicList } from './quiz/MusicList.tsx';
 import { PackEditor } from './quiz/PackEditor.tsx';
 import { PackList } from './quiz/PackList.tsx';
@@ -69,6 +70,11 @@ export default function AdminApp() {
           <Route path="music" element={<MusicList />} />
           <Route path="*" element={<Navigate to="packs" replace />} />
           <Route index element={<Navigate to="packs" replace />} />
+        </Route>
+        <Route path="mascot" element={<GameAdminLayout game={mascotAdmin} />}>
+          <Route path="phrases" element={<PhraseList />} />
+          <Route path="*" element={<Navigate to="phrases" replace />} />
+          <Route index element={<Navigate to="phrases" replace />} />
         </Route>
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>

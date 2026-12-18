@@ -2,6 +2,8 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import {
   AdminGameRequestSchema,
   AdminLoginSchema,
+  MascotPhraseCreateSchema,
+  MascotPhraseUpdateSchema,
   type AdminErrorCode,
   type AdminSession,
 } from '@freepotato/protocol';
@@ -18,6 +20,7 @@ import {
 import { MEDIA_BODY_LIMIT, storeMedia } from '../admin/media.ts';
 import type { Deps } from '../deps.ts';
 import type { GameAdminRelay } from '../games/admin-relay.ts';
+import { createPhrase, deletePhrase, isPhraseId, listPhrases, updatePhrase } from '../mascot.ts';
 
 const STATUS: Record<AdminErrorCode, number> = {
   ADMIN_DISABLED: 503,
@@ -47,7 +50,10 @@ export interface AdminRouteOptions {
   bucket: string;
 }
 
-/** Admin panel API under `/api/admin`: login, media upload, game content requests. */
+/**
+ * Admin panel API under `/api/admin`: login, media upload, the mascot's
+ * phrases, game content requests.
+ */
 export function registerAdminRoutes(app: FastifyInstance, options: AdminRouteOptions): void {
   const { deps, relay, password, bucket } = options;
   const enabled = password !== '';
@@ -125,6 +131,32 @@ export function registerAdminRoutes(app: FastifyInstance, options: AdminRouteOpt
           if (!stored.ok) return fail(reply, stored.error);
           return reply.code(201).send(stored.media);
         });
+
+        secured.get('/mascot/phrases', async () => ({ phrases: await listPhrases(deps.sql) }));
+
+        secured.post('/mascot/phrases', async (request, reply) => {
+          const body = MascotPhraseCreateSchema.safeParse(request.body);
+          if (!body.success) return fail(reply, 'INVALID_REQUEST');
+          return reply.code(201).send(await createPhrase(deps.sql, body.data.text));
+        });
+
+        secured.patch<{ Params: { id: string } }>('/mascot/phrases/:id', async (request, reply) => {
+          const body = MascotPhraseUpdateSchema.safeParse(request.body);
+          if (!body.success) return fail(reply, 'INVALID_REQUEST');
+          const phrase = isPhraseId(request.params.id)
+            ? await updatePhrase(deps.sql, request.params.id, body.data)
+            : null;
+          return phrase ? reply.send(phrase) : fail(reply, 'NOT_FOUND');
+        });
+
+        secured.delete<{ Params: { id: string } }>(
+          '/mascot/phrases/:id',
+          async (request, reply) => {
+            const deleted =
+              isPhraseId(request.params.id) && (await deletePhrase(deps.sql, request.params.id));
+            return deleted ? reply.code(204).send() : fail(reply, 'NOT_FOUND');
+          },
+        );
 
         secured.post<{ Params: { gameId: string } }>(
           '/games/:gameId',

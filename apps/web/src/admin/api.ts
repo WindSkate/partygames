@@ -2,10 +2,14 @@ import {
   AdminErrorBodySchema,
   AdminSessionSchema,
   MEDIA_MAX_BYTES,
+  MascotPhraseListSchema,
+  MascotPhraseSchema,
   MediaUploadResultSchema,
   QuizAdminActions,
   type AdminErrorCode,
   type AdminSession,
+  type MascotPhrase,
+  type MascotPhraseUpdate,
   type MediaKind,
   type MediaUploadResult,
   type QuizAdminAction,
@@ -66,12 +70,13 @@ async function call(path: string, init: RequestInit): Promise<unknown> {
   throw new AdminApiError(code);
 }
 
-const postJson = (path: string, data: unknown) =>
+const sendJson = (method: 'POST' | 'PATCH', path: string, data: unknown) =>
   call(path, {
-    method: 'POST',
+    method,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(data),
   });
+const postJson = (path: string, data: unknown) => sendJson('POST', path, data);
 
 export async function getSession(): Promise<AdminSession> {
   return AdminSessionSchema.parse(await call('/session', { method: 'GET' }));
@@ -105,4 +110,23 @@ export async function quizAdmin<A extends QuizAdminAction>(
 ): Promise<QuizAdminResult<A>> {
   const body = (await postJson('/games/quiz', { action, payload })) as { result?: unknown };
   return QuizAdminActions[action].result.parse(body.result) as QuizAdminResult<A>;
+}
+
+export async function listMascotPhrases(): Promise<MascotPhrase[]> {
+  return MascotPhraseListSchema.parse(await call('/mascot/phrases', { method: 'GET' })).phrases;
+}
+
+export async function createMascotPhrase(text: string): Promise<MascotPhrase> {
+  return MascotPhraseSchema.parse(await postJson('/mascot/phrases', { text }));
+}
+
+export async function updateMascotPhrase(
+  id: string,
+  change: MascotPhraseUpdate,
+): Promise<MascotPhrase> {
+  return MascotPhraseSchema.parse(await sendJson('PATCH', `/mascot/phrases/${id}`, change));
+}
+
+export async function deleteMascotPhrase(id: string): Promise<void> {
+  await call(`/mascot/phrases/${id}`, { method: 'DELETE' });
 }

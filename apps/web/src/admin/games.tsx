@@ -9,8 +9,9 @@ export interface AdminSection {
 }
 
 /**
- * Games with something to manage. Each game owns its content and its admin
- * pages; this list only connects them to the panel's navigation.
+ * Games with something to manage (and the site's own parts, like the
+ * mascot). Each owns its content and its admin pages; this list only
+ * connects them to the panel's navigation.
  */
 export interface AdminGame {
   id: string;
@@ -35,17 +36,31 @@ export const quizAdminGame: AdminGame = {
   ],
 };
 
-export const adminGames: AdminGame[] = [quizAdminGame];
+export const mascotAdmin: AdminGame = {
+  id: 'mascot',
+  title: 'Маскот',
+  sections: [
+    {
+      path: 'phrases',
+      title: 'Фразы',
+      description: 'Что маскот время от времени говорит в лобби.',
+    },
+  ],
+};
+
+export const adminGames: AdminGame[] = [quizAdminGame, mascotAdmin];
 
 /** `/admin`: every game and its sections. */
 export function AdminHome() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="font-display text-3xl font-bold">Игры</h1>
-        <p className="mt-1 text-ink/70">У каждой игры свои материалы и настройки.</p>
+        <h1 className="font-display text-3xl font-bold">Разделы</h1>
+        <p className="mt-1 text-ink/70">
+          У каждой игры свои материалы и настройки; маскот общий для всего сайта.
+        </p>
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2" aria-label="Игры">
+      <ul className="grid gap-4 sm:grid-cols-2" aria-label="Разделы">
         {adminGames.map((game) => (
           <li key={game.id} className={`${card} flex flex-col gap-4`}>
             <h2 className="font-display text-2xl font-bold">{game.title}</h2>
@@ -79,7 +94,7 @@ export function GameAdminLayout({ game }: { game: AdminGame }) {
     <div className="flex flex-col gap-6">
       <nav className="flex flex-wrap items-center gap-3" aria-label={`Разделы: ${game.title}`}>
         <Link to="/admin" className="text-sm text-ink/60 underline-offset-4 hover:underline">
-          Игры
+          Разделы
         </Link>
         <span className="text-ink/40" aria-hidden="true">
           /
