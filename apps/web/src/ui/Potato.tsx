@@ -12,13 +12,13 @@ export function Potato({ className }: { className?: string }) {
       <ellipse cx="300" cy="420" rx="11" ry="7" className="fill-spud-dark" />
       <ellipse cx="236" cy="220" rx="40" ry="48" className="fill-chalk" />
       <ellipse cx="364" cy="214" rx="44" ry="52" className="fill-chalk" />
-      <circle cx="222" cy="204" r="19" className="fill-ink" />
-      <circle cx="348" cy="196" r="21" className="fill-ink" />
-      <ellipse cx="190" cy="290" rx="30" ry="16" className="fill-radish" opacity="0.45" />
-      <ellipse cx="420" cy="284" rx="30" ry="16" className="fill-radish" opacity="0.45" />
+      <circle cx="222" cy="204" r="19" className="fill-spud-ink" />
+      <circle cx="348" cy="196" r="21" className="fill-spud-ink" />
+      <ellipse cx="190" cy="290" rx="30" ry="16" className="fill-spud-cheek" opacity="0.45" />
+      <ellipse cx="420" cy="284" rx="30" ry="16" className="fill-spud-cheek" opacity="0.45" />
       <path
         d="M262 300Q300 336 338 300"
-        className="stroke-ink"
+        className="stroke-spud-ink"
         strokeWidth="12"
         strokeLinecap="round"
         fill="none"

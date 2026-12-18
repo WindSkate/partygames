@@ -4,13 +4,16 @@
 
 @theme {
   /* Palette: a crisp-packet sticker on a living-room TV. */
-  --color-ultra: #2b3cd9;
-  --color-ink: #10195e;
+  --color-ultra: #18217a;
+  --color-ink: #070b33;
   --color-butter: #ffd54f;
   --color-spud: #e7b25c;
   --color-spud-dark: #b67d35;
+  /* The potato's face keeps its own colours whatever the palette. */
+  --color-spud-ink: #10195e;
+  --color-spud-cheek: #ff5c7a;
   --color-chalk: #f4f3ff;
-  --color-radish: #ff5c7a;
+  --color-radish: #ff6b86;
   /* Answer feedback: right and wrong. */
   --color-correct: #3ad889;
   --color-wrong: #ff5340;

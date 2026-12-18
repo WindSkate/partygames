@@ -18,7 +18,7 @@ export function JoinQr({
     QRCode.toDataURL(url, {
       margin: 1,
       width: size * 2,
-      color: { dark: '#10195e', light: '#f4f3ff' },
+      color: { dark: '#070b33', light: '#f4f3ff' },
     })
       .then((result) => {
         if (active) setDataUrl(result);

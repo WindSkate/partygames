@@ -230,15 +230,29 @@ export function Mascot({
               <ellipse cx="302" cy="118" rx="8" ry="6" className="fill-spud-dark" />
               <ellipse cx="318" cy="292" rx="11" ry="8" className="fill-spud-dark" />
               <ellipse cx="156" cy="344" rx="8" ry="5" className="fill-spud-dark" />
-              <ellipse cx="122" cy="262" rx="25" ry="14" className="fill-radish" opacity="0.5" />
-              <ellipse cx="288" cy="256" rx="25" ry="14" className="fill-radish" opacity="0.5" />
+              <ellipse
+                cx="122"
+                cy="262"
+                rx="25"
+                ry="14"
+                className="fill-spud-cheek"
+                opacity="0.5"
+              />
+              <ellipse
+                cx="288"
+                cy="256"
+                rx="25"
+                ry="14"
+                className="fill-spud-cheek"
+                opacity="0.5"
+              />
 
               <g data-part="eyesOpen">
                 <ellipse cx="160" cy="195" rx="30" ry="36" className="fill-chalk" />
                 <ellipse cx="244" cy="190" rx="33" ry="39" className="fill-chalk" />
                 <g data-part="pupils">
-                  <circle cx="164" cy="200" r="16" className="fill-ink" />
-                  <circle cx="248" cy="195" r="17" className="fill-ink" />
+                  <circle cx="164" cy="200" r="16" className="fill-spud-ink" />
+                  <circle cx="248" cy="195" r="17" className="fill-spud-ink" />
                   <circle cx="170" cy="192" r="5" className="fill-chalk" />
                   <circle cx="255" cy="186" r="5.5" className="fill-chalk" />
                 </g>
@@ -246,7 +260,7 @@ export function Mascot({
               <g data-part="eyesHappy" opacity="0">
                 <path
                   d="M134 202Q160 174 186 202M216 197Q244 167 272 197"
-                  className="stroke-ink"
+                  className="stroke-spud-ink"
                   strokeWidth="10"
                   strokeLinecap="round"
                   fill="none"
@@ -256,7 +270,7 @@ export function Mascot({
               <g data-part="brows" opacity="0">
                 <path
                   d="M128 146L186 164M218 158L276 136"
-                  className="stroke-ink"
+                  className="stroke-spud-ink"
                   strokeWidth="11"
                   strokeLinecap="round"
                 />
@@ -265,7 +279,7 @@ export function Mascot({
               <path
                 data-part="mouth"
                 d={mouthPath(0)}
-                className="fill-ink stroke-ink"
+                className="fill-spud-ink stroke-spud-ink"
                 strokeWidth="9"
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -276,7 +290,7 @@ export function Mascot({
                 cy="281"
                 rx="11"
                 ry="5"
-                className="fill-radish"
+                className="fill-spud-cheek"
                 opacity="0"
               />
             </g>
