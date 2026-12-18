@@ -35,7 +35,7 @@ function MainMenu() {
 
   return (
     <ScaledStage>
-      <div className="relative h-full overflow-hidden px-[96px] pt-[72px]">
+      <div className="relative h-full px-[96px] pt-[72px]">
         <Potato className="absolute right-[-170px] bottom-[-230px] w-[940px] -rotate-8 motion-safe:animate-rise" />
 
         <div className="relative flex flex-col">
