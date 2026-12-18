@@ -96,6 +96,34 @@ describe('joinRoom', () => {
     const rejoined = joinRoom(result, { name: 'C', playerId: 'p9', token: 't9', now: 9 });
     expect(rejoined.players.find((p) => p.id === 'p9')?.colorIndex).toBe(0);
   });
+
+  it('gives a player who left their id and colour back for their old token', () => {
+    const left = leaveRoom(withPlayers('A', 'B'), 'p0');
+    const params = { name: 'A2', playerId: 'p9', token: 't9', now: 9 };
+    const rejoined = joinRoom(left, { ...params, rejoinToken: 't0' });
+    expect(rejoined.players.find((p) => p.token === 't9')).toMatchObject({
+      id: 'p0',
+      name: 'A2',
+      colorIndex: 0,
+    });
+    // The old token works once: leaving again records the new one instead.
+    expect(rejoined.departed).toEqual([]);
+    const stranger = joinRoom(left, { ...params, rejoinToken: 'nope' });
+    expect(stranger.players.find((p) => p.token === 't9')?.id).toBe('p9');
+  });
+
+  it('gives a new colour to a returning player whose colour was taken meanwhile', () => {
+    const left = leaveRoom(withPlayers('A', 'B'), 'p0');
+    const taken = joinRoom(left, { name: 'C', playerId: 'p2', token: 't2', now: 5 });
+    const rejoined = joinRoom(taken, {
+      name: 'A',
+      playerId: 'p9',
+      token: 't9',
+      now: 9,
+      rejoinToken: 't0',
+    });
+    expect(rejoined.players.find((p) => p.id === 'p0')?.colorIndex).toBe(2);
+  });
 });
 
 describe('sessions', () => {

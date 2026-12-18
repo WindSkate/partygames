@@ -40,7 +40,7 @@ test('a full quiz: lobby, settings, five questions, results, back to lobby', asy
   const tvContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const tv = await tvContext.newPage();
   await tv.goto('/');
-  await expect(tv.getByRole('link', { name: 'Подключиться к лобби' })).toBeVisible();
+  await expect(tv.getByRole('link', { name: 'Подключись к лобби' })).toBeVisible();
   await tv.getByRole('heading', { name: 'Квиз' }).click();
   await expect(tv).toHaveURL(/\/room\/[A-Z]{4}$/);
   const code = tv.url().slice(-4);

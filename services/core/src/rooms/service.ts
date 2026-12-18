@@ -61,13 +61,23 @@ export class RoomService {
     return { room, view: await this.#deps.store.getScreenView(code) };
   }
 
-  async join(code: string, name: string): Promise<{ room: Room; playerId: string; token: string }> {
-    const playerId = generatePlayerId();
+  /** `rejoinToken`: the token of a seat this player left, to come back under the same id. */
+  async join(
+    code: string,
+    name: string,
+    rejoinToken?: string,
+  ): Promise<{ room: Room; playerId: string; token: string }> {
     const token = generateToken();
     const room = await this.#mutate(code, (current) =>
-      domain.joinRoom(current, { name, playerId, token, now: Date.now() }),
+      domain.joinRoom(current, {
+        name,
+        playerId: generatePlayerId(),
+        token,
+        now: Date.now(),
+        ...(rejoinToken ? { rejoinToken } : {}),
+      }),
     );
-    return { room, playerId, token };
+    return { room, playerId: domain.findPlayerByToken(room, token).id, token };
   }
 
   async resume(

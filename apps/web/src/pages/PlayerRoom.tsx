@@ -1,4 +1,4 @@
-import { Suspense, useCallback } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { gameModules } from '../games/registry.ts';
 import { errorMessage } from '../lib/errors.ts';
@@ -6,6 +6,7 @@ import { session } from '../lib/session.ts';
 import { request } from '../lib/socket.ts';
 import { useAction } from '../lib/useAction.ts';
 import { useWakeLock } from '../lib/wakeLock.ts';
+import { ConfirmLeave } from '../player/ConfirmLeave.tsx';
 import { PlayerLobby } from '../player/PlayerLobby.tsx';
 import { useRoomSession } from '../room/useRoomSession.ts';
 import { primaryButton, secondaryButton } from '../ui/buttons.ts';
@@ -18,6 +19,8 @@ export function PlayerRoom() {
   const { room, view, playerId, connected, error, closed } = useRoomSession('player', code);
   const navigate = useNavigate();
   const action = useAction();
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
+  const cancelLeave = useCallback(() => setConfirmingLeave(false), []);
   // Players look at the TV, not at the phone: keep the phone awake while in a room.
   useWakeLock(room !== null && !closed);
 
@@ -28,8 +31,10 @@ export function PlayerRoom() {
   const leave = async () => {
     const result = await action.run(() => request('player:leave', {}));
     if (result.ok) {
+      session.setLeftToken(code, session.getPlayerToken(code));
       session.setPlayerToken(code, null);
-      void navigate('/join');
+      // Keep the code filled in: a player who left by mistake is one tap away from coming back.
+      void navigate(`/join?code=${code}`, { replace: true });
     }
   };
 
@@ -73,6 +78,8 @@ export function PlayerRoom() {
 
   const game = gameModules[room.gameId];
   const isCaptain = room.captainId === playerId;
+  const leaveConsequence =
+    isCaptain && room.players.length > 1 ? 'Роль капитана перейдёт другому игроку.' : null;
 
   return (
     <main className="mx-auto flex min-h-full max-w-md flex-col gap-6 px-6 pt-6 pb-10">
@@ -150,11 +157,22 @@ export function PlayerRoom() {
       <button
         type="button"
         className={`${secondaryButton} mt-auto`}
-        onClick={() => void leave()}
+        onClick={() => setConfirmingLeave(true)}
         disabled={action.busy}
       >
         Выйти из комнаты
       </button>
+
+      {confirmingLeave && (
+        <ConfirmLeave
+          code={room.code}
+          consequence={leaveConsequence}
+          busy={action.busy}
+          error={action.error}
+          onConfirm={() => void leave()}
+          onCancel={cancelLeave}
+        />
+      )}
     </main>
   );
 }

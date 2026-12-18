@@ -76,7 +76,7 @@ function MainMenu() {
             to="/join"
             className="rounded-lg text-chalk underline decoration-[3px] underline-offset-[8px] outline-none hover:text-butter focus-visible:ring-[6px] focus-visible:ring-radish"
           >
-            Подключиться к лобби
+            Подключись к лобби
           </Link>
         </p>
       </div>

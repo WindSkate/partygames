@@ -36,7 +36,7 @@ export function buildManifest(
             {
               type: 'select' as const,
               id: QuizSettingIds.pack,
-              label: 'Набор вопросов',
+              label: 'Категория вопросов',
               options: packs.map((pack) => ({
                 value: pack.slug,
                 label: pack.title,

@@ -207,13 +207,28 @@ check(
 
 const phoneC = await connect();
 const viewC = watch(phoneC);
-check((await ask(phoneC, 'player:join', { code, name: 'Вера' })).ok, 'a player joins mid-game');
+const vera = await ask(phoneC, 'player:join', { code, name: 'Вера' });
+check(vera.ok, 'a player joins mid-game');
 await wait(200);
+const veraScore = viewC.view?.score;
 check(
   viewC.view?.phase === 'reveal' &&
-    viewC.view.score === Math.min(viewA.view?.score ?? NaN, resumed.view?.score ?? NaN),
+    veraScore === Math.min(viewA.view?.score ?? NaN, resumed.view?.score ?? NaN),
   'the late joiner starts with the lowest score',
 );
+await ask(phoneC, 'player:leave', {});
+await wait(100);
+const veraBack = await ask(phoneC, 'player:join', {
+  code,
+  name: 'Вера',
+  rejoinToken: vera.token as string,
+});
+await wait(200);
+check(
+  veraBack.ok && veraBack.playerId === vera.playerId,
+  'a player who left comes back under their old id with the token of their seat',
+);
+check(viewC.view?.score === veraScore, 'the returning player keeps their score');
 await ask(phoneC, 'player:leave', {});
 
 const tv2 = await connect();
