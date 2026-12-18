@@ -1,0 +1,134 @@
+{
+  "title": "Мемы",
+  "description": "Узнай мем по кадру от нейросети",
+  "style": "Recreation of a famous internet meme picture, no text, no captions. ",
+  "text": "Что это за мем?",
+  "questions": [
+    {
+      "prompt": "Simple flat cartoon: a dog in a little hat sits at a kitchen table with a coffee mug, smiling calmly while the whole room around him is on fire.",
+      "options": ["Doge", "Шлёпа", "This is fine", "Bonk"],
+      "correct": 2
+    },
+    {
+      "prompt": "Close-up meme photo of a sad grey cat crying: big shiny watery eyes, wet tear streaks running down its cheeks, trembling lip, one paw raised with a thumbs-up, plain background.",
+      "options": ["Кот в шоке", "Кот показывает лайк", "Grumpy Cat", "Кот-хлеб"],
+      "correct": 1,
+      "seed": 2
+    },
+    {
+      "prompt": "Split image: on the left two women — one crying and pointing angrily, the other holding her back; on the right a white cat sits at a dinner table behind a plate of salad, looking confused and annoyed.",
+      "options": ["Женщина кричит на кота", "Кот в шоке", "Неверный парень", "Grumpy Cat"],
+      "correct": 0
+    },
+    {
+      "prompt": "A shiba inu dog sitting sideways on a sofa, looking at the camera with a side-eye and raised eyebrows, slightly suspicious expression.",
+      "options": ["Bonk", "Шлёпа", "Капибара с апельсином", "Doge"],
+      "correct": 3
+    },
+    {
+      "prompt": "Simple cartoon: a shiba inu dog swings a wooden baseball bat and hits another shiba inu on the head, the hit dog has a funny tired face.",
+      "options": ["Doge", "This is fine", "Bonk", "Кот с огурцом"],
+      "correct": 2
+    },
+    {
+      "prompt": "A strange grey creature with a smooth bulbous seal-like body, a droopy face and human legs sits patiently on a hospital waiting bench.",
+      "options": ["Стонкс", "Ждун", "Моаи", "Шлёпа"],
+      "correct": 1
+    },
+    {
+      "prompt": "A caracal — a wild cat with smooth sandy tan fur, a white muzzle and very long black tufts on its tall pointed ears — sits on a bed and stares at the camera calmly.",
+      "options": ["Шлёпа", "Grumpy Cat", "Кот в шоке", "Ждун"],
+      "correct": 0
+    },
+    {
+      "prompt": "Close-up of a small cat with a flat face, cream and grey fur, blue eyes and a permanently scowling, grumpy downturned mouth, looking displeased.",
+      "options": ["Шлёпа", "Кот-хлеб", "Nyan Cat", "Grumpy Cat"],
+      "correct": 3
+    },
+    {
+      "prompt": "Pixel art: a grey cartoon cat with a pink pop-tart body flies through dark blue space leaving a rainbow trail, stars around.",
+      "options": ["Кот-хлеб", "Grumpy Cat", "Nyan Cat", "Trollface"],
+      "correct": 2
+    },
+    {
+      "prompt": "Black-and-white simple line drawing of a grinning mischievous face with a huge wide smile and squinting eyes, rage comic style.",
+      "options": ["Вояк", "Trollface", "Грустный Пепе", "Покерфейс"],
+      "correct": 1
+    },
+    {
+      "prompt": "Simple cartoon drawing of a sad green frog with big droopy eyes and red lips, resting its chin, melancholic.",
+      "options": ["Грустный Пепе", "Trollface", "Вояк", "Ждун"],
+      "correct": 0
+    },
+    {
+      "prompt": "Crude 3D render: a smooth bald grey mannequin head in a black suit stands in front of a stock market chart with a green arrow going up.",
+      "options": ["Галактический мозг", "Ждун", "Моаи", "Стонкс"],
+      "correct": 3
+    },
+    {
+      "prompt": "A four-panel vertical image: a small dim brain, then a brighter brain, then a glowing brain, then a whole human silhouette radiating cosmic light, no text.",
+      "options": ["Стонкс", "Неверный парень", "Галактический мозг", "Два Человека-паука"],
+      "correct": 2
+    },
+    {
+      "prompt": "Retro 1960s cartoon: two identical superheroes in red-and-blue spider suits stand in a room pointing at each other accusingly.",
+      "options": ["Неверный парень", "Два Человека-паука", "Это голубь?", "Карта «Уно реверс»"],
+      "correct": 1
+    },
+    {
+      "prompt": "1990s anime screencap: a young man with glasses holds out his hand towards a fluttering yellow butterfly, looking puzzled.",
+      "options": ["Это голубь?", "Два Человека-паука", "Галактический мозг", "This is fine"],
+      "correct": 0
+    },
+    {
+      "prompt": "Six Ghanaian pallbearers in formal suits and sunglasses dance while carrying a coffin on their shoulders on a sunny street.",
+      "options": ["Bonk", "Неверный парень", "Стонкс", "Танцующие гробовщики"],
+      "correct": 3
+    },
+    {
+      "prompt": "A cat jumps high in fright away from a green cucumber lying on the kitchen floor behind it.",
+      "options": ["Кот в шоке", "Кот-хлеб", "Кот с огурцом", "Женщина кричит на кота"],
+      "correct": 2
+    },
+    {
+      "prompt": "A patient cat with its head poked through the middle of a slice of white bread, the bread framing its face like a hat.",
+      "options": ["Nyan Cat", "Кот-хлеб", "Кот с огурцом", "Шлёпа"],
+      "correct": 1
+    },
+    {
+      "prompt": "A single giant Easter Island moai stone head in stern profile against a plain grey background, emoji-like.",
+      "options": ["Моаи", "Стонкс", "Ждун", "Покерфейс"],
+      "correct": 0
+    },
+    {
+      "prompt": "A beaver stands upright on its hind legs by a river in a forest and screams with its mouth wide open.",
+      "options": ["Кричащий сурок", "Капибара с апельсином", "Шлёпа", "Бобр, курва!"],
+      "correct": 3
+    },
+    {
+      "prompt": "Close-up of a red playing card from a popular card game: a white tilted oval in the middle with two bent arrows chasing each other in a circle, the same small symbol in the corners, on a table among other cards.",
+      "options": ["Это голубь?", "Стонкс", "Карта «Уно реверс»", "Trollface"],
+      "correct": 2
+    },
+    {
+      "prompt": "A calm capybara relaxes in a steaming hot spring with a small orange balanced on top of its head, eyes half closed.",
+      "options": ["Шлёпа", "Капибара с апельсином", "Бобр, курва!", "Doge"],
+      "correct": 1
+    },
+    {
+      "prompt": "Anime style: a yellow electric mouse creature with red cheeks and black-tipped ears stands with its mouth wide open in shock.",
+      "options": ["Удивлённый Пикачу", "Кот в шоке", "Это голубь?", "Trollface"],
+      "correct": 0
+    },
+    {
+      "prompt": "A grey cat with wide shocked eyes and an open mouth stares at the camera in disbelief, close-up.",
+      "options": ["Grumpy Cat", "Шлёпа", "Удивлённый Пикачу", "Кот в шоке"],
+      "correct": 3
+    },
+    {
+      "prompt": "Simple black-and-white MS Paint drawing of a bald man's sad face with a tear, outlined, minimal shading.",
+      "options": ["Грустный Пепе", "Trollface", "Вояк", "Покерфейс"],
+      "correct": 2
+    }
+  ]
+}

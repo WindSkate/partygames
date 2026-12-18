@@ -1,0 +1,158 @@
+{
+  "title": "Буквальные названия",
+  "description": "Названия фильмов, понятые буквально",
+  "style": "Humorous surreal photorealistic picture, no text, no captions. ",
+  "text": "Название какого фильма нарисовано буквально?",
+  "questions": [
+    {
+      "prompt": "Two angry roosters in boxing gloves fight in a smoky underground club, gentlemen in leather armchairs bet on them.",
+      "options": ["Большой куш", "Карты, деньги, два ствола", "Бойцовский клуб", "Рокки"],
+      "correct": 2
+    },
+    {
+      "prompt": "A cartoon thief in a black mask and striped shirt sits in a library reading a book with great interest, a sack of stolen goods at his feet.",
+      "options": ["Книжный вор", "Криминальное чтиво", "Бешеные псы", "Подозрительные лица"],
+      "correct": 1
+    },
+    {
+      "prompt": "Close-up of three white lambs in a meadow, each with a strip of silver duct tape over its mouth, looking innocent and quiet.",
+      "options": ["Молчание ягнят", "Тихое место", "Звонок", "Психо"],
+      "correct": 0
+    },
+    {
+      "prompt": "A large grey stone with round glasses, a long white beard and a toga, sitting in thought like Rodin's Thinker sculpture.",
+      "options": [
+        "Индиана Джонс",
+        "Мумия",
+        "Властелин колец: Братство кольца",
+        "Гарри Поттер и философский камень"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "A red devil with horns and a tail walks a fashion runway in an elegant designer dress and sunglasses, photographers flash.",
+      "options": ["Адвокат дьявола", "Константин", "Дьявол носит Prada", "Красотка"],
+      "correct": 2
+    },
+    {
+      "prompt": "Thin hungry adults in ragged clothes sit around a big board game on a table, staring hungrily at a roast chicken placed in the middle of the game board as the prize, dice in their hands.",
+      "options": ["Игры разума", "Голодные игры", "Джуманджи", "Дивергент"],
+      "correct": 1
+    },
+    {
+      "prompt": "Two pink human brains sit across a chessboard playing chess, one brain thinking hard.",
+      "options": ["Игры разума", "Голодные игры", "Начало", "Головоломка"],
+      "correct": 0
+    },
+    {
+      "prompt": "People with katanas attack a giant paper dollar banknote that tries to run away down a street.",
+      "options": [
+        "Мистер и миссис Смит",
+        "Волк с Уолл-стрит",
+        "Ограбление по-итальянски",
+        "Убить Билла"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "A spider in a business suit and tie sits at an office desk typing on a computer with four of its legs, a coffee mug.",
+      "options": ["Человек-муравей", "Муха", "Человек-паук", "Бэтмен"],
+      "correct": 2
+    },
+    {
+      "prompt": "A humanoid robot built entirely from household clothing irons: an iron as its head, irons as shoulders and feet, power cords as cables, steam puffing from its joints, standing heroically on an ironing board.",
+      "options": ["Терминатор", "Железный человек", "Робокоп", "Стальной гигант"],
+      "correct": 1
+    },
+    {
+      "prompt": "Glowing five-pointed stars with angry faces fight each other with swords in outer space.",
+      "options": ["Звёздные войны", "Звёздный путь", "Война миров", "Звёздная пыль"],
+      "correct": 0
+    },
+    {
+      "prompt": "A man in a cowboy hat dances a ballroom waltz with a grey wolf on the prairie at sunset, more wolves dance in pairs behind.",
+      "options": ["Волк с Уолл-стрит", "Грязные танцы", "Последний из могикан", "Танцы с волками"],
+      "correct": 3
+    },
+    {
+      "prompt": "A big grey wolf in an expensive suit shouts into a telephone on a crowded stock exchange trading floor, charts on screens.",
+      "options": ["Танцы с волками", "Игра на понижение", "Волк с Уолл-стрит", "Уолл-стрит"],
+      "correct": 2
+    },
+    {
+      "prompt": "A cartoon number one character with arms, legs and a face sits all alone in a big empty house, looking out of the window.",
+      "options": ["Изгой", "Один дома", "Ночь в музее", "Мальчишник в Вегасе"],
+      "correct": 1
+    },
+    {
+      "prompt": "A man in pyjamas flies with arms spread wide over a cuckoo bird's nest on a tree, the cuckoo looks up surprised.",
+      "options": ["Пролетая над гнездом кукушки", "Птицы", "Полёт", "Леон"],
+      "correct": 0
+    },
+    {
+      "prompt": "A Southern plantation lady in a crinoline dress, a gentleman, chairs and a piano are blown away into the sky by a strong wind.",
+      "options": [
+        "Твистер",
+        "Мэри Поппинс, до свидания",
+        "Волшебник страны Оз",
+        "Унесённые ветром"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "A long bright green road stretches to the horizon, a road sign shows a single mile marker, a prisoner walks along it.",
+      "options": ["Маска", "Побег из Шоушенка", "Зелёная миля", "Дорога"],
+      "correct": 2
+    },
+    {
+      "prompt": "A red anatomical human heart with floppy dog ears, a wagging dog tail and four little paws sits on a doormat like a loyal puppy, a dog bowl next to it.",
+      "options": [
+        "Храброе сердце",
+        "Собачье сердце",
+        "Хатико: Самый верный друг",
+        "Белый Бим Чёрное ухо"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "Elegant gentlemen in top hats and tailcoats each hold a lucky horseshoe and a four-leaf clover, a black cat walks away.",
+      "options": ["Джентльмены удачи", "Джентльмены", "Большой куш", "Бриллиантовая рука"],
+      "correct": 0
+    },
+    {
+      "prompt": "A human hand made entirely of sparkling cut diamond lying on a velvet jewelry cushion.",
+      "options": [
+        "Кавказская пленница",
+        "Операция «Ы» и другие приключения Шурика",
+        "Джентльмены удачи",
+        "Бриллиантовая рука"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "A red anatomical heart frozen solid inside a block of ice on a plate, frost all around.",
+      "options": ["Ледниковый период", "Сердце дракона", "Холодное сердце", "Храброе сердце"],
+      "correct": 2
+    },
+    {
+      "prompt": "A cartoon red heart with arms and legs in a Scottish kilt, with blue war paint, raises a sword and shouts a battle cry.",
+      "options": ["Холодное сердце", "Храброе сердце", "Сердце дракона", "Гладиатор"],
+      "correct": 1
+    },
+    {
+      "prompt": "A tiny man runs along the sharp edge of a giant shiny razor blade, sparks around his feet.",
+      "options": ["Бегущий по лезвию", "Бегущий человек", "Беги, Лола, беги", "Мачете"],
+      "correct": 0
+    },
+    {
+      "prompt": "A baby being baptized over a church font, the godfather holding the baby wears a black tuxedo and a red rose, men in fedoras stand behind.",
+      "options": ["Отец невесты", "Святые из Бундока", "Однажды в Америке", "Крёстный отец"],
+      "correct": 3
+    },
+    {
+      "prompt": "A huge old hand saw with a wooden handle hangs menacingly in a dim, dirty, old tiled bathroom, a rusty chain lies on the floor.",
+      "options": ["Сияние", "Пятница, 13-е", "Пила", "Кошмар на улице Вязов"],
+      "correct": 2
+    }
+  ]
+}

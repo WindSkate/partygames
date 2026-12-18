@@ -52,7 +52,7 @@ $env:ADMIN_PASSWORD = Read-Host "VPS admin password"
 ```
 
 ```powershell
-foreach ($p in "movie-frames","movie-trivia","series-frames","series-trivia","games-frames","games-trivia","anime-frames","anime-trivia","cities-frames") { npm run quiz-gen -- "content/quiz/$p.json" --upload --site https://freepotato.org }
+foreach ($p in "movie-frames","movie-trivia","series-frames","series-trivia","games-frames","games-trivia","anime-frames","anime-trivia","cities-frames","general","cartoons-frames","soviet-cartoons-frames","memes-frames","movies-restyled","literal-titles") { npm run quiz-gen -- "content/quiz/$p.json" --upload --site https://freepotato.org }
 ```
 
 ```powershell
@@ -101,6 +101,15 @@ Their questions never name the work: the player has to recognize it from the
 frame first. Re-upload such a
 pack after re-rolling a frame it uses. Only append questions to a pack whose
 frames are referenced, so the numbers stay stable.
+
+### Text-only questions and the seed pack
+
+A question with neither `prompt` nor `image` is text-only. The general pack
+"Обо всём понемногу" lives in `content/quiz/general.json` this way, with an
+image only where it helps (animals, instruments, dishes). Its seed
+`services/game-quiz/seed/general.json` is inserted only into an empty
+database and stays short; uploading the spec replaces the seeded pack by its
+title.
 
 ### Renaming a pack
 
@@ -165,7 +174,15 @@ gets some.
 
 ### Recognize the work
 
-- **Угадай фильм по кадру** — done: `content/quiz/movie-frames.json`.
+Done, as easy/hard pairs where noted (see "Reusing frames of another
+pack"): films (`movie-frames` / `movie-trivia`), series, games, anime
+(`*-frames` / `*-trivia`), cities, cartoons (`cartoons-frames`), Soviet
+cartoons (`soviet-cartoons-frames`), memes (`memes-frames`), the general pack
+with a few pictures (`general`).
+
+Meme packs recreate the composition of a meme, never the face of a real
+person: memes that only work through someone's face (Harold, Drake) are out.
+
 - **Угадай советский фильм** — a separate, harder pack of Soviet classics
   (Гайдай, Рязанов, Данелия, Тарковский). Prompts: 1960s–80s Soviet film
   colour, everyday life details.
@@ -173,9 +190,9 @@ gets some.
   the desert, a throne of swords, a coffee shop with an orange sofa, a 1980s
   small town and a boy on a bike at night, Russian series (Слово пацана,
   Интерны, Кухня, Универ). Style: "TV series still".
-- **Угадай мультфильм** — animated films and Soviet cartoons re-imagined as
-  live-action photos (Ну, погоди!, Простоквашино, Ёжик в тумане, Pixar,
-  Disney). The live-action twist is itself the fun part.
+- **Мультфильмы вживую** — cartoons re-imagined as live-action photos
+  (Ну, погоди!, Простоквашино, Pixar). The plain cartoon packs exist; this
+  twist would be a harder sequel.
 - **Угадай игру** — iconic video game moments rendered as realistic photos or
   as game screenshots: a plumber's pipe and mushroom world, falling coloured
   blocks, a crowbar in a research facility, a cube-world landscape, a battle
@@ -193,9 +210,11 @@ gets some.
 
 ### Twisted visuals
 
-- **Фильм в другом жанре** — a famous film's scene in a different style:
-  "as a 1950s Soviet propaganda poster", "as a Renaissance oil painting",
-  "as a children's crayon drawing", "as a Lego set". Harder and funnier.
+- **Кино-перевёртыши** — done: `movies-restyled.json`, a famous scene in a
+  foreign style (Palekh miniature, ukiyo-e, cave painting, pixel art).
+- **Буквальные названия** — done: `literal-titles.json`, a film title drawn
+  literally (roosters in a fight club, a hand of diamond). Best for titles
+  whose words make a picture; a sequel could do songs or books.
 - **Персонаж в жанре нуар / аниме / пиксель-арт** — same idea per character
   type, suggested by props (no exact designs).
 - **Угадай по эмодзи-сцене** — the plot of a film as a scene made of plush
@@ -215,6 +234,10 @@ gets some.
 ### Mechanics worth adding later
 
 These need engine or UI work, so they are separate tasks:
+
+- **Two options**: the engine always shows four. A two-option question
+  unlocks **Правда или ложь** (an unbelievable fact, a picture of it, true or
+  false) and "which of two" duels.
 
 - **Progressive reveal**: the image starts blurred or pixelated and sharpens
   over the timer; faster answers score more.

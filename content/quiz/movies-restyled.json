@@ -1,0 +1,153 @@
+{
+  "title": "Кино-перевёртыши",
+  "description": "Узнай фильм в непривычном стиле",
+  "style": "No text, no captions. ",
+  "text": "Какой это фильм?",
+  "questions": [
+    {
+      "prompt": "8-bit pixel art: on the bow of a giant ocean liner at sunset a woman stands with her arms spread wide, a man holding her waist.",
+      "options": ["Пираты Карибского моря", "Великий Гэтсби", "Титаник", "Пёрл-Харбор"],
+      "correct": 2
+    },
+    {
+      "prompt": "As a 1970s Soviet cartoon: a man in a long black coat and sunglasses bends backwards dodging bullets on a rooftop, the bullets leave ripples in the air.",
+      "options": ["Начало", "Матрица", "Эквилибриум", "Особое мнение"],
+      "correct": 1
+    },
+    {
+      "prompt": "Russian Palekh lacquer miniature painting on a black lacquered box, gold ornament border: a villain in a black helmet-mask and black cape with a red glowing sword-beam duels a young hero in white robes with a blue glowing sword-beam, a grey spherical space station in the starry sky.",
+      "options": ["Звёздные войны", "Звёздный путь", "Дюна", "Стражи Галактики"],
+      "correct": 0
+    },
+    {
+      "prompt": "A child's crayon drawing: a huge tyrannosaurus chases a jeep through the jungle, a tall electric fence, a helicopter.",
+      "options": ["Кинг-Конг", "Годзилла", "Затерянный мир", "Парк юрского периода"],
+      "correct": 3
+    },
+    {
+      "prompt": "Ancient Egyptian wall painting style: a boy with round glasses and a lightning scar flies on a broomstick with a wand, a white owl, a castle with towers.",
+      "options": ["Властелин колец", "Хроники Нарнии", "Гарри Поттер", "Перси Джексон"],
+      "correct": 2
+    },
+    {
+      "prompt": "Little plastic toy brick figures: a grey wizard with a staff stands on a narrow stone bridge facing a giant fire demon, small figures run behind.",
+      "options": ["Гарри Поттер", "Властелин колец", "Хроники Нарнии", "Король Артур"],
+      "correct": 1
+    },
+    {
+      "prompt": "Japanese ukiyo-e woodblock print: a huge great white shark with wide open jaws full of teeth rises vertically from the deep towards a lone tiny swimmer at the surface, a big curling wave, a small fishing boat.",
+      "options": ["Челюсти", "Глубокое синее море", "Мег: Монстр глубины", "Пираньи"],
+      "correct": 0
+    },
+    {
+      "prompt": "Renaissance oil portrait in a gilded frame: a stern man in a black leather jacket and sunglasses, half of his face torn open revealing a metal skull with a red glowing eye.",
+      "options": ["Робокоп", "Хищник", "Чужой", "Терминатор"],
+      "correct": 3
+    },
+    {
+      "prompt": "Church stained-glass window: a small boy with his hands on his cheeks screaming in front of a Christmas tree, two burglars at the door.",
+      "options": ["Гринч — похититель Рождества", "Полярный экспресс", "Один дома", "Санта-Клаус"],
+      "correct": 2
+    },
+    {
+      "prompt": "Claymation plasticine figures: a man in a black suit and a woman with a black bob haircut dance the twist on a stage in a retro 1950s diner.",
+      "options": [
+        "Лихорадка субботнего вечера",
+        "Криминальное чтиво",
+        "Грязные танцы",
+        "Бешеные псы"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "Cute watercolor children's book with animal characters: an old bulldog in a tuxedo with a red rose in his lapel strokes a cat at a dim wooden desk, men in hats kiss his paw.",
+      "options": ["Крёстный отец", "Лицо со шрамом", "Славные парни", "Однажды в Америке"],
+      "correct": 0
+    },
+    {
+      "prompt": "Soviet constructivist propaganda poster: a steel sports car with gull-wing doors leaves trails of fire, a wild-haired old scientist and a teenager in a puffy vest.",
+      "options": ["Кин-дза-дза!", "Терминатор", "Гостья из будущего", "Назад в будущее"],
+      "correct": 3
+    },
+    {
+      "prompt": "Medieval tapestry: four men with heavy backpack devices shoot beams at a giant smiling marshmallow man walking through a city.",
+      "options": ["Люди в чёрном", "Каспер", "Охотники за привидениями", "Битлджус"],
+      "correct": 2
+    },
+    {
+      "prompt": "Japanese anime style: a boy on a bicycle with a small wrinkly alien in the front basket flies across a huge full moon over a forest.",
+      "options": ["Близкие контакты третьей степени", "Инопланетянин", "Супер 8", "Бамблби"],
+      "correct": 1
+    },
+    {
+      "prompt": "Prehistoric cave painting with ochre on rock: a giant ape on top of a tall tower swats at small biplanes circling around it.",
+      "options": ["Кинг-Конг", "Годзилла", "Тихоокеанский рубеж", "Рэмпейдж"],
+      "correct": 0
+    },
+    {
+      "prompt": "Japanese anime style: a tsar in heavy golden royal robes and a crown stands confused in a 1970s Soviet apartment next to a homemade time machine, a house manager in a suit.",
+      "options": [
+        "Кин-дза-дза!",
+        "Гостья из будущего",
+        "Джентльмены удачи",
+        "Иван Васильевич меняет профессию"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "American pop-art comic book panel with halftone dots: a man with a white plaster cast on his arm on a Soviet seaside promenade, smugglers in hats watch him.",
+      "options": [
+        "Операция «Ы» и другие приключения Шурика",
+        "Джентльмены удачи",
+        "Бриллиантовая рука",
+        "Кавказская пленница"
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "Van Gogh painting style with swirling brush strokes: identical Soviet apartment blocks under a snowy night sky, a man with a fur hat and a birch bath broom asleep in a taxi.",
+      "options": [
+        "Москва слезам не верит",
+        "Ирония судьбы, или С лёгким паром!",
+        "Служебный роман",
+        "Карнавальная ночь"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "Cute kawaii pastel children's cartoon: twin girls in matching blue dresses holding hands at the end of a hotel corridor with a hexagon-patterned carpet, a boy on a tricycle.",
+      "options": ["Сияние", "Оно", "Заклятие", "Астрал"],
+      "correct": 0
+    },
+    {
+      "prompt": "A tiny diorama made of knitted wool: tall slender blue-skinned humanoid people with yellow eyes, long black braids and tails ride bright winged dragon-like creatures over floating mountains with waterfalls, a glowing jungle below.",
+      "options": ["Дюна", "Джон Картер", "Звёздные войны", "Аватар"],
+      "correct": 3
+    },
+    {
+      "prompt": "Chinese ink wash painting: a pirate captain with dreadlocks, a red bandana and kohl-rimmed eyes stands on top of a sinking ship's mast.",
+      "options": ["Остров сокровищ", "Капитан Крюк", "Пираты Карибского моря", "Хозяин морей"],
+      "correct": 2
+    },
+    {
+      "prompt": "16-bit pixel art: a man in a white suit sits on a bus stop bench holding a box of chocolates, a white feather floats in the air.",
+      "options": ["Человек дождя", "Форрест Гамп", "Зелёная миля", "Большой Лебовски"],
+      "correct": 1
+    },
+    {
+      "prompt": "Persian miniature painting: monstrous war trucks chase each other across a desert, a guitarist on a truck plays a flame-throwing guitar.",
+      "options": ["Безумный Макс: Дорога ярости", "Дюна", "Водный мир", "Книга Илая"],
+      "correct": 0
+    },
+    {
+      "prompt": "Ancient Greek red-figure vase painting: a warrior in an arena raises his sword, the emperor in the stands holds his thumb sideways, crowds cheer.",
+      "options": ["Троя", "300 спартанцев", "Бен-Гур", "Гладиатор"],
+      "correct": 3
+    },
+    {
+      "prompt": "Cute children's picture book watercolor: a young man in a knitted sweater with headphones and a portable CD player walks along a St Petersburg embankment.",
+      "options": ["Бумер", "Жмурки", "Брат", "Сёстры"],
+      "correct": 2
+    }
+  ]
+}

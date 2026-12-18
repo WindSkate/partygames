@@ -3,7 +3,8 @@
  * (Flux.1 dev, or an SDXL checkpoint named in the spec), then optionally uploads it through the admin API.
  *
  * A pack spec (`content/quiz/*.json`) holds the questions plus, for each one,
- * the text prompt of its image. Images are cached in `.data/quiz-gen/<pack>/`
+ * the text prompt of its image (or none: a text-only question, so a seed pack
+ * such as `services/game-quiz/seed/general.json` uploads the same way). Images are cached in `.data/quiz-gen/<pack>/`
  * keyed by prompt and seed, so a rerun only renders what changed; change a
  * question's `seed` to get a different take on the same prompt.
  *
@@ -44,7 +45,7 @@ const SpecSchema = z.object({
     .array(
       z
         .object({
-          /** What to render; or else `image`. */
+          /** What to render; or else `image`; neither makes a text-only question. */
           prompt: z.string().trim().min(1).optional(),
           /**
            * Reuses the rendered image of another pack's question instead of
@@ -65,8 +66,8 @@ const SpecSchema = z.object({
             .max(QUIZ_OPTION_COUNT - 1),
           seed: z.number().int().min(0).default(1),
         })
-        .refine((question) => (question.prompt === undefined) !== (question.image === undefined), {
-          message: 'A question needs either a prompt or an image reference',
+        .refine((question) => question.prompt === undefined || question.image === undefined, {
+          message: 'A question takes a prompt or an image reference, not both',
         }),
     )
     .min(1)
@@ -236,7 +237,7 @@ function imageFile(index: number, prompt: string, seed: number): string {
 
 const only = values.only ? new Set(values.only.split(',').map((n) => Number(n) - 1)) : null;
 const cached = new Set(await readdir(cacheDir));
-const images: string[] = [];
+const images: (string | null)[] = [];
 
 /** The cached image of question `<n>` of another pack (`<pack>/<n>`). */
 async function referencedImage(reference: string): Promise<string> {
@@ -255,7 +256,11 @@ for (const [index, question] of spec.questions.entries()) {
     images.push(await referencedImage(question.image));
     continue;
   }
-  const prompt = question.prompt!;
+  const prompt = question.prompt;
+  if (prompt === undefined) {
+    images.push(null);
+    continue;
+  }
   const file = imageFile(index, prompt, question.seed);
   images.push(path.join(cacheDir, file));
   if (cached.has(file) || (only && !only.has(index))) continue;
@@ -269,8 +274,9 @@ for (const [index, question] of spec.questions.entries()) {
   console.log(`#${index + 1} ${question.options[question.correct]}: ${file} (${seconds}s)`);
 }
 
-const missing = images.filter((file) => !existsSync(file));
-console.log(`Images in ${cacheDir}; ${images.length - missing.length}/${images.length} ready.`);
+const wanted = images.filter((file) => file !== null);
+const missing = wanted.filter((file) => !existsSync(file));
+console.log(`Images in ${cacheDir}; ${wanted.length - missing.length}/${wanted.length} ready.`);
 
 // ---- Upload ------------------------------------------------------------------
 
@@ -303,8 +309,12 @@ if (values.upload) {
       })) as { result: unknown }
     ).result;
 
-  const keys: string[] = [];
+  const keys: (string | null)[] = [];
   for (const file of images) {
+    if (file === null) {
+      keys.push(null);
+      continue;
+    }
     const uploaded = (await admin('/media', {
       method: 'POST',
       headers: { 'content-type': 'image/png' },
@@ -323,7 +333,7 @@ if (values.upload) {
         text,
         options: question.options,
         correct: question.correct,
-        image: keys[index],
+        image: keys[index] ?? null,
         audio: null,
       };
     }),

@@ -1,0 +1,238 @@
+{
+  "title": "Советские мультфильмы",
+  "description": "Узнай мультфильм по кадру от нейросети",
+  "style": "Still frame from a classic Soviet animated film by Soyuzmultfilm, retro film grain, muted vintage colors. ",
+  "text": "Что это за мультфильм?",
+  "questions": [
+    {
+      "prompt": "A hooligan wolf with a cigarette rides a motorcycle chasing a small white hare along a city street, flat 1970s cel animation.",
+      "options": [
+        "Бременские музыканты",
+        "Котёнок по имени Гав",
+        "Ну, погоди!",
+        "Каникулы Бонифация"
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "A round brown teddy bear covered in mud floats up to a beehive on a blue balloon, a piglet below, flat paper cutout animation look with simple shapes.",
+      "options": ["Умка", "Винни-Пух", "Малыш и Карлсон", "Ёжик в тумане"],
+      "correct": 1
+    },
+    {
+      "prompt": "A small hedgehog with a bundle wanders through thick white fog at night, a white horse looms out of the mist, soft layered painted animation.",
+      "options": ["Ёжик в тумане", "Винни-Пух", "Как Львёнок и Черепаха пели песню", "Крошка Енот"],
+      "correct": 0
+    },
+    {
+      "prompt": "A fat striped cat in a scarf, a shaggy brown dog and a serious boy in a knitted hat stand by a wooden village house, a postman with a bag on a bicycle.",
+      "options": [
+        "Котёнок по имени Гав",
+        "Приключения кота Леопольда",
+        "Пёс в сапогах",
+        "Трое из Простоквашино"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "Stop-motion puppets: a small brown furry creature with huge round ears and a green crocodile in a hat and coat playing an accordion sit on a bench.",
+      "options": ["Варежка", "Пластилиновая ворона", "Крокодил Гена", "Малыш и Карлсон"],
+      "correct": 2
+    },
+    {
+      "prompt": "A long-haired troubadour in red trousers, a donkey, a dog, a cat and a rooster travel on a wooden wagon down a country road, groovy 1960s animation.",
+      "options": ["Летучий корабль", "Бременские музыканты", "Ну, погоди!", "Пиф-паф, ой-ой-ой!"],
+      "correct": 1
+    },
+    {
+      "prompt": "A plump little man with a propeller on his back sits on a city rooftop next to a small boy, jam jars around, simple watercolor-like animation.",
+      "options": ["Малыш и Карлсон", "Приключения Буратино", "Винни-Пух", "Тайна третьей планеты"],
+      "correct": 0
+    },
+    {
+      "prompt": "A retro round spaceship lands on an alien planet with strange plants, a girl in a space suit and a tall talking bird, 1980s Soviet sci-fi animation.",
+      "options": [
+        "Остров сокровищ",
+        "Приключения капитана Врунгеля",
+        "Летучий корабль",
+        "Тайна третьей планеты"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "Eccentric pirates with peg legs and a gentleman doctor in a wig laughing loudly on a ship deck, wild exaggerated 1980s Ukrainian animation style.",
+      "options": [
+        "Приключения капитана Врунгеля",
+        "Бременские музыканты",
+        "Остров сокровищ",
+        "Летучий корабль"
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "A tiny sailing yacht crewed by a short old captain with a pipe and a very tall lanky mate, stormy sea, 1970s comic animation.",
+      "options": [
+        "Остров сокровищ",
+        "Приключения капитана Врунгеля",
+        "Летучий корабль",
+        "Тайна третьей планеты"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "A kind ginger cat in a bow tie looks out of a window, two mischievous mice — a grey fat one and a thin white one — with a slingshot below.",
+      "options": [
+        "Приключения кота Леопольда",
+        "Трое из Простоквашино",
+        "Котёнок по имени Гав",
+        "Ну, погоди!"
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "A tiny grey kitten and a big-eared puppy sit together on a rooftop in the rain waiting for a thunderstorm, simple flat animation.",
+      "options": [
+        "Приключения кота Леопольда",
+        "Варежка",
+        "Трое из Простоквашино",
+        "Котёнок по имени Гав"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "Stop-motion: a little girl in a winter coat walks on a snowy yard holding a leash, at the end of the leash a red knitted mitten that turned into a puppy.",
+      "options": ["Котёнок по имени Гав", "Умка", "Варежка", "Крокодил Гена"],
+      "correct": 2
+    },
+    {
+      "prompt": "A white polar bear cub and his mother lie on an ice floe under a starry arctic night sky with the northern lights, soft painted animation.",
+      "options": ["Мама для мамонтёнка", "Умка", "Ёжик в тумане", "Винни-Пух"],
+      "correct": 1
+    },
+    {
+      "prompt": "A boy with long black hair in the jungle with a sleek black panther and a huge grey bear, stylized angular 1970s animation, deep green colors.",
+      "options": ["Маугли", "Каникулы Бонифация", "Умка", "38 попугаев"],
+      "correct": 0
+    },
+    {
+      "prompt": "A circus lion in a striped swimsuit plays with small African children in the jungle, bright naive colors, 1960s Soviet animation.",
+      "options": [
+        "Маугли",
+        "38 попугаев",
+        "Как Львёнок и Черепаха пели песню",
+        "Каникулы Бонифация"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "A small lion cub and a big old turtle lie side by side in the sun on a river bank singing, simple sunny animation.",
+      "options": [
+        "Каникулы Бонифация",
+        "Крошка Енот",
+        "Как Львёнок и Черепаха пели песню",
+        "Ёжик в тумане"
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "A little raccoon looks angrily at its own reflection in a pond at night, a full moon above, simple watercolor animation.",
+      "options": ["Как Львёнок и Черепаха пели песню", "Крошка Енот", "Умка", "Варежка"],
+      "correct": 1
+    },
+    {
+      "prompt": "Plasticine claymation: a black clay crow with a piece of cheese sits on a tree, a clay fox below, a painter's brush shaping clay.",
+      "options": ["Пластилиновая ворона", "Падал прошлогодний снег", "Крокодил Гена", "Варежка"],
+      "correct": 0
+    },
+    {
+      "prompt": "Plasticine claymation: a silly bearded peasant in a fur hat with an axe wanders a snowy winter forest looking for a New Year tree.",
+      "options": [
+        "Пластилиновая ворона",
+        "Жил-был пёс",
+        "Двенадцать месяцев",
+        "Падал прошлогодний снег"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "An old shaggy dog and a skinny wolf sit at a Ukrainian village wedding feast table at night, the wolf full and happy, folk-art animation style.",
+      "options": ["Падал прошлогодний снег", "Ну, погоди!", "Жил-был пёс", "Бременские музыканты"],
+      "correct": 2
+    },
+    {
+      "prompt": "A wooden flying ship with sails soars over a fairytale Russian kingdom, a young chimney sweep and a princess on board, a water spirit sings below in a swamp.",
+      "options": [
+        "Бременские музыканты",
+        "Летучий корабль",
+        "Конёк-Горбунок",
+        "Вовка в Тридевятом царстве"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "A cold beautiful ice queen in a white sleigh carries a frozen boy through a snowstorm, elegant 1950s Soviet classic animation.",
+      "options": ["Снежная королева", "Двенадцать месяцев", "Аленький цветочек", "Летучий корабль"],
+      "correct": 0
+    },
+    {
+      "prompt": "A girl in a shawl with a basket stands by a bonfire in a snowy winter forest at night, twelve men of different ages in cloaks sit around the fire, 1950s classic animation.",
+      "options": ["Снежная королева", "Аленький цветочек", "Снегурочка", "Двенадцать месяцев"],
+      "correct": 3
+    },
+    {
+      "prompt": "A small fluffy baby mammoth floats on an ice floe across a warm sea towards Africa, singing, a walrus waves, soft 1980s animation.",
+      "options": ["Умка", "Крошка Енот", "Мама для мамонтёнка", "Варежка"],
+      "correct": 2
+    },
+    {
+      "prompt": "A cheerful wooden puppet boy with a very long pointed nose and a striped cap, a big bearded puppet theatre owner with a whip in the background.",
+      "options": [
+        "Чиполлино",
+        "Приключения Буратино",
+        "Приключения Незнайки и его друзей",
+        "Пиф-паф, ой-ой-ой!"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "A small boy shaped like an onion and an angry red tomato nobleman in a garden town of vegetable people, 1960s Soviet animation.",
+      "options": [
+        "Чиполлино",
+        "Приключения Буратино",
+        "Приключения Незнайки и его друзей",
+        "Летучий корабль"
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "Puppet animation: a tiny boy in a wide blue hat and yellow trousers with other tiny people prepares a hot-air balloon in a flower town.",
+      "options": [
+        "Чиполлино",
+        "Приключения Буратино",
+        "Малыш и Карлсон",
+        "Приключения Незнайки и его друзей"
+      ],
+      "correct": 3
+    },
+    {
+      "prompt": "A lazy schoolboy watches two identical burly fellows jump out of a magic chest to do his work, a fairytale kingdom, 1960s Soviet animation.",
+      "options": [
+        "Летучий корабль",
+        "Сказка о царе Салтане",
+        "Вовка в Тридевятом царстве",
+        "Бременские музыканты"
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "A long boa constrictor lies on the jungle grass while a parrot, a monkey and a baby elephant measure it in parrots, flat bright 1970s animation.",
+      "options": [
+        "Каникулы Бонифация",
+        "38 попугаев",
+        "Маугли",
+        "Как Львёнок и Черепаха пели песню"
+      ],
+      "correct": 1
+    }
+  ]
+}

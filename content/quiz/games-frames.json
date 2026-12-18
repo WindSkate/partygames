@@ -1,7 +1,7 @@
 {
   "title": "Игры (изи)",
   "formerTitles": ["Угадай игру по кадру"],
-  "description": "Разминка: узнайте игру по кадру, нарисованному нейросетью.",
+  "description": "Узнай игру по кадру от нейросети",
   "text": "Что это за игра?",
   "style": "Video game screenshot, high quality, highly detailed, no HUD, no text, no captions, no watermark, no logos.",
   "questions": [

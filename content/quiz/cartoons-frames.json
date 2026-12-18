@@ -1,0 +1,168 @@
+{
+  "title": "Мультфильмы",
+  "description": "Узнай мультфильм по кадру от нейросети",
+  "style": "Still frame from an animated film. ",
+  "text": "Что это за мультфильм?",
+  "questions": [
+    {
+      "prompt": "3D animation: a pull-string cowboy rag doll with a brown hat and a space ranger action figure in a white, green and purple suit stand on a child's bed, wallpaper with blue sky and clouds.",
+      "options": ["ВАЛЛ-И", "Головоломка", "История игрушек", "Тачки"],
+      "correct": 2
+    },
+    {
+      "prompt": "3D animation: a big green ogre with trumpet-shaped ears and a chatty grey donkey walk through a misty swamp past an outhouse.",
+      "options": ["Мадагаскар", "Шрек", "Кунг-фу панда", "Как приручить дракона"],
+      "correct": 1
+    },
+    {
+      "prompt": "2D hand-drawn animation: a wise old baboon holds a newborn lion cub high above a rocky cliff at sunrise, herds of savanna animals bow below.",
+      "options": ["Король Лев", "Книга джунглей", "Мадагаскар", "Зверополис"],
+      "correct": 0
+    },
+    {
+      "prompt": "3D animation underwater: a small orange clownfish with white stripes and a chatty blue tang fish swim past a colorful coral reef, sea turtles in the distance.",
+      "options": ["Русалочка", "Подводная братва", "Моана", "В поисках Немо"],
+      "correct": 3
+    },
+    {
+      "prompt": "3D animation: a small wooden house lifted into the sky by thousands of colorful balloons, a grumpy old man with square glasses on the porch, clouds around.",
+      "options": ["Рататуй", "Корпорация монстров", "Вверх", "Головоломка"],
+      "correct": 2
+    },
+    {
+      "prompt": "3D animation: a young queen with a platinum blonde braid in a sparkling ice-blue gown raises an ice palace on a snowy mountain, a little cheerful snowman nearby.",
+      "options": ["Рапунцель: Запутанная история", "Холодное сердце", "Храбрая сердцем", "Золушка"],
+      "correct": 1
+    },
+    {
+      "prompt": "3D animation: a frantic prehistoric squirrel with huge eyes and sabre teeth clutches an acorn on the edge of an ice cliff, glaciers behind.",
+      "options": ["Ледниковый период", "Земля до начала времён", "Мадагаскар", "Лесная братва"],
+      "correct": 0
+    },
+    {
+      "prompt": "3D animation: a lion, a zebra, a giraffe and a hippo climb out of wooden crates on a tropical beach, four penguins salute nearby.",
+      "options": ["Король Лев", "Зверополис", "Ледниковый период", "Мадагаскар"],
+      "correct": 3
+    },
+    {
+      "prompt": "3D animation: a chubby giant panda in a clumsy kung fu pose in a Chinese temple courtyard, a tiny old red panda master with a staff watches.",
+      "options": ["Мулан", "Шрек", "Кунг-фу панда", "Ниндзяго"],
+      "correct": 2
+    },
+    {
+      "prompt": "3D animation: a skinny viking boy rides a sleek black dragon with big green cat eyes and a prosthetic tail fin above stormy northern sea cliffs.",
+      "options": ["Храбрая сердцем", "Как приручить дракона", "Шрек", "Эпик"],
+      "correct": 1
+    },
+    {
+      "prompt": "3D animation: a small grey rat in a busy Paris restaurant kitchen, hiding under a clumsy young cook's tall white chef hat and steering him by his hair.",
+      "options": ["Рататуй", "Смывайся!", "Стюарт Литтл", "Леди и Бродяга"],
+      "correct": 0
+    },
+    {
+      "prompt": "3D animation: a huge furry blue monster with purple spots and a small round green one-eyed monster stand in a factory where closet doors move on overhead conveyors.",
+      "options": ["Монстры на каникулах", "Гадкий я", "Головоломка", "Корпорация монстров"],
+      "correct": 3
+    },
+    {
+      "prompt": "3D animation: a small rusty boxy trash-compacting robot with binocular eyes among skyscrapers of stacked trash, a sleek white egg-shaped robot hovers next to it.",
+      "options": ["Железный гигант", "Роботы", "ВАЛЛ-И", "Город героев"],
+      "correct": 2
+    },
+    {
+      "prompt": "3D animation: a crowd of small yellow capsule-shaped creatures in blue overalls and goggles cheer in an underground lab, a bald villain with a long pointy nose and a striped scarf.",
+      "options": ["Мегамозг", "Гадкий я", "Монстры против пришельцев", "Миньоны: Грювитация"],
+      "correct": 1
+    },
+    {
+      "prompt": "3D animation: a small grey rabbit police officer in a blue uniform and a sly red fox in a green Hawaiian shirt in a big city populated by animals.",
+      "options": ["Зверополис", "Робин Гуд", "Тайная жизнь домашних животных", "Мадагаскар"],
+      "correct": 0
+    },
+    {
+      "prompt": "3D animation: a red race car with eyes on its windshield and a rusty buck-toothed tow truck in a sleepy desert town on Route 66.",
+      "options": ["Самолёты", "Турбо", "Робинзон", "Тачки"],
+      "correct": 3
+    },
+    {
+      "prompt": "3D animation: five colorful little emotion characters — a glowing yellow girl, a blue sad girl, a red angry man, a purple nervous man and a green girl — stand at a glowing control console.",
+      "options": ["Душа", "Тролли", "Головоломка", "Корпорация монстров"],
+      "correct": 2
+    },
+    {
+      "prompt": "3D animation: a boy with a white guitar walks over a bridge made of orange marigold petals towards a glowing colorful city full of friendly skeletons.",
+      "options": ["Книга жизни", "Тайна Коко", "Душа", "Труп невесты"],
+      "correct": 1
+    },
+    {
+      "prompt": "2D hand-drawn animation: a street boy and a princess fly on a magic carpet over a moonlit Arabian desert city, a big friendly blue genie floating behind.",
+      "options": ["Аладдин", "Синдбад: Легенда семи морей", "Принц Египта", "Покахонтас"],
+      "correct": 0
+    },
+    {
+      "prompt": "2D hand-drawn animation: a young woman in a golden ball gown dances with a horned beast in a blue coat in a grand candle-lit ballroom.",
+      "options": ["Анастасия", "Золушка", "Спящая красавица", "Красавица и Чудовище"],
+      "correct": 3
+    },
+    {
+      "prompt": "2D hand-drawn animation: a red-haired mermaid with a green tail sits on a rock in the sea, a yellow-and-blue fish and a red crab next to her.",
+      "options": ["Моана", "Рыбка Поньо на утёсе", "Русалочка", "В поисках Немо"],
+      "correct": 2
+    },
+    {
+      "prompt": "2D cartoon: a cheerful yellow square sea sponge in brown shorts and a pink starfish catch jellyfish with nets in an underwater town, a pineapple house behind them.",
+      "options": [
+        "Финес и Ферб",
+        "Губка Боб Квадратные Штаны",
+        "Удивительный мир Гамбола",
+        "Время приключений"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "Classic 1940s 2D cartoon: a grey house cat chases a small brown mouse with a frying pan across an American house kitchen.",
+      "options": ["Том и Джерри", "Сильвестр и Твити", "Чип и Дейл", "Луни Тюнз"],
+      "correct": 0
+    },
+    {
+      "prompt": "2D adult cartoon: a crazy old scientist with spiky blue-grey hair and a white lab coat drags a nervous teen boy in a yellow shirt out of a swirling green portal.",
+      "options": ["Футурама", "Гравити Фолз", "Конь БоДжек", "Рик и Морти"],
+      "correct": 3
+    },
+    {
+      "prompt": "2D cartoon: twin kids — a boy in a cap with a blue pine tree emblem and a girl in a pink knitted sweater with a shooting star — in front of a wooden shack with a 'Mystery Shack' sign in a pine forest, a one-eyed yellow triangle with a top hat floats in the sky.",
+      "options": ["Финес и Ферб", "Скуби-Ду", "Гравити Фолз", "Время приключений"],
+      "correct": 2
+    },
+    {
+      "prompt": "2D 1970s cartoon: a big brown great dane dog with black spots and a skinny hippie guy with a goatee in a green shirt run screaming from a sheet ghost, a teal van painted with orange flowers parked behind.",
+      "options": ["Охотники за привидениями", "Скуби-Ду", "Гравити Фолз", "Том и Джерри"],
+      "correct": 1
+    },
+    {
+      "prompt": "3D animation: a mischievous little girl in a pink headscarf and a big kind brown bear make jam in a cozy wooden forest house.",
+      "options": ["Маша и Медведь", "Смешарики", "Три кота", "Фиксики"],
+      "correct": 0
+    },
+    {
+      "prompt": "2D cartoon: round ball-shaped animals — a blue rabbit, a pink pig and a purple hedgehog with glasses — sit on a sunny green hill.",
+      "options": ["Лунтик", "Фиксики", "Барбоскины", "Смешарики"],
+      "correct": 3
+    },
+    {
+      "prompt": "2D cartoon: a small purple creature with big ears and two antennae sits on a water lily in a pond, a ladybug and a caterpillar beside it.",
+      "options": ["Смешарики", "Маша и Медведь", "Лунтик", "Фиксики"],
+      "correct": 2
+    },
+    {
+      "prompt": "2D cartoon: three Russian bogatyr knights on horses on a steppe — a huge bearded strongman, a slim sly young one with a bow, and a calm one in a helmet — a talking horse grins.",
+      "options": [
+        "Иван Царевич и Серый Волк",
+        "Три богатыря",
+        "Князь Владимир",
+        "Снежная королева"
+      ],
+      "correct": 1
+    }
+  ]
+}
