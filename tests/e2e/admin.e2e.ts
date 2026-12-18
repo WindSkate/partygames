@@ -9,7 +9,7 @@ async function signIn(page: Page, section: 'Наборы вопросов' | 'М
   await page.goto('/admin');
   await page.getByLabel('Пароль').fill(ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Войти' }).click();
-  await expect(page.getByRole('heading', { name: 'Игры' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Разделы' })).toBeVisible();
   await page.getByRole('link', { name: section }).click();
   await expect(page.getByRole('heading', { name: section, level: 1 })).toBeVisible();
 }

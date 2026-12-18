@@ -11,6 +11,7 @@ import { RoomStore } from './rooms/store.ts';
 import { registerAdminRoutes } from './routes/admin.ts';
 import { registerGameRoutes } from './routes/games.ts';
 import { registerHealthRoutes } from './routes/health.ts';
+import { registerMascotRoutes } from './routes/mascot.ts';
 
 // Behind Caddy: the client address comes from X-Forwarded-For.
 const app = Fastify({ logger: { level: config.logLevel }, trustProxy: true });
@@ -19,6 +20,7 @@ const adminRelay = new GameAdminRelay(deps.redis, app.log);
 
 registerHealthRoutes(app, deps);
 registerGameRoutes(app, deps);
+registerMascotRoutes(app, deps);
 registerAdminRoutes(app, {
   deps,
   relay: adminRelay,

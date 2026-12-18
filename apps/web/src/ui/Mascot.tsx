@@ -47,6 +47,9 @@ const FACE_RADIUS = 120;
 /** A nod slides the face down by this much and squeezes it around its middle, as if tipped forward. */
 const NOD = { drop: 16, squeeze: 0.08, center: 230 } as const;
 
+/** Mouth movement while speaking: how wide it opens and how fast (radians per second). */
+const TALK = { open: 0.45, rate: 2 * Math.PI * 5.5 } as const;
+
 /** How fast each value follows its target (per second); blinking is not eased. */
 const EASE = { fast: 22, soft: 10 };
 
@@ -67,6 +70,8 @@ export interface MascotProps {
   moves?: 'all' | 'calm';
   /** The music to follow; the screen's own by default (the dev preview passes a metronome). */
   source?: DanceSource;
+  /** Saying something (the lobby's phrases): the mouth moves. */
+  speaking?: boolean;
 }
 
 /**
@@ -82,14 +87,15 @@ export function Mascot({
   reaction = null,
   moves = 'all',
   source = liveDance,
+  speaking = false,
 }: MascotProps) {
   const svg = useRef<SVGSVGElement>(null);
   // useId() has characters that do not belong in a url(#…) reference.
   const outline = `mascot-outline-${useId().replace(/[^\w-]/g, '')}`;
-  const settings = useRef({ mood, moves, source });
+  const settings = useRef({ mood, moves, source, speaking });
   useEffect(() => {
-    settings.current = { mood, moves, source };
-  }, [mood, moves, source]);
+    settings.current = { mood, moves, source, speaking };
+  }, [mood, moves, source, speaking]);
   const active = useRef<{ type: MascotReaction; startedAt: number } | null>(null);
   const reactionId = useRef(reaction?.id);
 
@@ -108,6 +114,8 @@ export function Mascot({
     const arrange = layering(parts);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let pose: MascotPose | null = null;
+    // 0 … 1: how much the mouth is moving to speak, eased so it starts and stops softly.
+    let talking = 0;
     let last = performance.now();
     let frame = 0;
 
@@ -158,8 +166,13 @@ export function Mascot({
           pose[key] += (period ? wrapAngle(delta, period) : delta) * rate;
         }
       }
+      talking += ((settings.current.speaking ? 1 : 0) - talking) * fast;
       arrange(pose.sit > 0.5);
-      apply(parts, pose);
+      // Talking opens and closes the mouth about five times a second, a syllable each.
+      const talk = reduced.matches
+        ? 0
+        : talking * TALK.open * (0.5 - 0.5 * Math.cos(TALK.rate * time));
+      apply(parts, talk > 0.001 ? { ...pose, open: Math.max(pose.open, talk) } : pose);
     };
     frame = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frame);

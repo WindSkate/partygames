@@ -1,9 +1,9 @@
 import type { RoomView } from '@freepotato/protocol';
-import { Mascot } from '../ui/Mascot.tsx';
 import { Wordmark } from '../ui/Wordmark.tsx';
 import { CloseRoomButton } from './CloseRoomButton.tsx';
 import { shelfSetting } from '../room/settingsText.ts';
 import { JoinQr } from './JoinQr.tsx';
+import { LobbyMascot } from './LobbyMascot.tsx';
 import { OptionShelf } from './OptionShelf.tsx';
 import { PlayerBadge } from './PlayerBadge.tsx';
 import { RoomCode } from './RoomCode.tsx';
@@ -28,12 +28,7 @@ export function TvLobby({
   return (
     <div className="relative flex h-full gap-[72px] px-[80px] pt-[72px] pb-[72px]">
       <CloseRoomButton room={room} className="absolute top-[48px] right-[64px]" />
-      {/* Sits looking up at the players, nods to the music; grins when someone joins (or leaves). */}
-      <Mascot
-        mood="sit"
-        className="pointer-events-none absolute right-[56px] bottom-[16px] w-[180px]"
-        reaction={{ type: 'wave', id: room.players.at(-1)?.id ?? '' }}
-      />
+      <LobbyMascot reactionId={room.players.at(-1)?.id ?? ''} />
       <section className="flex w-[680px] shrink-0 flex-col">
         <Wordmark className="text-[44px] text-chalk" />
         <h1 className="mt-[56px] font-display text-[72px] leading-none font-extrabold text-chalk">
