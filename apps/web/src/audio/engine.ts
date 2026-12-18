@@ -257,8 +257,9 @@ export class ScreenAudio {
       duck.connect(musicBus).connect(master);
       effectsIn.connect(effectsBus).connect(master);
       master.connect(context.destination);
-      // The analyser hears the mix before volume and mute, so the mascot dances
-      // even on a TV turned down. A silent path to the speakers keeps it running.
+      // The analyser hears the mix before volume and mute, so the mascot keeps
+      // the beat on a TV turned down (the screen's own mute stops it, see
+      // ui/danceClock.ts). A silent path to the speakers keeps it running.
       const analyser = context.createAnalyser();
       analyser.fftSize = 1024;
       analyser.smoothingTimeConstant = 0.5;

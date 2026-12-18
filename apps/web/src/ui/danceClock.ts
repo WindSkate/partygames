@@ -7,9 +7,9 @@ import { Choreographer, type DancePlan } from './choreography.ts';
 export interface DanceFrame {
   beat: BeatState;
   plan: DancePlan;
-  /** Background music is playing (not just any sound). */
+  /** Background music is playing and can be heard (not muted or turned to zero). */
   music: boolean;
-  /** The music is faded out for a sound of the game's own. */
+  /** The music is faded out for a sound of the game's own, and the sound is not muted. */
   ducked: boolean;
 }
 
@@ -29,11 +29,14 @@ export const liveDance: DanceSource = (frameTime) => {
   if (frameTime !== lastFrame || !current) {
     lastFrame = frameTime;
     const beat = sampleBeat(frameTime);
+    // The beat is heard before the volume (a TV turned down still dances), but
+    // the screen's own mute and volume say the music is off: then it rests.
+    const { muted, music, ducked } = screenAudio.getSnapshot();
     current = {
       beat,
       plan: choreographer.update(beat),
-      music: screenAudio.musicClock() !== null,
-      ducked: screenAudio.getSnapshot().ducked,
+      music: !muted && music > 0 && screenAudio.musicClock() !== null,
+      ducked: !muted && ducked,
     };
   }
   return current;
