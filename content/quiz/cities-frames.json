@@ -1,5 +1,6 @@
 {
-  "title": "Угадай город",
+  "title": "Города",
+  "formerTitles": ["Угадай город"],
   "description": "Нейросеть погуляла по знаменитым городам мира. Узнаете, где она была?",
   "text": "Какой это город?",
   "style": "Travel photography, wide shot, shot on a full-frame camera, natural colors, highly detailed, no text, no captions, no watermark.",

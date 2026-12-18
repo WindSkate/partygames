@@ -52,7 +52,7 @@ $env:ADMIN_PASSWORD = Read-Host "VPS admin password"
 ```
 
 ```powershell
-foreach ($p in "movie-frames","movie-trivia","series-frames","games-frames","cities-frames","anime-frames") { npm run quiz-gen -- "content/quiz/$p.json" --upload --site https://freepotato.org }
+foreach ($p in "movie-frames","movie-trivia","series-frames","series-trivia","games-frames","games-trivia","anime-frames","anime-trivia","cities-frames") { npm run quiz-gen -- "content/quiz/$p.json" --upload --site https://freepotato.org }
 ```
 
 ```powershell
@@ -94,11 +94,19 @@ curl -sI "https://freepotato.org/media/uploads/$(sha256sum "$f" | cut -d' ' -f1)
 
 A question may carry `"image": "<pack>/<n>"` instead of `prompt`: it reuses
 the rendered image of question `n` of that pack (from its cache), nothing is
-rendered. `content/quiz/movie-trivia.json` asks about the films of
-`movie-frames` this way (director, year, actors). Its questions never name the
-film: the player has to recognize it from the frame first. Re-upload such a
+rendered. The hard packs (`*-trivia.json`: "Кино (хард)", "Сериалы (хард)"
+and so on) ask about the works of the easy `*-frames` packs this way
+(director, year, actors, plot details); keep easy and hard packs in pairs.
+Their questions never name the work: the player has to recognize it from the
+frame first. Re-upload such a
 pack after re-rolling a frame it uses. Only append questions to a pack whose
 frames are referenced, so the numbers stay stable.
+
+### Renaming a pack
+
+Upload finds the existing pack by title. To rename one, change `title` and
+keep the old one in `formerTitles`, so upload renames the pack instead of
+creating a second one.
 
 ### SDXL checkpoints (anime)
 

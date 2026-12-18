@@ -27,6 +27,8 @@ import { QUIZ_LIMITS, QUIZ_OPTION_COUNT, QuizPackSummarySchema } from '@freepota
 const SpecSchema = z.object({
   title: z.string().trim().min(1).max(QUIZ_LIMITS.titleLength),
   description: z.string().trim().max(QUIZ_LIMITS.descriptionLength).default(''),
+  /** Earlier titles of the pack: upload renames a pack found under one of them. */
+  formerTitles: z.array(z.string()).default([]),
   /** Appended to every image prompt: shared look of the pack. */
   style: z.string().default(''),
   /** Question text used when a question has none. */
@@ -328,7 +330,9 @@ if (values.upload) {
   };
   const { packs } = (await quiz('packs.list', {})) as { packs: unknown[] };
   const existing = packs.map((pack) => QuizPackSummarySchema.parse(pack));
-  const same = existing.find((pack) => pack.title === spec.title);
+  const same =
+    existing.find((pack) => pack.title === spec.title) ??
+    existing.find((pack) => spec.formerTitles.includes(pack.title));
   const saved = QuizPackSummarySchema.parse(
     same
       ? await quiz('packs.save', { id: same.id, ...content })

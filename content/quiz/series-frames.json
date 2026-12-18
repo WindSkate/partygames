@@ -1,6 +1,7 @@
 {
-  "title": "Угадай сериал по кадру",
-  "description": "Кадры из знаменитых сериалов, нарисованные нейросетью. Узнаете, откуда сцена?",
+  "title": "Сериалы (изи)",
+  "formerTitles": ["Угадай сериал по кадру"],
+  "description": "Разминка: узнайте сериал по кадру, нарисованному нейросетью.",
   "text": "Из какого сериала этот кадр?",
   "style": "Still frame from a TV series, cinematic, shot on digital cinema camera, natural film grain, realistic, highly detailed, no text, no captions, no watermark, no logos.",
   "questions": [

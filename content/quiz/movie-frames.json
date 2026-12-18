@@ -1,6 +1,7 @@
 {
-  "title": "Угадай фильм по кадру",
-  "description": "Кадры нарисовала нейросеть по описанию знаменитых сцен. Узнаете фильм?",
+  "title": "Кино (изи)",
+  "formerTitles": ["Угадай фильм по кадру"],
+  "description": "Разминка: узнайте фильм по кадру, нарисованному нейросетью.",
   "text": "Из какого фильма этот кадр?",
   "style": "Cinematic film still, shot on 35mm film, anamorphic widescreen, film grain, dramatic movie lighting, highly detailed, no text, no captions, no watermark.",
   "questions": [
@@ -353,6 +354,91 @@
       "prompt": "Three men in worn coats walk carefully through an overgrown, flooded industrial ruin with green grass and rusty metal, a black dog follows them, a motorized railway trolley stands on old tracks. Sepia and green tones, slow contemplative Soviet cinema.",
       "options": ["Солярис", "Зеркало", "Сталкер", "Андрей Рублёв"],
       "correct": 2
+    },
+    {
+      "prompt": "Surreal wide shot: the far half of a Paris street with its Haussmann buildings is bent 90 degrees and folds up into the sky, curving over the viewer, so cars and building facades hang upside down overhead like the inside of a cube; a young woman and a man in a suit stand on the normal street below looking up. Mind-bending sci-fi thriller, cool blue tones.",
+      "options": ["Матрица", "Довод", "Остров проклятых", "Начало"],
+      "correct": 3
+    },
+    {
+      "prompt": "A quiet hitman in round dark sunglasses, a black knit cap and a long coat carries a potted green plant along a New York street, a 12-year-old girl with a dark bob haircut and a choker walks beside him. 1990s French-American thriller.",
+      "options": ["Леон", "Никита", "Перевозчик", "Пятый элемент"],
+      "correct": 0
+    },
+    {
+      "prompt": "Four escaped convicts with shaved heads, wearing fur coats and winter hats, peek out of the drum of a cement mixer truck on a hot dusty road in Soviet Central Asia, 1970s comedy look, warm Soviet film colors.",
+      "options": ["Кавказская пленница", "Джентльмены удачи", "Белое солнце пустыни", "Афоня"],
+      "correct": 1
+    },
+    {
+      "prompt": "A loyal fluffy dog of a Japanese breed sits alone in the snow in front of a small-town railway station at dusk, waiting for its owner, commuters passing by. Heartbreaking, warm and cold light.",
+      "options": ["Белый Бим Чёрное ухо", "Марли и я", "Хатико: Самый верный друг", "Бетховен"],
+      "correct": 2
+    },
+    {
+      "prompt": "A 1930s prison death row block with a green linoleum floor. A gigantic gentle bald man in prison clothes sits in his cell holding a tiny mouse on his palm, a warden in uniform watches through the bars. Warm melancholic light.",
+      "options": ["Побег из Шоушенка", "Мотылёк", "Форрест Гамп", "Зелёная миля"],
+      "correct": 3
+    },
+    {
+      "prompt": "A muddy Irish traveller caravan camp in England. A shirtless bare-knuckle boxer with a cap and a big tattoo grins, surrounded by caravans and dogs, two London gangsters in suits look lost. Gritty British crime comedy.",
+      "options": ["Большой куш", "Карты, деньги, два ствола", "Рок-н-рольщик", "Джентльмены"],
+      "correct": 0
+    },
+    {
+      "prompt": "A 1960s psychiatric ward in Oregon: patients in white clothes play cards, a cocky man in a black knit cap grins, a stern nurse with a white cap watches from the glass station, a very tall Native American man stands silently by the window.",
+      "options": [
+        "Остров проклятых",
+        "Пролетая над гнездом кукушки",
+        "Прерванная жизнь",
+        "Человек дождя"
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "A whimsical young Parisian waitress with a short black bob haircut and big eyes smiles mischievously in a cozy café, warm green and red color palette, a garden gnome photographed in front of famous world landmarks on postcards on the table.",
+      "options": ["Полночь в Париже", "Париж, я люблю тебя", "Амели", "Леон"],
+      "correct": 2
+    },
+    {
+      "prompt": "An endless orange desert under a hazy sky; a colossal sandworm with a gaping round mouth full of teeth rises out of the sand dunes behind a young man in a sleek grey stillsuit. Epic minimalist sci-fi.",
+      "options": ["Звёздные войны", "Безумный Макс: Дорога ярости", "Интерстеллар", "Дюна"],
+      "correct": 3
+    },
+    {
+      "prompt": "A thin man in a red suit, mustard vest and green hair, with smeared clown makeup, dances triumphantly down a long steep concrete outdoor staircase in the Bronx, smoking a cigarette. Gritty 1980s city.",
+      "options": ["Джокер", "Тёмный рыцарь", "Таксист", "Отряд самоубийц"],
+      "correct": 0
+    },
+    {
+      "prompt": "Twilight on a hill above Los Angeles: a woman in a bright yellow dress and a man in a white shirt and tie tap dance on a bench-lined path under a purple sky, city lights below. Romantic musical.",
+      "options": ["Одержимость", "Ла-Ла Ленд", "Великий Гэтсби", "Мулен Руж"],
+      "correct": 1
+    },
+    {
+      "prompt": "A cramped Korean semi-basement apartment with a high window at street level: a poor family of four sits on the floor folding pizza boxes, holding phones up to catch free Wi-Fi near the ceiling. Dark social comedy.",
+      "options": ["Олдбой", "Поезд в Пусан", "Паразиты", "Пылающий"],
+      "correct": 2
+    },
+    {
+      "prompt": "1972 Olympic basketball final in a packed arena: players in red Soviet uniforms with numbers make a desperate last pass across the whole court, the scoreboard clock shows the final seconds, American players in white jump. Sports drama.",
+      "options": ["Легенда №17", "Лёд", "Тренер", "Движение вверх"],
+      "correct": 3
+    },
+    {
+      "prompt": "1972 hockey match in a Canadian arena: a fast Soviet forward in a red jersey with number 17 dribbles past Canadian players in white and red, crowd roaring. Sports drama.",
+      "options": ["Легенда №17", "Движение вверх", "Лёд", "Чемпионы"],
+      "correct": 0
+    },
+    {
+      "prompt": "A 1960s Soviet construction site: a tall skinny student with glasses in a white shirt faces a huge bully in an undershirt holding a broom, both covered in wet concrete. Bright Soviet slapstick comedy colors.",
+      "options": [
+        "Кавказская пленница",
+        "Операция «Ы» и другие приключения Шурика",
+        "Иван Васильевич меняет профессию",
+        "Бриллиантовая рука"
+      ],
+      "correct": 1
     }
   ]
 }

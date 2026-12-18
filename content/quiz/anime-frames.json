@@ -1,6 +1,7 @@
 {
-  "title": "Угадай аниме по кадру",
-  "description": "Кадры из популярных аниме, нарисованные нейросетью. Узнаете тайтл?",
+  "title": "Аниме (изи)",
+  "formerTitles": ["Угадай аниме по кадру"],
+  "description": "Разминка: узнайте аниме по кадру, нарисованному нейросетью.",
   "text": "Из какого аниме этот кадр?",
   "checkpoint": "Illustrious-XL-v2.0.safetensors",
   "style": "masterpiece, best quality, amazing quality, very aesthetic, absurdres, anime screenshot, anime coloring,",
