@@ -81,4 +81,24 @@ describe('mixPose', () => {
     expect(mixed.roll).toBeCloseTo(360);
     expect(mixed.turn).toBeCloseTo(1);
   });
+
+  it('sits and nods down on the beat, still without music', () => {
+    const onBeat = mascotPose('sit', 1, beatAt(4));
+    const between = mascotPose('sit', 1, beatAt(4.5));
+    expect(onBeat.lift).toBeGreaterThan(30);
+    expect(onBeat.nod).toBeGreaterThan(0.9);
+    expect(between.nod).toBeLessThan(0.1);
+    expect(mascotPose('sitIdle', 1, beatAt(4)).nod).toBe(0);
+    expect(mascotPose('sit', 1, { ...beatAt(4), active: false }).nod).toBe(0);
+  });
+
+  it('keeps the propping arm still while sitting, nodding and greeting', () => {
+    const arms = (pose: MascotPose) => [pose.armLeft, pose.armRight, pose.reach, pose.lean];
+    const rest = arms(mascotPose('sit', 1, beatAt(4.5)));
+    expect(arms(mascotPose('sit', 1, beatAt(4)))).toEqual(rest);
+    const greeting = mascotPose('sit', 1, beatAt(4.5), null, 'wave', 1);
+    expect(arms(greeting)).toEqual(rest);
+    expect(greeting.happy).toBe(1);
+    expect(greeting.lookY).toBeLessThan(-5);
+  });
 });

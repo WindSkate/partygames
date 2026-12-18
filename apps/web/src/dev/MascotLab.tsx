@@ -252,8 +252,8 @@ export default function MascotLab() {
           <figcaption className="text-chalk/60">как на заставке, 460 px</figcaption>
         </figure>
         <figure className="flex flex-col items-center gap-2">
-          <Mascot source={metronome.source} className="w-[180px]" />
-          <figcaption className="text-chalk/60">лобби, 180 px</figcaption>
+          <Mascot source={metronome.source} mood="sit" className="w-[180px]" />
+          <figcaption className="text-chalk/60">лобби: сидит, 180 px</figcaption>
         </figure>
         <figure className="flex flex-col items-center gap-2">
           <Mascot source={metronome.source} moves="calm" className="w-[101px]" />
