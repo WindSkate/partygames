@@ -17,6 +17,8 @@ type Word = { text: string; sourceId: string | null };
 type Headline = { id: string; words: Word[] };
 type View = {
   phase?: string;
+  step?: string;
+  captain?: boolean;
   round?: number;
   questions?: string[];
   answers?: (string | null)[];
@@ -123,9 +125,24 @@ check(
 );
 check((await ask(anna, 'room:start', {})).ok, 'captain starts the game');
 await wait(300);
-check(screen.view?.phase === 'intro', 'screen shows the intro');
+// The tutorial is on by default; its welcome takes the place of the intro.
+check(
+  screen.view?.phase === 'tutorial' && screen.view.step === 'welcome',
+  'screen opens with the tutorial welcome',
+);
+check(
+  views[0]?.view?.captain === true && views[1]?.view?.captain === false,
+  'only the captain can move the tutorial on',
+);
+await input(borya, { type: 'tutorial', action: 'next' });
+await wait(200);
+check(screen.view?.step === 'welcome', 'a player who is not the captain cannot move it on');
+await input(anna, { type: 'tutorial', action: 'next' });
+await wait(200);
+check(screen.view?.step === 'interview', 'the captain moves on to the next step');
+await input(anna, { type: 'tutorial', action: 'skip' });
 
-check(await until(screen, 'interview', 8000), 'the interview starts after the intro');
+check(await until(screen, 'interview', 3000), 'the captain skips the rest of the tutorial');
 const annaView = views[0] as { view: View };
 check(
   annaView.view?.questions?.length === 2 && !annaView.view.questions.join('').includes('{player}'),

@@ -7,7 +7,7 @@ import {
 import { useCountdown } from '../../lib/clock.ts';
 import { plural, pointsWord } from '../../lib/plural.ts';
 import { vibrate } from '../../lib/vibrate.ts';
-import { primaryButton } from '../../ui/buttons.ts';
+import { primaryButton, secondaryButton } from '../../ui/buttons.ts';
 import type { GamePlayerProps } from '../registry.ts';
 import { Composer, tileWords } from './Composer.tsx';
 import { HeadlineText } from './HeadlineText.tsx';
@@ -23,7 +23,12 @@ export default function PotatoNewsPlayer({ view, sendInput }: GamePlayerProps) {
   if (!parsed.success) return <p className="text-center text-chalk/80">Игра загружается…</p>;
   const state = parsed.data;
   // Keyed by phase and round: each step enters with an animation and starts with fresh local state.
-  const key = 'round' in state ? `${state.phase}-${String(state.round)}` : state.phase;
+  const key =
+    state.phase === 'tutorial'
+      ? `tutorial-${state.step}`
+      : 'round' in state
+        ? `${state.phase}-${String(state.round)}`
+        : state.phase;
   return (
     <div key={key} className="motion-safe:animate-enter">
       <Phase state={state} sendInput={sendInput} />
@@ -33,6 +38,8 @@ export default function PotatoNewsPlayer({ view, sendInput }: GamePlayerProps) {
 
 function Phase({ state, sendInput }: { state: NewsPlayerView; sendInput: Send }) {
   switch (state.phase) {
+    case 'tutorial':
+      return <Tutorial state={state} sendInput={sendInput} />;
     case 'intro':
       return (
         <Message
@@ -58,6 +65,56 @@ function Phase({ state, sendInput }: { state: NewsPlayerView; sendInput: Send })
     case 'final':
       return <Final state={state} />;
   }
+}
+
+/** A rule being told on the screen; the captain may move on or skip the rest. */
+function Tutorial({
+  state,
+  sendInput,
+}: {
+  state: Extract<NewsPlayerView, { phase: 'tutorial' }>;
+  sendInput: Send;
+}) {
+  const [sent, setSent] = useState(false);
+  const send = (action: 'next' | 'skip') => {
+    setSent(true);
+    sendInput({ type: 'tutorial', action });
+  };
+  return (
+    <div className="flex flex-col gap-5 py-4">
+      <p className="text-center text-sm font-semibold tracking-wide text-chalk/60 uppercase">
+        Слушаем правила
+      </p>
+      <h2 className="text-center font-display text-3xl font-extrabold text-butter motion-safe:animate-pop">
+        {state.title}
+      </h2>
+      <div className="flex flex-col gap-2 text-center text-lg text-chalk/90">
+        {state.lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
+      {state.captain && (
+        <div className="mt-4 flex flex-col gap-3">
+          <button
+            type="button"
+            className={primaryButton}
+            disabled={sent}
+            onClick={() => send('next')}
+          >
+            Дальше
+          </button>
+          <button
+            type="button"
+            className={secondaryButton}
+            disabled={sent}
+            onClick={() => send('skip')}
+          >
+            Пропустить обучение
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function Message({ title, text }: { title: string; text: string }) {

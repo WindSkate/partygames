@@ -50,8 +50,9 @@ the quiz (`docs/GAME_PROTOCOL.md`).
 | round result | ~12 s                  | Votes, authors, words tinted by their sources       | Points gained, split author / source      |
 | standings    | 5 s                    | Standings, as in the quiz                           | Own rank and score                        |
 
-With the tutorial on, a `tutorial` step comes before the intro and before the
-first interview, layout, vote and result (see Tutorial).
+With the tutorial on, its `welcome` step takes the place of the intro, and a
+`tutorial` step comes before the first interview, layout, vote and result and
+before the final round (see Tutorial).
 
 A round takes about 4 minutes with 6 players; a default game about 13–15
 minutes, plus about a minute of tutorial. Interview, layout and vote end early once every eligible connected
@@ -220,16 +221,17 @@ announcer voice; the mascot "talks" while it plays.
 **Steps.** With the `tutorial` setting on, the game inserts a `tutorial` step
 before these moments (only the first time each happens):
 
-| Step        | Before                 | What it explains                                           |
-| ----------- | ---------------------- | ---------------------------------------------------------- |
-| `welcome`   | the intro              | You are the newsroom of «Потато ньюз», you write the issue |
-| `interview` | the first interview    | Answer however you like; the reason comes later            |
-| `layout`    | the first layout       | Your hand is other people's words; build a headline        |
-| `vote`      | the first vote         | Vote for the best headline, not your own                   |
-| `scoring`   | the first round result | Authors and sources both score, so write funny answers     |
-| `final`     | the final round        | The main story: more words, double points                  |
+| Step        | Before                  | What it explains                                           |
+| ----------- | ----------------------- | ---------------------------------------------------------- |
+| `welcome`   | the intro (replaces it) | You are the newsroom of «Потато ньюз», you write the issue |
+| `interview` | the first interview     | Answer however you like; the reason comes later            |
+| `layout`    | the first layout        | Your hand is other people's words; build a headline        |
+| `vote`      | the first vote          | Vote for the best headline, not your own                   |
+| `scoring`   | the first round result  | Authors and sources both score, so write funny answers     |
+| `final`     | the final round         | The main story: more words, double points                  |
 
-Draft scripts (the spoken text; the screen shows a shorter version of it):
+The scripts first written for them (the spoken text; the screen shows a
+shorter version of it). Both are edited in the admin panel (see Admin):
 
 - `welcome`: «Добро пожаловать в редакцию «Потато ньюз»! Вы — корреспонденты
   самой честной газеты в мире. Сегодня вы выпустите номер, и все заголовки в
@@ -261,12 +263,27 @@ waits.
 backward-compatible field the quiz ignores. When the captain leaves, core
 passes the role on and the next `players` command names the new captain.
 
-**Voice.** The scripts are fixed, so their speech is synthesized once and
-cached in S3 forever. The game service requests every script at startup to
-warm the cache, so the tutorial never waits for synthesis. If the speech
-service is down, steps show text only with the 8 s timing. The scripts live
-in the game service's code for the MVP; making them editable in the admin
-panel is a later step.
+**Admin.** «Обучение» (`/admin/potato-news/tutorial`) has a card per step:
+the title and up to three lines for the screen and phones, the script for the
+voice, and an «В игре» switch (a step switched off is never told; with the
+`welcome` off the game opens with the intro). The steps themselves are fixed
+in code; the seed file holds their first texts, and a step missing from
+`potato_news.tutorial_steps` is added from it on every start.
+
+**Voice.** What reads a step aloud, in order:
+
+1. a recording uploaded on the step's card (any audio file the admin panel
+   takes; the browser measures its duration before upload). The card warns
+   when the script was changed after the recording was made, since the
+   recording no longer matches it;
+2. the site's voice (Piper) reading the script. «Прослушать» on the card plays
+   it. The game service asks for every script without a recording at start,
+   after each edit and, for any still missing (the speech service was down),
+   on every heartbeat, and keeps the answers in memory, so a step never waits
+   for synthesis;
+3. none: text only, 8 s.
+
+With the `voice` setting off, steps are silent whatever they have.
 
 ## Players joining, leaving, reconnecting
 
@@ -418,15 +435,15 @@ as one line for the server and the web alike.
 
 Inputs: `answer` and `answer-draft` (interview), `draft` and `submit`
 (layout; tiles are `hand` with a `wordId` from the player's hand, `glue` or
-`punct`), `vote`. A later stage adds a `tutorial` input for the captain.
+`punct`), `vote`, and the captain's `tutorial` (`next` or `skip`).
 
-Screen phases: `intro`, `interview`, `layout`, `printing`, `press`, `vote`,
-`result`, `standings`, `final`. Player phases: `intro`, `interview`,
+Screen phases: `tutorial`, `intro`, `interview`, `layout`, `printing`, `press`, `vote`,
+`result`, `standings`, `final`. Player phases: `tutorial` (with a `captain` flag), `intro`, `interview`,
 `layout`, `watch` (printing, press and standings: look at the screen), `vote`,
 `result`, `final`. As everywhere, every event carries the whole view and
 absolute deadlines. Source ids are null in views until the `result` phase,
 and hands carry no sources, so authorship cannot be read from the network.
-Audio fields for the press and the `tutorial` phase come with their stages.
+The `press` and `tutorial` screen views carry `speech` (`{ url, durationMs }` or null).
 
 Results (`finished`): standings and the issue's main stories with authors and
 sources, stored by core in `core.game_sessions`.
@@ -472,9 +489,11 @@ done; `npm run check` and tests green at every stage.
    the `voice` setting; on the screen the headline plays on the effects bus,
    the mascot talks, the music stays at a quarter (`SPEECH_DUCK_LEVEL`) for
    the whole press, and the intro credits the voice.
-5. **Tutorial.** `captainId` in core's commands, the `tutorial` setting and
-   steps with their scripts, the captain's skip buttons, voiced scripts with a
-   warmed cache, demo animations, the mascot's talking pose.
+5. **Tutorial** — done. `captainId` in core's commands; the `tutorial`
+   setting; six steps woven into the first round, the captain's «Дальше» and
+   «Пропустить обучение»; texts, scripts and recordings in the «Обучение»
+   admin page with the site's voice as the fallback, synthesized ahead;
+   layout and scoring demos on the screen, the mascot talking.
 6. **The issue and polish.** The front page's look, the mascot's reading
    pose, printing animation, sounds, TV readability pass. Music is shared by
    all games and switched per game in the admin panel, so the game needs

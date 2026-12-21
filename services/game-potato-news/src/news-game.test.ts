@@ -8,7 +8,7 @@ import type {
   NewsTile,
   PlayerPublic,
 } from '@freepotato/protocol';
-import type { NewsContent } from './content.ts';
+import type { NewsContent, TutorialStep } from './content.ts';
 import { FINAL_SECTION, NewsGame, PHASE_MS, type Speak } from './news-game.ts';
 import { AUTHOR_POINTS, MAIN_STORY_BONUS, SOURCE_POINTS } from './scoring.ts';
 
@@ -16,9 +16,10 @@ const content: NewsContent = {
   questions: ['Что {player} ел на ужин?', 'Как прошло утро?', 'Чего ты боишься?'],
   rubrics: [{ section: 'НАУКА', leadIn: 'Учёные доказали, что' }],
   reserve: ['картошка', 'кот', 'тапок', 'огурец'],
+  tutorial: [],
 };
 
-const config = { rounds: 2, interviewMs: 30_000, layoutMs: 60_000, voice: false };
+const config = { rounds: 2, interviewMs: 30_000, layoutMs: 60_000, voice: false, tutorial: false };
 
 const player = (id: string, name: string, connected = true): PlayerPublic => ({
   id,
@@ -29,15 +30,29 @@ const player = (id: string, name: string, connected = true): PlayerPublic => ({
 
 const trio = () => [player('a', 'Аня'), player('b', 'Боря'), player('c', 'Вера')];
 
-function setup(players = trio(), speech?: { speak: Speak; voice?: boolean }) {
+function setup(
+  players = trio(),
+  speech?: { speak: Speak; voice?: boolean },
+  tutorial?: {
+    steps: TutorialStep[];
+    voice?: boolean;
+    cachedSpeech?: (text: string) => Speech | null;
+  },
+) {
   const events: GameEvent[] = [];
   const game = new NewsGame({
     roomCode: 'ROOM',
     players,
-    content,
-    config: { ...config, voice: speech?.voice ?? speech !== undefined },
+    content: { ...content, tutorial: tutorial?.steps ?? [] },
+    config: {
+      ...config,
+      voice: tutorial ? (tutorial.voice ?? true) : (speech?.voice ?? speech !== undefined),
+      tutorial: tutorial !== undefined,
+    },
     emit: (batch) => events.push(...batch),
+    captainId: players[0]?.id ?? null,
     ...(speech && { speak: speech.speak }),
+    ...(tutorial?.cachedSpeech && { cachedSpeech: tutorial.cachedSpeech }),
   });
   const screen = () => {
     const last = events.findLast((event) => event.type === 'screen-view');
@@ -387,5 +402,121 @@ describe('NewsGame speech', () => {
     for (const request of tts.requests) request.resolve({ url: '/media/x.mp3', durationMs: 1000 });
     await vi.advanceTimersByTimeAsync(60_000);
     expect(s.screen()?.phase).toBe('printing');
+  });
+});
+
+describe('NewsGame tutorial', () => {
+  const lesson = (step: TutorialStep['step'], recording: Speech | null = null): TutorialStep => ({
+    step,
+    title: `Шаг ${step}`,
+    lines: ['Первая строка', 'Вторая'],
+    script: `Скрипт ${step}`,
+    recording,
+  });
+  const allSteps = () =>
+    (['welcome', 'interview', 'layout', 'vote', 'scoring', 'final'] as const).map((step) =>
+      lesson(step),
+    );
+
+  const step = (s: Setup) => {
+    const screen = s.screen();
+    return screen?.phase === 'tutorial' ? screen.step : null;
+  };
+  /** Waits out a step told without voice. */
+  const listen = () => vi.advanceTimersByTime(PHASE_MS.tutorial);
+
+  it('tells each rule right before it matters, once', () => {
+    const s = setup(trio(), undefined, { steps: allSteps(), voice: false });
+    s.game.start();
+    // The welcome takes the place of the intro.
+    expect(step(s)).toBe('welcome');
+    expect(s.screen()).toMatchObject({ title: 'Шаг welcome', lines: ['Первая строка', 'Вторая'] });
+    expect(s.view('b')).toMatchObject({ phase: 'tutorial', step: 'welcome', captain: false });
+    listen();
+    expect(step(s)).toBe('interview');
+    listen();
+    expect(s.screen()?.phase).toBe('interview');
+
+    interview(s, 0);
+    expect(step(s)).toBe('layout');
+    listen();
+    expect(s.screen()?.phase).toBe('layout');
+    layout(s, 0);
+    readPress(s, 3);
+    expect(step(s)).toBe('vote');
+    listen();
+    expect(s.screen()?.phase).toBe('vote');
+    vi.advanceTimersByTime(PHASE_MS.vote);
+    expect(step(s)).toBe('scoring');
+    listen();
+    expect(s.screen()?.phase).toBe('result');
+    vi.advanceTimersByTime(PHASE_MS.result + PHASE_MS.standings);
+    // The last round is the main story; the interview is not explained again.
+    expect(step(s)).toBe('final');
+    listen();
+    expect(s.screen()).toMatchObject({ phase: 'interview', round: 1 });
+    interview(s, 1);
+    expect(s.screen()?.phase).toBe('layout');
+  });
+
+  it('lets only the captain end a step or skip the rest', () => {
+    const s = setup(trio(), undefined, { steps: allSteps(), voice: false });
+    s.game.start();
+    expect(s.view('a')).toMatchObject({ phase: 'tutorial', captain: true });
+    s.game.input('b', { type: 'tutorial', action: 'next' });
+    expect(step(s)).toBe('welcome');
+    s.game.input('a', { type: 'tutorial', action: 'next' });
+    expect(step(s)).toBe('interview');
+    s.game.input('a', { type: 'tutorial', action: 'skip' });
+    expect(s.screen()?.phase).toBe('interview');
+    interview(s, 0);
+    expect(s.screen()?.phase).toBe('layout');
+  });
+
+  it('follows the captain when the role moves to another player', () => {
+    const s = setup(trio(), undefined, { steps: allSteps(), voice: false });
+    s.game.start();
+    s.game.setPlayers(trio(), 'c');
+    expect(s.view('c')).toMatchObject({ captain: true });
+    s.game.input('a', { type: 'tutorial', action: 'next' });
+    expect(step(s)).toBe('welcome');
+    s.game.input('c', { type: 'tutorial', action: 'next' });
+    expect(step(s)).toBe('interview');
+  });
+
+  it('skips switched off steps and starts with the intro without a welcome', () => {
+    const s = setup(trio(), undefined, { steps: [lesson('layout')], voice: false });
+    s.game.start();
+    expect(s.screen()?.phase).toBe('intro');
+    vi.advanceTimersByTime(PHASE_MS.intro);
+    expect(s.screen()?.phase).toBe('interview');
+    interview(s, 0);
+    expect(step(s)).toBe('layout');
+  });
+
+  it('plays a recording first, then the prepared site voice, and lasts as long as the speech', () => {
+    const recording = { url: '/media/uploads/rec.mp3', durationMs: 9000 };
+    const s = setup(trio(), undefined, {
+      steps: [lesson('welcome', recording), lesson('interview')],
+      cachedSpeech: (text) =>
+        text === 'Скрипт interview' ? { url: '/media/tts/i.mp3', durationMs: 3000 } : null,
+    });
+    s.game.start();
+    expect(s.screen()).toMatchObject({ phase: 'tutorial', speech: recording });
+    vi.advanceTimersByTime(9000 + PHASE_MS.tutorialAfterSpeech - 1);
+    expect(step(s)).toBe('welcome');
+    vi.advanceTimersByTime(1);
+    expect(s.screen()).toMatchObject({ step: 'interview', speech: { url: '/media/tts/i.mp3' } });
+    vi.advanceTimersByTime(3000 + PHASE_MS.tutorialAfterSpeech);
+    expect(s.screen()?.phase).toBe('interview');
+  });
+
+  it('stays silent with the voice setting off', () => {
+    const recording = { url: '/media/uploads/rec.mp3', durationMs: 9000 };
+    const s = setup(trio(), undefined, { steps: [lesson('welcome', recording)], voice: false });
+    s.game.start();
+    expect(s.screen()).toMatchObject({ phase: 'tutorial', speech: null });
+    listen();
+    expect(s.screen()?.phase).toBe('interview');
   });
 });

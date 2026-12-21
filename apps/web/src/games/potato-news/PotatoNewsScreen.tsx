@@ -28,11 +28,13 @@ export default function PotatoNewsScreen({ view }: GameScreenProps) {
   }
   const state = parsed.data;
   const key =
-    state.phase === 'press'
-      ? `press-${String(state.round)}-${String(state.index)}`
-      : 'round' in state
-        ? `${state.phase}-${String(state.round)}`
-        : state.phase;
+    state.phase === 'tutorial'
+      ? `tutorial-${state.step}`
+      : state.phase === 'press'
+        ? `press-${String(state.round)}-${String(state.index)}`
+        : 'round' in state
+          ? `${state.phase}-${String(state.round)}`
+          : state.phase;
   return (
     <div key={key} className="h-full motion-safe:animate-enter">
       <NewsSounds state={state} />
@@ -42,13 +44,14 @@ export default function PotatoNewsScreen({ view }: GameScreenProps) {
 }
 
 /**
- * Keeps the music low under the announcer for the whole press, not per
- * headline, so it does not pump up and down between them; back up after.
+ * Keeps the music low under the announcer for the whole press (and a run of
+ * tutorial steps), not per phrase, so it does not pump up and down between
+ * them; back up after.
  */
 function usePressDuck(state: NewsScreenView | null) {
   const release = useRef<(() => void) | null>(null);
-  const pressing = state?.phase === 'press';
-  const voiced = state?.phase === 'press' && state.speech !== null;
+  const pressing = state?.phase === 'press' || state?.phase === 'tutorial';
+  const voiced = (state?.phase === 'press' || state?.phase === 'tutorial') && state.speech !== null;
   useEffect(() => {
     if (voiced && !release.current) release.current = screenAudio.holdDuck(SPEECH_DUCK_LEVEL);
     if (!pressing && release.current) {
@@ -104,6 +107,8 @@ function NewsSounds({ state }: { state: NewsScreenView }) {
 
 function Phase({ state }: { state: NewsScreenView }) {
   switch (state.phase) {
+    case 'tutorial':
+      return <Tutorial state={state} />;
     case 'intro':
       return <Intro rounds={state.rounds} voice={state.voice} deadline={state.deadline} />;
     case 'interview':
@@ -183,8 +188,8 @@ function Intro({ rounds, voice, deadline }: { rounds: number; voice: boolean; de
         <Masthead size="big" />
       </div>
       <p className="mt-10 max-w-[1150px] text-[44px] leading-snug">
-        Вы — редакция самой честной газеты в мире. Дайте интервью, соберите заголовки из чужих слов
-        и проголосуйте за лучший.
+        Вы — корреспонденты самой честной газеты в мире. Дайте интервью, соберите заголовки из чужих
+        слов и проголосуйте за лучший.
       </p>
       <p className="mt-8 text-[40px] text-chalk/80">
         Раундов: {rounds}. Начинаем через{' '}
@@ -418,6 +423,126 @@ function SpeechAudio({ src, onSpeaking }: { src: string; onSpeaking: (on: boolea
       onPause={() => onSpeaking(false)}
       onEnded={() => onSpeaking(false)}
     />
+  );
+}
+
+/** A rule told aloud before the moment it explains; some steps show a little demo. */
+function Tutorial({ state }: { state: Extract<NewsScreenView, { phase: 'tutorial' }> }) {
+  const [speaking, setSpeaking] = useState(false);
+  return (
+    <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[72px]">
+      <span className="font-display text-[32px] font-bold tracking-wide text-chalk/60 uppercase">
+        Правила
+      </span>
+      <div className="flex flex-1 items-center gap-[64px]">
+        <div className="flex max-w-[1150px] flex-col gap-8">
+          <h1 className="font-display text-[104px] leading-[1.02] font-extrabold text-butter motion-safe:animate-pop">
+            {state.title}
+          </h1>
+          <div className="flex flex-col gap-3 text-[46px] leading-snug">
+            {state.lines.map((line, index) => (
+              <p
+                key={line}
+                className="motion-safe:animate-slide"
+                style={{ animationDelay: `${String(300 + index * 250)}ms` }}
+              >
+                {line}
+              </p>
+            ))}
+          </div>
+          {state.step === 'layout' && <LayoutDemo />}
+          {state.step === 'scoring' && <ScoringDemo />}
+        </div>
+      </div>
+      <Mascot
+        speaking={speaking}
+        moves="calm"
+        className="absolute right-[96px] bottom-[48px] w-[380px]"
+      />
+      <p className="absolute bottom-[28px] left-[96px] text-[26px] text-chalk/50">
+        Капитан может пропустить на телефоне
+      </p>
+      {state.speech && <SpeechAudio src={state.speech.url} onSpeaking={setSpeaking} />}
+    </div>
+  );
+}
+
+/** Words fly from a hand into a headline. */
+function LayoutDemo() {
+  const words = ['бабушка', 'украла', 'дракона'];
+  const hand = [
+    'отпуск',
+    ...words.slice(0, 1),
+    'пятница',
+    words[1] ?? '',
+    'шаурма',
+    words[2] ?? '',
+  ];
+  return (
+    <div className="mt-4 flex flex-col gap-10" aria-hidden="true">
+      <div className="flex min-h-[96px] items-center gap-4 rounded-[16px] border-4 border-dashed border-chalk/30 px-6">
+        {words.map((word, index) => (
+          <span
+            key={word}
+            className="rounded-[12px] bg-chalk px-5 py-2 font-display text-[40px] font-bold text-ink motion-safe:animate-fly"
+            style={{ animationDelay: `${String(900 + index * 500)}ms` }}
+          >
+            {word}
+          </span>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-3">
+        {hand.map((word, index) => (
+          <span
+            key={`${word}-${String(index)}`}
+            className={`rounded-[10px] px-4 py-1 text-[30px] font-semibold ${
+              words.includes(word) ? 'bg-chalk/15 text-chalk/40' : 'bg-chalk/80 text-ink'
+            }`}
+          >
+            {word}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A headline with its words in the colours of the players who wrote them. */
+function ScoringDemo() {
+  const players: PlayerPublic[] = [
+    { id: 'p1', name: 'Аня', colorIndex: 0, connected: true },
+    { id: 'p2', name: 'Боря', colorIndex: 1, connected: true },
+    { id: 'p3', name: 'Вера', colorIndex: 2, connected: true },
+  ];
+  const headline: NewsHeadline = {
+    id: 'demo',
+    leadIn: null,
+    words: [
+      { text: 'бабушка', punct: false, sourceId: 'p1' },
+      { text: 'украла', punct: false, sourceId: 'p2' },
+      { text: 'дракона', punct: false, sourceId: 'p3' },
+    ],
+  };
+  return (
+    <div className="mt-4 flex flex-col gap-5 motion-safe:animate-pop" aria-hidden="true">
+      <p className="font-display text-[64px] leading-tight font-extrabold">
+        <HeadlineText headline={headline} players={players} />
+      </p>
+      <div className="flex gap-6 text-[30px]">
+        {players.map((player, index) => (
+          <span
+            key={player.id}
+            className="rounded-full px-5 py-1 font-semibold text-ink motion-safe:animate-pop"
+            style={{
+              backgroundColor: playerColor(player.colorIndex),
+              animationDelay: `${String(800 + index * 300)}ms`,
+            }}
+          >
+            {player.name}: очки за слово
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 

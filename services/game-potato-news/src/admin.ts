@@ -3,6 +3,7 @@ import {
   NewsAdminActions as Actions,
   type GameAdminError,
   type GameAdminRequest,
+  type Speech,
 } from '@freepotato/protocol';
 import {
   createQuestions,
@@ -12,9 +13,11 @@ import {
   listQuestions,
   listReserve,
   listRubrics,
+  listTutorial,
   saveReserve,
   updateQuestion,
   updateRubric,
+  updateTutorialStep,
 } from './content.ts';
 
 export interface AdminOutcome {
@@ -36,6 +39,7 @@ const fail = (error: GameAdminError): AdminOutcome => ({
 export async function handleAdminRequest(
   sql: Sql,
   request: GameAdminRequest,
+  deps: { speak: (text: string) => Promise<Speech | null> },
 ): Promise<AdminOutcome> {
   const input = request.payload ?? {};
   switch (request.action) {
@@ -90,6 +94,23 @@ export async function handleAdminRequest(
       const payload = Actions['reserve.save'].payload.safeParse(input);
       if (!payload.success) return fail('INVALID_REQUEST');
       return ok({ words: await saveReserve(sql, payload.data.words) }, true);
+    }
+
+    case 'tutorial.list':
+      return ok({ steps: await listTutorial(sql) });
+
+    case 'tutorial.update': {
+      const payload = Actions['tutorial.update'].payload.safeParse(input);
+      if (!payload.success) return fail('INVALID_REQUEST');
+      const step = await updateTutorialStep(sql, payload.data);
+      return step ? ok(step, true) : fail('NOT_FOUND');
+    }
+
+    case 'tutorial.preview': {
+      const payload = Actions['tutorial.preview'].payload.safeParse(input);
+      if (!payload.success) return fail('INVALID_REQUEST');
+      const step = (await listTutorial(sql)).find((entry) => entry.step === payload.data.step);
+      return step ? ok({ speech: await deps.speak(step.script) }) : fail('NOT_FOUND');
     }
 
     default:

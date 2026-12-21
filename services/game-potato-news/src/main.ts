@@ -19,6 +19,7 @@ import {
   type GameCommand,
   type GameEvent,
   type GameSettings,
+  type Speech,
 } from '@freepotato/protocol';
 import { handleAdminRequest } from './admin.ts';
 import { loadContent, seedContent } from './content.ts';
@@ -51,11 +52,33 @@ if (await seedContent(sql, fileURLToPath(new URL('../seed/content.json', import.
  */
 let content = await loadContent(sql);
 
+/**
+ * The site's voice for tutorial scripts, by text. Synthesized ahead (at start,
+ * after edits, and on each heartbeat for what is still missing, e.g. while the
+ * speech service was down), so a step never waits for it.
+ */
+const tutorialSpeech = new Map<string, Speech>();
+const warming = new Set<string>();
+function warmTutorial(): void {
+  for (const step of content.tutorial) {
+    if (step.recording || tutorialSpeech.has(step.script) || warming.has(step.script)) continue;
+    warming.add(step.script);
+    speech
+      .speak(step.script)
+      .then((ready) => {
+        if (ready) tutorialSpeech.set(step.script, ready);
+      })
+      .catch((error: unknown) => console.error('[game-potato-news] tutorial speech failed', error))
+      .finally(() => warming.delete(step.script));
+  }
+}
+
 /** Running games by room code. Kept in memory: a restart ends running games. */
 const games = new Map<string, NewsGame>();
 
 /** Keeps the manifest alive so core lists the game. */
 async function heartbeat(): Promise<void> {
+  warmTutorial();
   try {
     await redis.set(manifestKey, JSON.stringify(manifest), 'EX', GAME_MANIFEST_TTL_SECONDS);
   } catch (error) {
@@ -97,8 +120,11 @@ function startGame(command: Extract<GameCommand, { type: 'start' }>): void {
       interviewMs: seconds(settings, NewsSettingIds.interviewDuration) * 1000,
       layoutMs: seconds(settings, NewsSettingIds.layoutDuration) * 1000,
       voice: settings[NewsSettingIds.voice] !== false,
+      tutorial: settings[NewsSettingIds.tutorial] !== false,
     },
+    captainId: command.captainId,
     speak: (text) => speech.speak(text),
+    cachedSpeech: (text) => tutorialSpeech.get(text) ?? null,
     emit: (events) => {
       publish(events);
       // A finished game keeps no timers; forget it so long-lived processes do not leak.
@@ -119,7 +145,7 @@ function handle(command: GameCommand): void {
       games.delete(command.roomCode);
       return;
     case 'players':
-      games.get(command.roomCode)?.setPlayers(command.players);
+      games.get(command.roomCode)?.setPlayers(command.players, command.captainId);
       return;
     case 'input': {
       const input = NewsInputSchema.safeParse(command.payload);
@@ -129,13 +155,18 @@ function handle(command: GameCommand): void {
   }
 }
 
-/** Admin requests from core (questions, sections, reserve words); exactly one reply each. */
+/** Admin requests from core (the game's content and tutorial); exactly one reply each. */
 async function answerAdmin(request: GameAdminRequest): Promise<void> {
   let reply: GameAdminReply;
   try {
-    const { reply: outcome, changed } = await handleAdminRequest(sql, request);
+    const { reply: outcome, changed } = await handleAdminRequest(sql, request, {
+      speak: async (text) => tutorialSpeech.get(text) ?? (await speech.speak(text)),
+    });
     reply = { requestId: request.requestId, ...outcome };
-    if (changed) content = await loadContent(sql);
+    if (changed) {
+      content = await loadContent(sql);
+      warmTutorial();
+    }
   } catch (error) {
     console.error('[game-potato-news] admin request failed', request.action, error);
     reply = { requestId: request.requestId, ok: false, error: 'INTERNAL' };

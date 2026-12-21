@@ -50,6 +50,11 @@ export const newsAdminGame: AdminGame = {
       title: 'Запасные слова',
       description: 'Добирают руку, когда игроки ответили коротко.',
     },
+    {
+      path: 'tutorial',
+      title: 'Обучение',
+      description: 'Правила вслух в первой игре: тексты, голос сайта или своя запись.',
+    },
   ],
 };
 

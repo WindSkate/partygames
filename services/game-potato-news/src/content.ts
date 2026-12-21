@@ -1,15 +1,20 @@
 import { readFile } from 'node:fs/promises';
 import type { Sql, TransactionSql } from 'postgres';
 import {
+  NEWS_TUTORIAL_STEPS,
   NewsContentFileSchema,
+  mediaUrl,
   type NewsAdminPayload,
   type NewsQuestion,
   type NewsRubric,
+  type NewsTutorialStep,
+  type NewsTutorialStepId,
+  type Speech,
 } from '@freepotato/protocol';
 
 /**
- * Interview questions, newspaper sections and reserve words in the
- * `potato_news` schema, edited in the admin panel.
+ * Interview questions, newspaper sections, reserve words and tutorial steps
+ * in the `potato_news` schema, edited in the admin panel.
  */
 
 /** What a game draws from: enabled content only. */
@@ -19,32 +24,64 @@ export interface NewsContent {
   rubrics: { section: string; leadIn: string | null }[];
   /** Fill hands when the players wrote too little. */
   reserve: string[];
+  /** Enabled tutorial steps. */
+  tutorial: TutorialStep[];
+}
+
+export interface TutorialStep {
+  step: NewsTutorialStepId;
+  title: string;
+  lines: string[];
+  /** Read aloud by the site's voice when there is no recording. */
+  script: string;
+  /** An uploaded recording. */
+  recording: Speech | null;
 }
 
 /** Asked when every question is switched off, so a game can still run. */
 export const FALLBACK_QUESTION = 'Расскажи что-нибудь о себе';
 
 export async function loadContent(sql: Sql): Promise<NewsContent> {
-  const [questions, rubrics, reserve] = await Promise.all([
+  const [questions, rubrics, reserve, tutorial] = await Promise.all([
     sql<{ text: string }[]>`select text from potato_news.questions where enabled order by id`,
     sql<{ section: string; lead_in: string | null }[]>`
       select section, lead_in from potato_news.rubrics where enabled order by id
     `,
     sql<{ word: string }[]>`select word from potato_news.reserve_words order by word`,
+    listTutorial(sql),
   ]);
   return {
     questions: questions.length > 0 ? questions.map((row) => row.text) : [FALLBACK_QUESTION],
     rubrics: rubrics.map((row) => ({ section: row.section, leadIn: row.lead_in })),
     reserve: reserve.map((row) => row.word),
+    tutorial: tutorial
+      .filter((step) => step.enabled)
+      .map((step) => ({
+        step: step.step,
+        title: step.title,
+        lines: step.text.split('\n'),
+        script: step.script,
+        recording: step.audio
+          ? { url: mediaUrl(step.audio.key), durationMs: step.audio.durationMs }
+          : null,
+      })),
   };
 }
 
 /**
  * Imports the seed file once: content deleted in the admin panel stays
- * deleted. True when it was imported now.
+ * deleted. Tutorial steps are never deleted, so every missing step is added
+ * on each start. True when the content was imported now.
  */
 export async function seedContent(sql: Sql, path: string): Promise<boolean> {
   const seed = NewsContentFileSchema.parse(JSON.parse(await readFile(path, 'utf8')));
+  for (const step of seed.tutorial) {
+    await sql`
+      insert into potato_news.tutorial_steps (step, title, text, script)
+      values (${step.step}, ${step.title}, ${step.text}, ${step.script})
+      on conflict (step) do nothing
+    `;
+  }
   return sql.begin(async (tx) => {
     const [fresh] = await tx`
       insert into potato_news.seeds (name) values ('content') on conflict do nothing returning name
@@ -185,4 +222,67 @@ export async function saveReserve(sql: Sql, words: string[]): Promise<string[]> 
     }
   });
   return listReserve(sql);
+}
+
+interface TutorialRow {
+  step: NewsTutorialStepId;
+  title: string;
+  text: string;
+  script: string;
+  enabled: boolean;
+  audio_key: string | null;
+  audio_duration_ms: number | null;
+  audio_script: string | null;
+}
+
+const tutorialColumns = (sql: Sql) =>
+  sql`step, title, text, script, enabled, audio_key, audio_duration_ms, audio_script`;
+
+const toTutorialStep = (row: TutorialRow): NewsTutorialStep => ({
+  step: row.step,
+  title: row.title,
+  text: row.text,
+  script: row.script,
+  enabled: row.enabled,
+  audio:
+    row.audio_key && row.audio_duration_ms
+      ? { key: row.audio_key, durationMs: row.audio_duration_ms, script: row.audio_script ?? '' }
+      : null,
+});
+
+/** In the order the steps come up in a game. */
+export async function listTutorial(sql: Sql): Promise<NewsTutorialStep[]> {
+  const rows = await sql<TutorialRow[]>`
+    select ${tutorialColumns(sql)} from potato_news.tutorial_steps
+  `;
+  const order = (step: NewsTutorialStepId) => NEWS_TUTORIAL_STEPS.indexOf(step);
+  return rows.map(toTutorialStep).sort((a, b) => order(a.step) - order(b.step));
+}
+
+/** A new recording is tied to the script as it is after this change. Null when there is no such step. */
+export async function updateTutorialStep(
+  sql: Sql,
+  change: NewsAdminPayload<'tutorial.update'>,
+): Promise<NewsTutorialStep | null> {
+  const audio = change.audio;
+  const [row] = await sql<TutorialRow[]>`
+    update potato_news.tutorial_steps set
+      title = coalesce(${change.title ?? null}, title),
+      text = coalesce(${change.text ?? null}, text),
+      script = coalesce(${change.script ?? null}, script),
+      enabled = coalesce(${change.enabled ?? null}, enabled),
+      audio_key = ${audio === undefined ? sql`audio_key` : (audio?.key ?? null)},
+      audio_duration_ms = ${audio === undefined ? sql`audio_duration_ms` : (audio?.durationMs ?? null)},
+      audio_script = ${
+        audio === undefined
+          ? sql`audio_script`
+          : audio === null
+            ? null
+            : sql`coalesce(${change.script ?? null}, script)`
+      },
+      updated_at = now()
+    where step = ${change.step}
+    returning ${tutorialColumns(sql)}
+  `;
+  return row ? toTutorialStep(row) : null;
 }

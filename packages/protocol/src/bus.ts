@@ -19,16 +19,26 @@ export const RedisChannels = {
 
 const roomCode = z.string();
 
+/** Absent from an older core: no captain. */
+const captainId = z.string().nullable().default(null);
+
 export const GameCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('start'),
     roomCode,
     players: z.array(PlayerPublicSchema),
+    /** The player who runs the room; null when nobody is present. */
+    captainId: captainId,
     settings: z.record(z.string(), z.unknown()),
   }),
   z.object({ type: z.literal('stop'), roomCode }),
-  /** Roster changed during a game: join, leave, disconnect or reconnect. */
-  z.object({ type: z.literal('players'), roomCode, players: z.array(PlayerPublicSchema) }),
+  /** Roster or captain changed during a game: join, leave, disconnect, reconnect, handover. */
+  z.object({
+    type: z.literal('players'),
+    roomCode,
+    players: z.array(PlayerPublicSchema),
+    captainId: captainId,
+  }),
   z.object({ type: z.literal('input'), roomCode, playerId: z.string(), payload: z.unknown() }),
 ]);
 export type GameCommand = z.infer<typeof GameCommandSchema>;

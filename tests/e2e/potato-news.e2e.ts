@@ -86,7 +86,15 @@ test('Potato News: two rounds from the lobby to the front page', async ({ browse
   // Two rounds, the shortest timers: the second round is the final one.
   await anna.getByRole('button', { name: 'Раунды: меньше' }).click();
   await anna.getByRole('button', { name: 'Начать игру' }).click();
-  await expect(tv.getByRole('heading', { name: 'ПОТАТО НЬЮЗ' })).toBeVisible();
+
+  // The tutorial opens the game; only the captain can move it on or skip it.
+  await expect(tv.getByText('Правила', { exact: true })).toBeVisible();
+  await expect(vera.getByText('Слушаем правила')).toBeVisible();
+  await expect(vera.getByRole('button', { name: 'Дальше' })).toHaveCount(0);
+  const firstStep = await tv.getByRole('heading', { level: 1 }).textContent();
+  await anna.getByRole('button', { name: 'Дальше' }).click();
+  await expect(tv.getByRole('heading', { level: 1 })).not.toHaveText(firstStep ?? '');
+  await anna.getByRole('button', { name: 'Пропустить обучение' }).click();
 
   const answers: [string, string][] = [
     ['синий кит съел маршрутку', 'боюсь пауков и налогов'],

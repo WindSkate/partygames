@@ -14,11 +14,12 @@ import {
   type NewsStanding,
   type NewsStory,
   type NewsTile,
+  type NewsTutorialStepId,
   type NewsWord,
   type PlayerPublic,
   type Speech,
 } from '@freepotato/protocol';
-import type { NewsContent } from './content.ts';
+import type { NewsContent, TutorialStep } from './content.ts';
 import { rank, scoreRound, type RoundOutcome } from './scoring.ts';
 import {
   dealHands,
@@ -35,8 +36,10 @@ export interface NewsConfig {
   rounds: number;
   interviewMs: number;
   layoutMs: number;
-  /** Headlines are read aloud (when the speech service answers). */
+  /** Headlines and tutorial steps are read aloud (when the speech service answers). */
   voice: boolean;
+  /** Each rule is explained right before it matters, the first time. */
+  tutorial: boolean;
 }
 
 /** Speech for a text, or null when there is none (service down, too slow, failed). */
@@ -59,6 +62,10 @@ export const PHASE_MS = {
   standings: 6000,
   /** The final round's layout is this much longer. */
   finalLayoutBonus: 30_000,
+  /** A tutorial step without speech. */
+  tutorial: 8000,
+  /** A tutorial step with speech: its duration plus this pause. */
+  tutorialAfterSpeech: 1500,
   /**
    * A player who drops out is still waited for this long before a phase ends
    * early without them: a reloaded page or a locked screen comes back quickly.
@@ -71,6 +78,7 @@ export const FINAL_SECTION = { section: 'ГЛАВНАЯ НОВОСТЬ', leadIn:
 const FALLBACK_SECTION = { section: 'СРОЧНО', leadIn: null } as const;
 
 type Phase =
+  | 'tutorial'
   | 'intro'
   | 'interview'
   | 'layout'
@@ -134,7 +142,14 @@ export class NewsGame {
   readonly #emit: (events: GameEvent[]) => void;
   readonly #random: () => number;
   readonly #speak: Speak | undefined;
+  readonly #cachedSpeech: ((text: string) => Speech | null) | undefined;
+  #captainId: string | null;
   #stopped = false;
+  /** Tutorial steps already told (or passed over), and whether the captain skipped the rest. */
+  readonly #taught = new Set<NewsTutorialStepId>();
+  #tutorialSkipped = false;
+  /** The step on the screen and what comes after it. */
+  #lesson: { step: TutorialStep; speech: Speech | null; then: () => void } | null = null;
   #players: PlayerPublic[];
   /** Players who left the room mid-game; they stay in the standings. */
   readonly #departed = new Map<string, PlayerPublic>();
@@ -159,6 +174,9 @@ export class NewsGame {
     random?: () => number;
     /** Reads headlines aloud; without it the press is silent. */
     speak?: Speak;
+    /** Speech already synthesized for a text (tutorial scripts are prepared ahead). */
+    cachedSpeech?: (text: string) => Speech | null;
+    captainId?: string | null;
   }) {
     if (params.content.questions.length === 0) throw new Error('Potato News needs questions');
     this.#roomCode = params.roomCode;
@@ -168,6 +186,8 @@ export class NewsGame {
     this.#emit = params.emit;
     this.#random = params.random ?? Math.random;
     this.#speak = params.speak;
+    this.#cachedSpeech = params.cachedSpeech;
+    this.#captainId = params.captainId ?? null;
     const rubrics = shuffle(this.#content.rubrics, this.#random);
     this.#sections = Array.from({ length: this.#config.rounds }, (_, index) =>
       index === this.#config.rounds - 1
@@ -177,6 +197,8 @@ export class NewsGame {
   }
 
   start(): void {
+    // The welcome step takes the place of the intro.
+    if (this.#teach('welcome', () => this.#startRound(0))) return;
     this.#phase = 'intro';
     this.#setDeadline(PHASE_MS.intro);
     this.#publish();
@@ -189,7 +211,8 @@ export class NewsGame {
     clearTimeout(this.#graceTimer);
   }
 
-  setPlayers(players: PlayerPublic[]): void {
+  setPlayers(players: PlayerPublic[], captainId: string | null = this.#captainId): void {
+    this.#captainId = captainId;
     const present = new Set(players.map((player) => player.id));
     const known = new Set(this.#everyone().map((player) => player.id));
     const startScore = this.#lateJoinScore();
@@ -212,6 +235,10 @@ export class NewsGame {
   }
 
   input(playerId: string, input: NewsInput): void {
+    if (input.type === 'tutorial') {
+      this.#tutorialInput(playerId, input.action);
+      return;
+    }
     const round = this.#round();
     if (!round || input.round !== round.index) return;
     switch (input.type) {
@@ -287,6 +314,42 @@ export class NewsGame {
   }
 
   /**
+   * Tells a tutorial step before `then`, if the tutorial is on, the step is
+   * enabled and it was not told yet. True when the step started (and `then`
+   * waits for it).
+   */
+  #teach(id: NewsTutorialStepId, then: () => void): boolean {
+    if (!this.#config.tutorial || this.#tutorialSkipped || this.#taught.has(id)) return false;
+    this.#taught.add(id);
+    const step = this.#content.tutorial.find((candidate) => candidate.step === id);
+    if (!step) return false;
+    const speech = this.#config.voice
+      ? (step.recording ?? this.#cachedSpeech?.(step.script) ?? null)
+      : null;
+    this.#lesson = { step, speech, then };
+    this.#phase = 'tutorial';
+    const duration = speech ? speech.durationMs + PHASE_MS.tutorialAfterSpeech : PHASE_MS.tutorial;
+    this.#setDeadline(duration);
+    this.#publish();
+    this.#schedule(duration, () => this.#endLesson());
+    return true;
+  }
+
+  #endLesson(): void {
+    const lesson = this.#lesson;
+    this.#lesson = null;
+    lesson?.then();
+  }
+
+  /** Only the captain moves the tutorial on: this step, or every step left. */
+  #tutorialInput(playerId: string, action: 'next' | 'skip'): void {
+    if (this.#phase !== 'tutorial' || playerId !== this.#captainId) return;
+    if (action === 'skip') this.#tutorialSkipped = true;
+    clearTimeout(this.#timer);
+    this.#endLesson();
+  }
+
+  /**
    * Ends interview, layout or vote early once every player who takes part is
    * done. A player who dropped out is waited for a short grace time, then no more.
    */
@@ -349,6 +412,14 @@ export class NewsGame {
   }
 
   #startRound(index: number): void {
+    if (index === 0 && this.#teach('interview', () => this.#startRound(index))) return;
+    if (
+      index > 0 &&
+      this.#sections[index]?.final &&
+      this.#teach('final', () => this.#startRound(index))
+    ) {
+      return;
+    }
     const section = this.#sections[index] ?? { ...FALLBACK_SECTION, final: false };
     const round: Round = {
       index,
@@ -402,6 +473,7 @@ export class NewsGame {
   #startLayout(): void {
     const round = this.#round();
     if (!round) return;
+    if (this.#teach('layout', () => this.#startLayout())) return;
     // Text typed but not sent counts as the answer when time runs out.
     for (const [playerId, draft] of round.answerDrafts) {
       const answers = round.answers.get(playerId);
@@ -524,6 +596,7 @@ export class NewsGame {
       this.#result();
       return;
     }
+    if (this.#teach('vote', () => this.#startVote())) return;
     this.#phase = 'vote';
     this.#setDeadline(PHASE_MS.vote);
     this.#publish();
@@ -533,6 +606,7 @@ export class NewsGame {
   #result(): void {
     const round = this.#round();
     if (!round) return;
+    if (this.#teach('scoring', () => this.#result())) return;
     round.outcome = scoreRound({
       headlines: round.headlines.map((headline) => ({
         id: headline.id,
@@ -678,7 +752,20 @@ export class NewsGame {
 
   #screenView(): NewsScreenView {
     const round = this.#round();
-    if (this.#phase === 'intro' || !round) {
+    if (this.#phase === 'tutorial' && this.#lesson) {
+      const { step, speech } = this.#lesson;
+      return {
+        phase: 'tutorial',
+        step: step.step,
+        title: step.title,
+        lines: step.lines,
+        speech,
+        deadline: this.#deadline,
+        durationMs: this.#durationMs,
+      };
+    }
+    // A step without its lesson cannot happen; it would show the intro.
+    if (this.#phase === 'intro' || this.#phase === 'tutorial' || !round) {
       return {
         phase: 'intro',
         rounds: this.#config.rounds,
@@ -773,7 +860,18 @@ export class NewsGame {
 
   #playerView(playerId: string): NewsPlayerView {
     const round = this.#round();
-    if (this.#phase === 'intro' || !round) {
+    if (this.#phase === 'tutorial' && this.#lesson) {
+      const { step } = this.#lesson;
+      return {
+        phase: 'tutorial',
+        step: step.step,
+        title: step.title,
+        lines: step.lines,
+        captain: playerId === this.#captainId,
+      };
+    }
+    // A step without its lesson cannot happen; it would show the intro.
+    if (this.#phase === 'intro' || this.#phase === 'tutorial' || !round) {
       return { phase: 'intro', rounds: this.#config.rounds, deadline: this.#deadline };
     }
     const progress = { round: round.index, rounds: this.#config.rounds };

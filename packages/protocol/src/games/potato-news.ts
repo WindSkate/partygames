@@ -16,7 +16,27 @@ export const NewsSettingIds = {
   interviewDuration: 'interviewDuration',
   layoutDuration: 'layoutDuration',
   voice: 'voice',
+  tutorial: 'tutorial',
 } as const;
+
+/**
+ * Steps of the tutorial, in the order they come up: each is told once, right
+ * before the moment it explains. Their texts and audio are edited in the
+ * admin panel; the steps themselves are fixed.
+ */
+export const NEWS_TUTORIAL_STEPS = [
+  'welcome',
+  'interview',
+  'layout',
+  'vote',
+  'scoring',
+  'final',
+] as const;
+export const NewsTutorialStepIdSchema = z.enum(NEWS_TUTORIAL_STEPS);
+export type NewsTutorialStepId = z.infer<typeof NewsTutorialStepIdSchema>;
+
+/** Up to this many lines of a tutorial step are shown on the screen and phones. */
+export const NEWS_TUTORIAL_MAX_LINES = 3;
 
 export const NEWS_QUESTIONS_PER_ROUND = 2;
 export const NEWS_ANSWER_MAX_LENGTH = 80;
@@ -100,6 +120,8 @@ export const NewsInputSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('draft'), round, tiles }),
   z.object({ type: z.literal('submit'), round, tiles }),
   z.object({ type: z.literal('vote'), round, headlineId: z.string().min(1).max(16) }),
+  /** The captain ends the current tutorial step, or skips every remaining one. */
+  z.object({ type: z.literal('tutorial'), action: z.enum(['next', 'skip']) }),
 ]);
 export type NewsInput = z.infer<typeof NewsInputSchema>;
 
@@ -181,7 +203,20 @@ const deadline = z.number();
 const progress = { round: z.number().int(), rounds: z.number().int() };
 const timed = { deadline, durationMs: z.number().int() };
 
+const tutorialStep = {
+  step: NewsTutorialStepIdSchema,
+  title: z.string(),
+  lines: z.array(z.string()),
+};
+
 export const NewsScreenViewSchema = z.discriminatedUnion('phase', [
+  z.object({
+    phase: z.literal('tutorial'),
+    ...tutorialStep,
+    /** The step read aloud; null without voice. The step lasts at least its duration. */
+    speech: SpeechSchema.nullable(),
+    ...timed,
+  }),
   z.object({
     phase: z.literal('intro'),
     rounds: z.number().int(),
@@ -263,6 +298,12 @@ export const NewsHandWordSchema = z.object({ id: z.string(), text: z.string() })
 export type NewsHandWord = z.infer<typeof NewsHandWordSchema>;
 
 export const NewsPlayerViewSchema = z.discriminatedUnion('phase', [
+  z.object({
+    phase: z.literal('tutorial'),
+    ...tutorialStep,
+    /** The captain may end the step or skip the tutorial. */
+    captain: z.boolean(),
+  }),
   z.object({ phase: z.literal('intro'), rounds: z.number().int(), deadline }),
   z.object({
     phase: z.literal('interview'),

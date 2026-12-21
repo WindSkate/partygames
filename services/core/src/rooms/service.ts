@@ -150,6 +150,7 @@ export class RoomService {
       type: 'start',
       roomCode: code,
       players: domain.toPublicPlayers(room),
+      captainId: room.captainId,
       settings: room.settings,
     });
   }
@@ -233,12 +234,13 @@ export class RoomService {
       this.#deps.notifier.roomChanged(next);
       const rosterChanged =
         JSON.stringify(domain.toPublicPlayers(room)) !==
-        JSON.stringify(domain.toPublicPlayers(next));
+          JSON.stringify(domain.toPublicPlayers(next)) || room.captainId !== next.captainId;
       if (next.status !== 'lobby' && room.status !== 'lobby' && rosterChanged) {
         await this.#send(next.gameId, {
           type: 'players',
           roomCode: code,
           players: domain.toPublicPlayers(next),
+          captainId: next.captainId,
         });
       }
       return next;

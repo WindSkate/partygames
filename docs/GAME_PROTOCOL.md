@@ -70,14 +70,17 @@ instance is subscribed to the game's command channel.
 Subscribe to `games:<gameId>:commands`. Each message is a JSON object with a
 `type`:
 
-| type      | fields                            | meaning                                                           |
-| --------- | --------------------------------- | ----------------------------------------------------------------- |
-| `start`   | `roomCode`, `players`, `settings` | A room started (or restarted) this game. Create its state.        |
-| `stop`    | `roomCode`                        | The room left the game (back to lobby or closed). Drop its state. |
-| `players` | `roomCode`, `players`             | Roster changed mid-game: join, leave, disconnect, reconnect.      |
-| `input`   | `roomCode`, `playerId`, `payload` | A player sent input. `payload` is game-defined; validate it.      |
+| type      | fields                                         | meaning                                                                 |
+| --------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
+| `start`   | `roomCode`, `players`, `captainId`, `settings` | A room started (or restarted) this game. Create its state.              |
+| `stop`    | `roomCode`                                     | The room left the game (back to lobby or closed). Drop its state.       |
+| `players` | `roomCode`, `players`, `captainId`             | Roster or captain changed mid-game: join, leave, disconnect, reconnect. |
+| `input`   | `roomCode`, `playerId`, `payload`              | A player sent input. `payload` is game-defined; validate it.            |
 
 `players` is the full roster: `{ id, name, colorIndex, connected }[]`.
+`captainId` is the player who controls the room (null when there is none); a
+game that gives the captain no special role ignores it. When the captain
+leaves, core passes the role on and sends `players` with the new one.
 Players may join mid-game; include them from the next round.
 
 ## 3. Publish events

@@ -26,8 +26,8 @@ verification. Keep the user informed with short summaries per stage.
   (contract: `docs/GAME_PROTOCOL.md`, "Speech"). Its unit tests run during the
   image build.
 - `services/game-potato-news` — Potato News engine («Потато ньюз»; design in
-  `docs/POTATO_NEWS.md`); its questions, sections and reserve words live in
-  Postgres (schema `potato_news`), seeded once from its `seed/content.json`.
+  `docs/POTATO_NEWS.md`); its questions, sections, reserve words and tutorial
+  steps live in Postgres (schema `potato_news`), seeded once from its `seed/content.json`.
 - `packages/protocol` — shared zod schemas and types for all messages.
 - `packages/server-kit` — backend helpers: SQL migrations runner, DB URL.
 - `services/*/migrations` — plain SQL migrations, applied on service start.

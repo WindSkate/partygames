@@ -17,6 +17,7 @@ import { MusicList } from './music/MusicList.tsx';
 import { QuestionList } from './potato-news/QuestionList.tsx';
 import { ReserveWords } from './potato-news/ReserveWords.tsx';
 import { RubricList } from './potato-news/RubricList.tsx';
+import { TutorialList } from './potato-news/TutorialList.tsx';
 import { PackEditor } from './quiz/PackEditor.tsx';
 import { PackList } from './quiz/PackList.tsx';
 import { field, primaryButton, secondaryButton } from './ui.ts';
@@ -86,6 +87,7 @@ export default function AdminApp() {
           <Route path="questions" element={<QuestionList />} />
           <Route path="rubrics" element={<RubricList />} />
           <Route path="reserve" element={<ReserveWords />} />
+          <Route path="tutorial" element={<TutorialList />} />
           <Route path="*" element={<Navigate to="questions" replace />} />
           <Route index element={<Navigate to="questions" replace />} />
         </Route>
