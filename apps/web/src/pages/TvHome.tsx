@@ -45,7 +45,8 @@ function MainMenu() {
             Во что играем?
           </h1>
 
-          <div className="mt-[60px] flex items-stretch gap-12">
+          {/* Two tiles and the placeholder fill the 1728 px between the margins. */}
+          <div className="mt-[60px] flex items-stretch gap-10">
             {games.error && !games.data ? (
               <p className="max-w-[1000px] text-[36px] leading-snug font-medium">
                 Список игр не загрузился: сервер не отвечает. Проверьте, что он запущен, — экран
@@ -57,8 +58,8 @@ function MainMenu() {
                   <GameTile key={game.id} game={game} onSelect={() => void createRoom(game.id)} />
                 ))}
                 {games.data && (
-                  <div className="flex w-[480px] items-center justify-center rounded-[40px] border-[6px] border-dashed border-chalk/45 p-10 text-center">
-                    <p className="text-[38px] leading-tight font-bold text-chalk/75">
+                  <div className="flex w-[328px] shrink-0 items-center justify-center rounded-[40px] border-[6px] border-dashed border-chalk/45 p-10 text-center">
+                    <p className="text-[34px] leading-tight font-bold text-chalk/75">
                       Новые игры появятся здесь
                     </p>
                   </div>

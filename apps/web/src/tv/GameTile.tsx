@@ -46,11 +46,12 @@ export function GameTile({ game, onSelect }: { game: GameManifest; onSelect: () 
     <button
       type="button"
       onClick={onSelect}
-      className="group flex w-[680px] flex-col gap-8 rounded-[40px] border-[6px] border-ink bg-butter p-10 text-left text-ink shadow-[0_16px_0_var(--color-ink)] transition-transform duration-150 outline-none hover:-translate-y-2 focus-visible:-translate-y-2 focus-visible:ring-[10px] focus-visible:ring-radish active:translate-y-1 active:shadow-[0_6px_0_var(--color-ink)]"
+      className="group flex w-[660px] shrink-0 flex-col gap-8 rounded-[40px] border-[6px] border-ink bg-butter p-10 text-left text-ink shadow-[0_16px_0_var(--color-ink)] transition-transform duration-150 outline-none hover:-translate-y-2 focus-visible:-translate-y-2 focus-visible:ring-[10px] focus-visible:ring-radish active:translate-y-1 active:shadow-[0_6px_0_var(--color-ink)]"
     >
       {gameArt[game.id]}
       <div className="flex flex-col gap-3">
-        <h2 className="font-display text-[88px] leading-none font-extrabold">{game.title}</h2>
+        {/* Sized so the longest title («Потато ньюз») stays on one line. */}
+        <h2 className="font-display text-[66px] leading-none font-extrabold">{game.title}</h2>
         <p className="text-[34px] leading-snug font-medium">{game.description}</p>
       </div>
       <p className="text-[28px] font-medium text-ink/70">

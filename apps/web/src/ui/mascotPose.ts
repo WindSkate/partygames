@@ -6,7 +6,7 @@ import { isPowerMove, type DancePlan } from './choreography.ts';
  * question's own sound (the music is faded out), `cheer` jumps with both arms
  * up, `sit` sits on the floor and nods along (`sitIdle` sits still).
  */
-export type MascotMode = 'idle' | 'dance' | 'listen' | 'cheer' | 'sit' | 'sitIdle';
+export type MascotMode = 'idle' | 'dance' | 'listen' | 'cheer' | 'sit' | 'sitIdle' | 'read';
 
 /** A short gesture on top of the current mode. */
 export type MascotReaction = 'wave' | 'cheer';
@@ -422,6 +422,33 @@ function cheer(time: number, beat: BeatState): MascotPose {
 }
 
 /**
+ * Holding a newspaper in both hands (the arms reach in to its top corners),
+ * eyes running along the lines and back, a slow nod now and then.
+ */
+function read(time: number): MascotPose {
+  const breath = Math.sin((TAU * time) / 3.2);
+  // Eyes sweep a line left to right in 1.6 s, then jump back for the next one.
+  const line = (time % 1.6) / 1.6;
+  return {
+    ...STILL,
+    lift: 0,
+    lean: 0.8 * Math.sin(time * 0.4),
+    scaleX: 1 - 0.012 * breath,
+    scaleY: 1 + 0.022 * breath,
+    armLeft: -24 + 1.5 * Math.sin(time * 0.9),
+    armRight: 24 + 1.5 * Math.sin(time * 0.9 + 0.4),
+    legLeft: 0,
+    legRight: 0,
+    lookX: -8 + 16 * smooth(line * 1.15),
+    lookY: 9,
+    blink: blinkAt(time),
+    happy: 0,
+    open: 0,
+    nod: 0.12 + 0.06 * Math.sin(time * 0.7),
+  };
+}
+
+/**
  * The pose for this moment. `plan` says what to dance (style and move) in
  * `dance` mode; `reaction` overlays a gesture started `reactionAge` seconds ago.
  */
@@ -451,6 +478,9 @@ export function mascotPose(
     case 'sit':
     case 'sitIdle':
       pose = sit(time, beat, mode === 'sit' && beat.active);
+      break;
+    case 'read':
+      pose = read(time);
       break;
   }
   // No waving from the floor: the power move finishes first.

@@ -144,6 +144,8 @@ export class NewsGame {
   readonly #speak: Speak | undefined;
   readonly #cachedSpeech: ((text: string) => Speech | null) | undefined;
   #captainId: string | null;
+  readonly #storeIssue: ((results: NewsResults) => Promise<number>) | undefined;
+  #issue: number | null = null;
   #stopped = false;
   /** Tutorial steps already told (or passed over), and whether the captain skipped the rest. */
   readonly #taught = new Set<NewsTutorialStepId>();
@@ -177,6 +179,8 @@ export class NewsGame {
     /** Speech already synthesized for a text (tutorial scripts are prepared ahead). */
     cachedSpeech?: (text: string) => Speech | null;
     captainId?: string | null;
+    /** Stores the finished issue; resolves to its number. */
+    archive?: (results: NewsResults) => Promise<number>;
   }) {
     if (params.content.questions.length === 0) throw new Error('Potato News needs questions');
     this.#roomCode = params.roomCode;
@@ -188,6 +192,7 @@ export class NewsGame {
     this.#speak = params.speak;
     this.#cachedSpeech = params.cachedSpeech;
     this.#captainId = params.captainId ?? null;
+    this.#storeIssue = params.archive;
     const rubrics = shuffle(this.#content.rubrics, this.#random);
     this.#sections = Array.from({ length: this.#config.rounds }, (_, index) =>
       index === this.#config.rounds - 1
@@ -647,6 +652,15 @@ export class NewsGame {
     clearTimeout(this.#timer);
     const results: NewsResults = { standings: this.#standings(), stories: this.#stories() };
     this.#emit([...this.#events(), { type: 'finished', roomCode: this.#roomCode, results }]);
+    // The number comes a moment later; the front page shows it once it is known.
+    this.#storeIssue?.(results)
+      .then((issue) => {
+        this.#issue = issue;
+        if (!this.#stopped && this.#phase === 'final') this.#emit([this.#screenEvent()]);
+      })
+      .catch((error: unknown) =>
+        console.error('[game-potato-news] storing the issue failed', error),
+      );
   }
 
   #setDeadline(ms: number): void {
@@ -841,6 +855,7 @@ export class NewsGame {
         const bestSource = Math.max(0, ...standings.map((entry) => entry.sourcePoints));
         return {
           phase: 'final',
+          issue: this.#issue,
           standings,
           stories: this.#stories(),
           players: this.#everyone(),

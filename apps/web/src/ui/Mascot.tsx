@@ -58,9 +58,10 @@ export interface MascotProps {
   /**
    * `auto` dances to the screen's music, listens while a sound of its own plays
    * and rests in silence. `sit` sits on the floor and nods to the music (the
-   * lobby). `cheer` celebrates (results). `idle` never dances.
+   * lobby). `cheer` celebrates (results). `idle` never dances. `read` holds a
+   * newspaper and reads it (aloud with `speaking`).
    */
-  mood?: 'auto' | 'sit' | 'cheer' | 'idle';
+  mood?: 'auto' | 'sit' | 'cheer' | 'idle' | 'read';
   /** A gesture to play once; change `id` to play it again. */
   reaction?: { type: MascotReaction; id: string | number } | null;
   /**
@@ -137,17 +138,19 @@ export function Mascot({
         const mode: MascotMode =
           currentMood === 'cheer'
             ? 'cheer'
-            : currentMood === 'idle'
-              ? 'idle'
-              : currentMood === 'sit'
-                ? beat.active && music && !ducked
-                  ? 'sit'
-                  : 'sitIdle'
-                : ducked
-                  ? 'listen'
-                  : beat.active && music
-                    ? 'dance'
-                    : 'idle';
+            : currentMood === 'read'
+              ? 'read'
+              : currentMood === 'idle'
+                ? 'idle'
+                : currentMood === 'sit'
+                  ? beat.active && music && !ducked
+                    ? 'sit'
+                    : 'sitIdle'
+                  : ducked
+                    ? 'listen'
+                    : beat.active && music
+                      ? 'dance'
+                      : 'idle';
         const floor = plan.move && isPowerMove(plan.move.kind);
         const ownPlan = allowed === 'calm' && floor ? { ...plan, move: null } : plan;
         target = mascotPose(mode, time, beat, ownPlan, active.current?.type ?? null, age);
@@ -308,9 +311,50 @@ export function Mascot({
               />
             </g>
           </g>
+          {mood === 'read' && <Newspaper />}
         </g>
       </g>
     </svg>
+  );
+}
+
+/**
+ * The paper held below the face, so the mouth shows while it reads aloud; the
+ * hands at its top corners are drawn with it (the arms reach in behind the body).
+ */
+function Newspaper() {
+  return (
+    <g transform="rotate(-3 200 350)">
+      <rect
+        x="84"
+        y="302"
+        width="232"
+        height="118"
+        rx="5"
+        className="fill-chalk stroke-ink"
+        strokeWidth="6"
+      />
+      <line
+        x1="200"
+        y1="306"
+        x2="200"
+        y2="416"
+        className="stroke-ink"
+        strokeWidth="2"
+        opacity="0.35"
+      />
+      <rect x="102" y="318" width="82" height="13" rx="3" className="fill-ink" />
+      <rect x="102" y="340" width="56" height="7" rx="3.5" className="fill-radish" />
+      {[356, 370, 384, 398].map((y) => (
+        <g key={y} className="fill-ink" opacity="0.4">
+          <rect x="102" y={y} width="82" height="6" rx="3" />
+          <rect x="216" y={y - 34} width="82" height="6" rx="3" />
+        </g>
+      ))}
+      <rect x="216" y="318" width="82" height="13" rx="3" className="fill-ink" />
+      <circle cx="98" cy="318" r="17" className="fill-spud stroke-spud-dark" strokeWidth="6" />
+      <circle cx="302" cy="318" r="17" className="fill-spud stroke-spud-dark" strokeWidth="6" />
+    </g>
   );
 }
 

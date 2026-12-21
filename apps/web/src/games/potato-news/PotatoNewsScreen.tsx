@@ -7,7 +7,7 @@ import {
   type NewsStory,
   type PlayerPublic,
 } from '@freepotato/protocol';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { SPEECH_DUCK_LEVEL, screenAudio } from '../../audio/engine.ts';
 import { playSound } from '../../audio/sfx.ts';
 import { useCountdown } from '../../lib/clock.ts';
@@ -86,10 +86,12 @@ function NewsSounds({ state }: { state: NewsScreenView }) {
 
   useEffect(() => {
     if (phase === 'interview' || phase === 'layout' || phase === 'vote') playSound('question');
-    else if (phase === 'printing') playSound('start');
+    else if (phase === 'printing') playSound('press');
     else if (phase === 'press') playSound('answer');
-    else if (phase === 'result') playSound('reveal');
-    else if (phase === 'standings') playSound('standings');
+    else if (phase === 'result') {
+      playSound('reveal');
+      playSound('stamp');
+    } else if (phase === 'standings') playSound('standings');
     else if (phase === 'final') playSound('fanfare');
   }, [phase]);
 
@@ -167,7 +169,7 @@ function Masthead({ size }: { size: 'big' | 'small' }) {
       />
       <h1
         className={`font-display leading-none font-extrabold tracking-tight text-butter ${
-          size === 'big' ? 'py-6 text-[160px]' : 'py-3 text-[72px]'
+          size === 'big' ? 'py-6 text-[148px]' : 'py-3 text-[72px]'
         }`}
       >
         ПОТАТО НЬЮЗ
@@ -198,7 +200,7 @@ function Intro({ rounds, voice, deadline }: { rounds: number; voice: boolean; de
         </span>
       </p>
       {voice && (
-        <p className="absolute bottom-[28px] left-[96px] text-[22px] text-chalk/50">
+        <p className="absolute bottom-[28px] left-[96px] text-[26px] text-chalk/70">
           {TTS_VOICE_CREDIT}
         </p>
       )}
@@ -326,12 +328,55 @@ function PlayerChips({
 
 function Printing({ section }: { section: string }) {
   return (
-    <div className="relative flex h-full flex-col items-center justify-center gap-10 overflow-hidden pb-[96px]">
+    <div className="relative flex h-full flex-col items-center justify-center gap-8 overflow-hidden pb-[72px]">
       <span className="font-display text-[48px] font-bold text-chalk/80">{section}</span>
-      <h1 className="font-display text-[180px] leading-none font-extrabold text-butter motion-safe:animate-cheer">
+      <h1 className="font-display text-[150px] leading-none font-extrabold text-butter motion-safe:animate-cheer">
         В печать!
       </h1>
-      <Mascot mood="cheer" className="w-[300px]" />
+      <div className="flex items-end gap-12">
+        <PrintingPress />
+        <Mascot mood="cheer" moves="calm" className="w-[220px]" />
+      </div>
+    </div>
+  );
+}
+
+/** Rollers turning and fresh sheets running out of them. */
+function PrintingPress() {
+  return (
+    <div className="relative h-[400px] w-[640px]" aria-hidden="true">
+      <div
+        className="absolute inset-x-[40px] top-[110px] bottom-0 overflow-hidden"
+        style={{ maskImage: 'linear-gradient(to bottom, black 70%, transparent)' }}
+      >
+        {[0, 400, 800].map((delay) => (
+          <div
+            key={delay}
+            className="absolute inset-x-[50px] top-0 h-full rounded-[6px] border-[5px] border-ink bg-chalk px-8 pt-6 motion-safe:animate-feed"
+            style={{ animationDelay: `${String(delay)}ms` }}
+          >
+            <div className="mx-auto h-[26px] w-[70%] rounded-[4px] bg-ink" />
+            <div className="mt-3 h-[5px] bg-ink" />
+            <div className="mt-5 h-[16px] w-[38%] rounded-full bg-radish" />
+            {['w-full', 'w-[86%]', 'w-[92%]', 'w-[64%]'].map((width) => (
+              <div key={width} className={`mt-4 h-[12px] rounded-full bg-ink/40 ${width}`} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="absolute inset-x-0 top-0 flex h-[130px] items-center justify-center gap-5 rounded-[32px] border-[6px] border-chalk/25 bg-ink">
+        {[0, 1, 2, 3].map((roller) => (
+          <div
+            key={roller}
+            className="size-[92px] rounded-full border-[6px] border-ink bg-butter motion-safe:animate-roll"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, transparent 42%, var(--color-ink) 42% 58%, transparent 58%)',
+              animationDirection: roller % 2 === 0 ? 'normal' : 'reverse',
+            }}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -357,7 +402,7 @@ function Clipping({
     >
       <p
         className={`border-b-[4px] border-ink font-display font-bold text-radish ${
-          size === 'big' ? 'mb-6 pb-3 text-[32px]' : 'mb-3 pb-1 text-[24px]'
+          size === 'big' ? 'mb-6 pb-3 text-[32px]' : 'mb-3 pb-1 text-[28px]'
         }`}
       >
         {section}
@@ -390,9 +435,9 @@ function Press({ state }: { state: Extract<NewsScreenView, { phase: 'press' }> }
         </div>
       </div>
       <Mascot
-        moves="calm"
+        mood="read"
         speaking={speaking}
-        className="absolute bottom-[24px] left-[48px] w-[220px]"
+        className="absolute bottom-[24px] left-[40px] w-[240px]"
       />
       {state.speech && <SpeechAudio src={state.speech.url} onSpeaking={setSpeaking} />}
     </div>
@@ -459,7 +504,7 @@ function Tutorial({ state }: { state: Extract<NewsScreenView, { phase: 'tutorial
         moves="calm"
         className="absolute right-[96px] bottom-[48px] w-[380px]"
       />
-      <p className="absolute bottom-[28px] left-[96px] text-[26px] text-chalk/50">
+      <p className="absolute bottom-[28px] left-[96px] text-[28px] text-chalk/70">
         Капитан может пропустить на телефоне
       </p>
       {state.speech && <SpeechAudio src={state.speech.url} onSpeaking={setSpeaking} />}
@@ -592,12 +637,18 @@ function NameChip({ player }: { player: PlayerPublic | undefined }) {
   if (!player) return null;
   return (
     <span
-      className="rounded-full border-[3px] border-ink px-3 text-[24px] font-semibold text-ink"
+      className="rounded-full border-[3px] border-ink px-3 text-[26px] font-semibold text-ink"
       style={{ backgroundColor: playerColor(player.colorIndex) }}
     >
       {player.name}
     </span>
   );
+}
+
+/** Result headlines: bigger type while few of them share the screen. */
+function resultType(count: number): string {
+  if (count <= ROOMY_HEADLINES) return 'text-[52px]';
+  return count <= 6 ? 'text-[42px]' : 'text-[34px]';
 }
 
 function Result({ state }: { state: Extract<NewsScreenView, { phase: 'result' }> }) {
@@ -621,16 +672,19 @@ function Result({ state }: { state: Extract<NewsScreenView, { phase: 'result' }>
             style={{ animationDelay: `${String(150 + index * 110)}ms` }}
           >
             {headline.mainStory && (
-              <span className="absolute -top-[26px] right-6 rotate-3 rounded-[10px] border-[4px] border-ink bg-radish px-4 font-display text-[26px] font-extrabold text-ink">
+              <span
+                className="absolute -top-[30px] right-6 rotate-3 rounded-[10px] border-[4px] border-ink bg-radish px-4 font-display text-[30px] font-extrabold text-ink motion-safe:animate-stamp"
+                style={{ animationDelay: '1000ms' }}
+              >
                 ГЛАВНАЯ НОВОСТЬ
               </span>
             )}
             <h2
-              className={`font-display leading-[1.15] font-extrabold ${roomy ? 'text-[44px]' : 'text-[34px]'}`}
+              className={`font-display leading-[1.15] font-extrabold ${resultType(state.headlines.length)}`}
             >
               <HeadlineText headline={headline} players={state.players} />
             </h2>
-            <div className="flex flex-wrap items-center gap-3 text-[26px]">
+            <div className="flex flex-wrap items-center gap-3 text-[28px]">
               <span className={headline.mainStory ? 'text-ink/80' : 'text-chalk/80'}>Автор:</span>
               <NameChip player={byId.get(headline.authorId)} />
               <span className="ml-auto font-display font-bold tabular-nums">
@@ -715,7 +769,18 @@ function Standings({ title, standings }: { title: string; standings: NewsStandin
   );
 }
 
-function Byline({ story, byId }: { story: NewsStory; byId: Map<string, PlayerPublic> }) {
+/** «Автор: … · Источники: …»; a narrow column names only the author. */
+function Byline({
+  story,
+  byId,
+  size = 'small',
+  withSources = true,
+}: {
+  story: NewsStory;
+  byId: Map<string, PlayerPublic>;
+  size?: 'big' | 'small';
+  withSources?: boolean;
+}) {
   const sources = [
     ...new Set(
       story.words
@@ -725,17 +790,62 @@ function Byline({ story, byId }: { story: NewsStory; byId: Map<string, PlayerPub
   ];
   const names = (ids: string[]) => ids.map((id) => byId.get(id)?.name ?? '…').join(', ');
   return (
-    <p className="text-[26px] text-ink/80">
+    <p className={`text-ink/80 ${size === 'big' ? 'text-[30px]' : 'text-[26px]'}`}>
       Автор: <b>{byId.get(story.authorId)?.name ?? '…'}</b>
-      {sources.length > 0 && <> · Источники: {names(sources)}</>}
+      {withSources && sources.length > 0 && <> · Источники: {names(sources)}</>}
     </p>
+  );
+}
+
+/** Earlier rounds' main stories share the row below the top story: fewer of them, bigger type. */
+const COLUMN_TYPE = [52, 44, 38] as const;
+const MAX_COLUMNS = COLUMN_TYPE.length;
+
+/**
+ * Text that shrinks, from `max` down to `min` px, until it fits its box (which
+ * the caller bounds), so a long headline is never cut off on the front page.
+ */
+function FitText({
+  max,
+  min,
+  className,
+  children,
+}: {
+  max: number;
+  min: number;
+  className: string;
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const text = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(max);
+  useLayoutEffect(() => {
+    const element = box.current;
+    const content = text.current;
+    if (!element || !content) return;
+    let next = max;
+    element.style.fontSize = `${String(next)}px`;
+    // The lines' own height, not scrollHeight: Unbounded's tall glyphs poke out
+    // of tight line boxes, and that alone is not overflow.
+    const overflows = () => content.offsetHeight > element.clientHeight + 1;
+    while (next > min && overflows()) {
+      next -= 2;
+      element.style.fontSize = `${String(next)}px`;
+    }
+    setSize(next);
+  }, [max, min, children]);
+  return (
+    <div ref={box} className={`overflow-hidden ${className}`} style={{ fontSize: size }}>
+      <div ref={text}>{children}</div>
+    </div>
   );
 }
 
 /** The end of the game: the issue's front page next to the newsroom's standings. */
 function FrontPage({ state }: { state: Extract<NewsScreenView, { phase: 'final' }> }) {
   const byId = new Map(state.players.map((player) => [player.id, player]));
-  const [main, ...others] = state.stories;
+  const [main, ...rest] = state.stories;
+  const others = rest.slice(0, MAX_COLUMNS);
   const date = new Date().toLocaleDateString('ru-RU', {
     day: 'numeric',
     month: 'long',
@@ -749,37 +859,66 @@ function FrontPage({ state }: { state: Extract<NewsScreenView, { phase: 'final' 
 
   return (
     <div className="flex h-full gap-10 px-[72px] pb-[40px]">
-      <article className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] border-[6px] border-ink bg-chalk px-12 py-8 text-ink shadow-[0_14px_0_var(--color-ink)] motion-safe:animate-pop">
-        <header className="flex flex-col items-center border-b-[6px] border-double border-ink pb-3">
-          <h1 className="font-display text-[96px] leading-none font-extrabold tracking-tight">
+      <article className="flex min-w-0 flex-1 -rotate-[0.4deg] flex-col overflow-hidden rounded-[6px] border-[6px] border-ink bg-chalk px-12 pt-6 pb-8 text-ink shadow-[0_14px_0_var(--color-ink)] motion-safe:animate-pop">
+        <header className="flex flex-col items-center">
+          <p className="text-[26px] text-ink/70 italic">Самая честная газета в мире</p>
+          <h1 className="font-display text-[100px] leading-none font-extrabold tracking-tight">
             ПОТАТО НЬЮЗ
           </h1>
-          <p className="mt-2 text-[26px] text-ink/80">{date} · Свежий номер</p>
+          <div
+            className="mt-3 flex w-full justify-between border-y-[4px] border-ink py-1 text-[26px] font-semibold"
+            data-testid="news-issue"
+          >
+            <span>
+              {state.issue === null ? 'Свежий выпуск' : `Выпуск № ${String(state.issue)}`}
+            </span>
+            <span>{date}</span>
+            <span>Цена: 1 картошка</span>
+          </div>
         </header>
         {main ? (
-          <section className="mt-6 border-b-[4px] border-ink pb-5">
-            <p className="font-display text-[28px] font-bold text-radish">{main.section}</p>
-            <h2 className="mt-2 line-clamp-3 font-display text-[64px] leading-[1.08] font-extrabold">
-              <HeadlineText headline={main} />
+          <section className="mt-5 border-b-[4px] border-ink pb-5">
+            <p className="font-display text-[30px] font-bold text-radish">{main.section}</p>
+            <h2 className="mt-1">
+              <FitText
+                max={76}
+                min={48}
+                className="max-h-[250px] font-display leading-[1.05] font-extrabold"
+              >
+                <HeadlineText headline={main} />
+              </FitText>
             </h2>
             <div className="mt-3">
-              <Byline story={main} byId={byId} />
+              <Byline story={main} byId={byId} size="big" />
             </div>
           </section>
         ) : (
           <p className="mt-10 text-[40px]">Номер вышел без заголовков. Бывает и такое.</p>
         )}
-        <div className="mt-5 grid min-h-0 flex-1 grid-cols-3 gap-8">
-          {others.slice(0, 3).map((story) => (
+        <div
+          className="mt-5 grid min-h-0 flex-1 gap-8"
+          style={{
+            gridTemplateColumns: `repeat(${String(Math.max(others.length, 1))}, minmax(0, 1fr))`,
+            // One row exactly as tall as the space left, so each column's headline fits into it.
+            gridTemplateRows: 'minmax(0, 1fr)',
+          }}
+        >
+          {others.map((story) => (
             <section
               key={story.id}
-              className="flex flex-col gap-2 border-l-[3px] border-ink pl-5 first:border-l-0 first:pl-0"
+              className="flex min-h-0 flex-col gap-2 border-l-[3px] border-ink pl-6 first:border-l-0 first:pl-0"
             >
-              <p className="font-display text-[24px] font-bold text-radish">{story.section}</p>
-              <h3 className="line-clamp-4 font-display text-[32px] leading-[1.15] font-extrabold">
-                <HeadlineText headline={story} />
+              <p className="font-display text-[26px] font-bold text-radish">{story.section}</p>
+              <h3 className="flex min-h-0 flex-1 flex-col">
+                <FitText
+                  max={COLUMN_TYPE[others.length - 1] ?? 38}
+                  min={26}
+                  className="min-h-0 flex-1 font-display leading-[1.1] font-extrabold"
+                >
+                  <HeadlineText headline={story} />
+                </FitText>
               </h3>
-              <Byline story={story} byId={byId} />
+              <Byline story={story} byId={byId} withSources={others.length < MAX_COLUMNS} />
             </section>
           ))}
         </div>
@@ -813,7 +952,7 @@ function FrontPage({ state }: { state: Extract<NewsScreenView, { phase: 'final' 
               </div>
               {titleOf(entry.playerId).length > 0 && (
                 <span
-                  className={`pl-[64px] text-[24px] ${entry.rank === 1 ? 'text-ink/80' : 'text-butter'}`}
+                  className={`pl-[64px] text-[26px] ${entry.rank === 1 ? 'text-ink/80' : 'text-butter'}`}
                 >
                   {titleOf(entry.playerId).join(' · ')}
                 </span>
@@ -821,7 +960,7 @@ function FrontPage({ state }: { state: Extract<NewsScreenView, { phase: 'final' 
             </li>
           ))}
         </ol>
-        <p className="mt-4 text-[24px] text-chalk/75">
+        <p className="mt-4 text-[28px] text-chalk/75">
           У лидера {state.standings[0]?.score ?? 0} {pointsWord(state.standings[0]?.score ?? 0)}
         </p>
         <Mascot mood="cheer" className="absolute right-0 bottom-0 w-[220px]" />

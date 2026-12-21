@@ -150,7 +150,12 @@ duration plus 1 s, at least 4 s per headline. Without voice (setting off, or
 the speech service unavailable) each headline stays 5 s.
 
 Players who submitted nothing are skipped. The mascot holds a newspaper and
-"reads" (a new pose, see Screen polish).
+reads it aloud (its `read` mood: eyes running along the lines, the mouth
+moving with the speech).
+
+On the screen, printing shows a press: rollers turning and sheets running out
+of it, with a mechanical ka-chunk sound. In the round result the main story's
+stamp lands a second after the headlines, with a thud.
 
 ### 5. Vote
 
@@ -198,13 +203,16 @@ double points.
 
 The final screen is the front page of the issue:
 
-- masthead «Потато ньюз», the date, an issue number (the game stores
-  every finished game as an issue in its own schema, which also prepares the
-  later public issue page);
+- masthead «Потато ньюз» under the motto «Самая честная газета в мире», and
+  a line with the issue number, the date and the price («1 картошка»). The
+  game stores every finished game as an issue (`potato_news.issues`, which
+  also prepares the later public issue page); the number appears a moment
+  after the page, and «Свежий выпуск» stands in if storing failed;
 - the main story of the final round in large type across the top, with a
   byline: «Автор: Аня · Источники: Боря, Вика»;
 - the main stories of the earlier rounds as columns, with their sections and
-  bylines;
+  bylines (three columns name only the author: sources do not fit). Every
+  headline shrinks until it fits its space rather than being cut off;
 - a narrow column «Редакция» with the final standings and two titles:
   «Главный редактор» (most points) and «Лучший источник» (most source
   points over the game).
@@ -494,10 +502,12 @@ done; `npm run check` and tests green at every stage.
    «Пропустить обучение»; texts, scripts and recordings in the «Обучение»
    admin page with the site's voice as the fallback, synthesized ahead;
    layout and scoring demos on the screen, the mascot talking.
-6. **The issue and polish.** The front page's look, the mascot's reading
-   pose, printing animation, sounds, TV readability pass. Music is shared by
-   all games and switched per game in the admin panel, so the game needs
-   none of its own.
+6. **The issue and polish** — done. Issues stored and numbered; the front
+   page's newspaper look with headlines fitted to their columns; the
+   mascot's reading pose; the printing press animation and sound; the stamp
+   and its thud; a TV readability pass (no screen text under 26 px, bigger
+   result headlines when few). Music is shared by all games and switched per
+   game in the admin panel, so the game needs none of its own.
 
 ## Later
 

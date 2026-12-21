@@ -22,7 +22,7 @@ import {
   type Speech,
 } from '@freepotato/protocol';
 import { handleAdminRequest } from './admin.ts';
-import { loadContent, seedContent } from './content.ts';
+import { loadContent, seedContent, storeIssue } from './content.ts';
 import { MANIFEST } from './manifest.ts';
 import { NewsGame } from './news-game.ts';
 import { SpeechClient } from './speech.ts';
@@ -125,6 +125,7 @@ function startGame(command: Extract<GameCommand, { type: 'start' }>): void {
     captainId: command.captainId,
     speak: (text) => speech.speak(text),
     cachedSpeech: (text) => tutorialSpeech.get(text) ?? null,
+    archive: (results) => storeIssue(sql, command.roomCode, results),
     emit: (events) => {
       publish(events);
       // A finished game keeps no timers; forget it so long-lived processes do not leak.

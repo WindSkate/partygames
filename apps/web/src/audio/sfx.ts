@@ -64,6 +64,16 @@ export const SOUNDS = {
     ...chord(0, [C5, E5, G5], 0.7, 0.16),
     { at: 0.06, freq: C6, dur: 0.7, wave: 'sine', gain: 0.2 },
   ],
+  /** The printing press: four mechanical ka-chunks, a low thump and a latch click each. */
+  press: [0, 0.34, 0.68, 1.02].flatMap((at): Tone[] => [
+    { at, freq: 120, to: 55, dur: 0.14, wave: 'square', gain: 0.16 },
+    { at: at + 0.15, freq: 2300, to: 1700, dur: 0.035, wave: 'square', gain: 0.05 },
+  ]),
+  /** The main story gets its stamp, a moment after the results come up: a dull thud. */
+  stamp: [
+    { at: 1, freq: 160, to: 70, dur: 0.18, wave: 'triangle', gain: 0.4 },
+    { at: 1, freq: 700, to: 300, dur: 0.05, wave: 'square', gain: 0.06 },
+  ],
   /** The standings come up: a soft rising slide. */
   standings: [{ at: 0, freq: 300, to: 700, dur: 0.3, wave: 'triangle', gain: 0.18 }],
   /** The results: a short fanfare. */

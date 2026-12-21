@@ -133,7 +133,8 @@ test('Potato News: two rounds from the lobby to the front page', async ({ browse
 
   // The front page of the issue, with the newsroom's standings.
   await expect(tv.getByRole('heading', { name: 'Редакция' })).toBeVisible({ timeout: 20_000 });
-  await expect(tv.getByText(/Свежий номер/)).toBeVisible();
+  // Every finished game is stored as a numbered issue.
+  await expect(tv.getByTestId('news-issue')).toContainText(/Выпуск № \d+/);
   await expect(tv.getByText('Главный редактор').first()).toBeVisible();
   await expect(anna.getByRole('heading', { name: /место|Вы победили/ })).toBeVisible();
   await expect(anna.getByRole('button', { name: 'Играть ещё' })).toBeVisible();

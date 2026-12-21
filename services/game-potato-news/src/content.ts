@@ -6,6 +6,7 @@ import {
   mediaUrl,
   type NewsAdminPayload,
   type NewsQuestion,
+  type NewsResults,
   type NewsRubric,
   type NewsTutorialStep,
   type NewsTutorialStepId,
@@ -285,4 +286,18 @@ export async function updateTutorialStep(
     returning ${tutorialColumns(sql)}
   `;
   return row ? toTutorialStep(row) : null;
+}
+
+/** Stores a finished game as an issue of the newspaper; returns its number. */
+export async function storeIssue(
+  sql: Sql,
+  roomCode: string,
+  results: NewsResults,
+): Promise<number> {
+  const [row] = await sql<{ id: string }[]>`
+    insert into potato_news.issues (room_code, results)
+    values (${roomCode}, ${sql.json(results)})
+    returning id::text as id
+  `;
+  return Number(row?.id);
 }

@@ -283,6 +283,8 @@ export const NewsScreenViewSchema = z.discriminatedUnion('phase', [
   }),
   z.object({
     phase: z.literal('final'),
+    /** The issue number, once the issue is stored (null before, or when storing failed). */
+    issue: z.number().int().positive().nullable().default(null),
     standings: z.array(NewsStandingSchema),
     /** Main stories, the final round first. */
     stories: z.array(NewsStorySchema),

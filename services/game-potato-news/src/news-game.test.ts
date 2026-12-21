@@ -38,6 +38,7 @@ function setup(
     voice?: boolean;
     cachedSpeech?: (text: string) => Speech | null;
   },
+  extra: { archive?: (results: NewsResults) => Promise<number> } = {},
 ) {
   const events: GameEvent[] = [];
   const game = new NewsGame({
@@ -53,6 +54,7 @@ function setup(
     captainId: players[0]?.id ?? null,
     ...(speech && { speak: speech.speak }),
     ...(tutorial?.cachedSpeech && { cachedSpeech: tutorial.cachedSpeech }),
+    ...extra,
   });
   const screen = () => {
     const last = events.findLast((event) => event.type === 'screen-view');
@@ -113,8 +115,9 @@ beforeEach(() => vi.useFakeTimers({ now: 1_000_000 }));
 afterEach(() => vi.useRealTimers());
 
 describe('NewsGame', () => {
-  it('plays two rounds from the intro to the front page', () => {
-    const s = setup();
+  it('plays two rounds from the intro to the front page', async () => {
+    const archive = vi.fn((results: NewsResults) => Promise.resolve(results.stories.length + 5));
+    const s = setup(trio(), undefined, undefined, { archive });
     s.game.start();
     expect(s.screen()?.phase).toBe('intro');
     vi.advanceTimersByTime(PHASE_MS.intro);
@@ -201,6 +204,26 @@ describe('NewsGame', () => {
     expect(final.editorIds).toHaveLength(1);
     expect(s.finished()?.standings).toHaveLength(3);
     expect(s.view('a')).toMatchObject({ phase: 'final', playerCount: 3 });
+
+    // The issue is stored with the results; its number reaches the front page a moment later.
+    expect(final.issue).toBeNull();
+    expect(archive).toHaveBeenCalledWith(s.finished());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.screen()).toMatchObject({ phase: 'final', issue: 7 });
+  });
+
+  it('shows the front page without a number when storing the issue fails', async () => {
+    const s = setup(trio(), undefined, undefined, {
+      archive: () => Promise.reject(new Error('database down')),
+    });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    s.game.start();
+    vi.advanceTimersByTime(PHASE_MS.intro + config.interviewMs);
+    // Nobody plays: the rounds run out on their timers.
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(s.screen()).toMatchObject({ phase: 'final', issue: null });
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
   });
 
   it('sends typed answers and valid drafts when time runs out', () => {
