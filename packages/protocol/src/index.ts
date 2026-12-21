@@ -9,3 +9,4 @@ export * from './redis-keys.ts';
 export * from './room.ts';
 export * from './games/quiz.ts';
 export * from './games/quiz-admin.ts';
+export * from './games/potato-news.ts';

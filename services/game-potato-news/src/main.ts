@@ -1,0 +1,139 @@
+import { fileURLToPath } from 'node:url';
+import { Redis } from 'ioredis';
+import {
+  GAME_HEARTBEAT_INTERVAL_MS,
+  GAME_MANIFEST_TTL_SECONDS,
+  GameCommandSchema,
+  GameManifestSchema,
+  NEWS_GAME_ID,
+  NewsInputSchema,
+  NewsSettingIds,
+  RedisChannels,
+  RedisKeys,
+  type GameCommand,
+  type GameEvent,
+  type GameSettings,
+} from '@freepotato/protocol';
+import { loadContent } from './content.ts';
+import { MANIFEST } from './manifest.ts';
+import { NewsGame } from './news-game.ts';
+
+const log = (message: string, ...details: unknown[]) =>
+  console.log(`[game-potato-news] ${message}`, ...details);
+
+const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379');
+const subscriber = redis.duplicate();
+const manifestKey = RedisKeys.gameManifest(NEWS_GAME_ID);
+const manifest = GameManifestSchema.parse(MANIFEST);
+const content = await loadContent(fileURLToPath(new URL('../seed/content.json', import.meta.url)));
+
+/** Running games by room code. Kept in memory: a restart ends running games. */
+const games = new Map<string, NewsGame>();
+
+/** Keeps the manifest alive so core lists the game. */
+async function heartbeat(): Promise<void> {
+  try {
+    await redis.set(manifestKey, JSON.stringify(manifest), 'EX', GAME_MANIFEST_TTL_SECONDS);
+  } catch (error) {
+    console.error('[game-potato-news] heartbeat failed', error);
+  }
+}
+
+/** Events go out in order; a failed publish is logged and does not stop the game. */
+let outbox = Promise.resolve();
+function publish(events: GameEvent[]): void {
+  outbox = outbox
+    .then(async () => {
+      for (const event of events) {
+        await redis.publish(RedisChannels.gameEvents, JSON.stringify(event));
+      }
+    })
+    .catch((error: unknown) => console.error('[game-potato-news] failed to publish events', error));
+}
+
+/** A setting value within the manifest's range, or the default. */
+function seconds(settings: GameSettings, id: string): number {
+  const setting = manifest.settings.find((candidate) => candidate.id === id);
+  const value = Number(settings[id]);
+  if (setting?.type !== 'number') return value;
+  return Number.isFinite(value)
+    ? Math.min(setting.max, Math.max(setting.min, value))
+    : setting.default;
+}
+
+function startGame(command: Extract<GameCommand, { type: 'start' }>): void {
+  const settings = command.settings as GameSettings;
+  games.get(command.roomCode)?.stop();
+  const game = new NewsGame({
+    roomCode: command.roomCode,
+    players: command.players,
+    content,
+    config: {
+      rounds: seconds(settings, NewsSettingIds.rounds),
+      interviewMs: seconds(settings, NewsSettingIds.interviewDuration) * 1000,
+      layoutMs: seconds(settings, NewsSettingIds.layoutDuration) * 1000,
+    },
+    emit: (events) => {
+      publish(events);
+      // A finished game keeps no timers; forget it so long-lived processes do not leak.
+      if (events.some((event) => event.type === 'finished')) games.delete(command.roomCode);
+    },
+  });
+  games.set(command.roomCode, game);
+  game.start();
+}
+
+function handle(command: GameCommand): void {
+  switch (command.type) {
+    case 'start':
+      startGame(command);
+      return;
+    case 'stop':
+      games.get(command.roomCode)?.stop();
+      games.delete(command.roomCode);
+      return;
+    case 'players':
+      games.get(command.roomCode)?.setPlayers(command.players);
+      return;
+    case 'input': {
+      const input = NewsInputSchema.safeParse(command.payload);
+      if (input.success) games.get(command.roomCode)?.input(command.playerId, input.data);
+      return;
+    }
+  }
+}
+
+subscriber.on('message', (_channel: string, message: string) => {
+  let data: unknown;
+  try {
+    data = JSON.parse(message);
+  } catch {
+    console.warn('[game-potato-news] ignoring non-JSON message', message);
+    return;
+  }
+  const parsed = GameCommandSchema.safeParse(data);
+  if (!parsed.success) {
+    console.warn('[game-potato-news] ignoring malformed command', message);
+    return;
+  }
+  try {
+    handle(parsed.data);
+  } catch (error) {
+    console.error('[game-potato-news] command failed', parsed.data.type, error);
+  }
+});
+await subscriber.subscribe(RedisChannels.gameCommands(NEWS_GAME_ID));
+
+await heartbeat();
+const timer = setInterval(() => void heartbeat(), GAME_HEARTBEAT_INTERVAL_MS);
+log(`registered as "${NEWS_GAME_ID}"`);
+
+const shutdown = async () => {
+  clearInterval(timer);
+  for (const game of games.values()) game.stop();
+  await redis.del(manifestKey).catch(() => {});
+  await Promise.allSettled([subscriber.quit(), redis.quit()]);
+  process.exit(0);
+};
+process.once('SIGINT', () => void shutdown());
+process.once('SIGTERM', () => void shutdown());

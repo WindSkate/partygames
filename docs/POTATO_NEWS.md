@@ -304,7 +304,7 @@ There are no packs in the MVP, so the game has no `cards` setting.
 
 Stored in the game's own Postgres schema `potato_news`, edited in the admin
 panel (`/admin/potato-news/<section>`), seeded once from
-`content/potato-news/seed.json`:
+`services/game-potato-news/seed/content.json`:
 
 - **Questions** (`questions`): text up to 100 characters, may contain
   `{player}`; enabled flag.
@@ -399,49 +399,29 @@ shown silently. The press view carries the audio URL (`mediaUrl(key)`) and its
 duration; the screen plays it on the effects bus and ducks the music with
 `screenAudio.holdDuck()`, as the quiz does for a question's sound.
 
-## Protocol sketch
+## Protocol
 
-Everything below goes to `packages/protocol/src/games/potato-news.ts` as zod
-schemas; names are a sketch.
+The schemas live in `packages/protocol/src/games/potato-news.ts`
+(`NewsInputSchema`, `NewsScreenViewSchema`, `NewsPlayerViewSchema`,
+`NewsResultsSchema`), with the shared limits (hand sizes, headline length),
+the glue words and punctuation, and `headlineText`, which prints a headline
+as one line for the server and the web alike.
 
-```ts
-// A tile of a headline as the phone sends it.
-type Tile =
-  | { kind: 'hand'; wordId: string; text?: string } // text: edited ending
-  | { kind: 'glue'; text: string }
-  | { kind: 'punct'; text: string };
+Inputs: `answer` and `answer-draft` (interview), `draft` and `submit`
+(layout; tiles are `hand` with a `wordId` from the player's hand, `glue` or
+`punct`), `vote`. Later stages add an edited ending to `hand` tiles and a
+`tutorial` input for the captain.
 
-type PotatoNewsInput =
-  | { type: 'answer'; round: number; questionIndex: number; text: string }
-  | { type: 'answer-draft'; round: number; questionIndex: number; text: string }
-  | { type: 'draft'; round: number; tiles: Tile[] }
-  | { type: 'submit'; round: number; tiles: Tile[] }
-  | { type: 'vote'; round: number; headlineId: string }
-  | { type: 'tutorial'; step: string; action: 'next' | 'skip-all' }; // captain only
-```
+Screen phases: `intro`, `interview`, `layout`, `printing`, `press`, `vote`,
+`result`, `standings`, `final`. Player phases: `intro`, `interview`,
+`layout`, `watch` (printing, press and standings: look at the screen), `vote`,
+`result`, `final`. As everywhere, every event carries the whole view and
+absolute deadlines. Source ids are null in views until the `result` phase,
+and hands carry no sources, so authorship cannot be read from the network.
+Audio fields for the press and the `tutorial` phase come with their stages.
 
-A printed headline in views:
-
-```ts
-interface PrintedHeadline {
-  id: string;
-  section: string;
-  leadIn: string | null;
-  words: { text: string; sourceId: string | null }[]; // sources revealed only in results
-  audio: string | null; // media URL
-  audioMs: number | null;
-}
-```
-
-Screen phases: `tutorial`, `intro`, `interview`, `layout`, `printing`, `press`, `vote`,
-`result`, `standings`, `final`. Player phases: `tutorial`, `intro`, `interview`, `wait`,
-`layout`, `press`, `vote`, `result`, `final`. As everywhere, every event
-carries the whole view and absolute deadlines. Source ids are left out of
-views until the `result` phase, so authorship cannot be read from the
-network.
-
-Results (`finished`): standings, the titles, and the issue (main stories with
-authors and sources), stored by core in `core.game_sessions`.
+Results (`finished`): standings and the issue's main stories with authors and
+sources, stored by core in `core.game_sessions`.
 
 ## Architecture
 
@@ -461,14 +441,16 @@ scoring) lives in small modules with unit tests, separate from timers.
 
 Each stage on its own branch, merged via a PR; `npm run check` and tests green.
 
-1. **Engine and bare UI.** Protocol schemas, the game service with seed
-   content read from `content/potato-news/seed.json`, all phases with timers,
-   tokenizing, dealing, voting, scoring, results; plain screen and phone UI
-   (tap-only composer, no ending edits yet). Unit tests for the pure modules;
-   the smoke script and a Playwright test with a screen and three phones.
-2. **Composer.** Ending edits, glue and punctuation rows, selected-tile
-   actions, autosave and restore of drafts, the phone's waiting and locked
-   states, vibration.
+1. **Engine and bare UI** — done. Protocol schemas, the game service with
+   content read from `services/game-potato-news/seed/content.json`, all
+   phases with timers, tokenizing, dealing with archive and reserve words,
+   drafts that survive a reconnect and are sent at the deadline, voting,
+   scoring, results with source tints, the front page and standings; a
+   tap-only composer with glue and punctuation rows (tap a placed tile to
+   remove it). Unit tests for the pure modules and the game loop,
+   `npm run smoke:news`, and a Playwright test with a screen and three phones.
+2. **Composer.** Ending edits, selected-tile actions (move left and right),
+   drag to reorder, layout polish for small phones.
 3. **Content admin.** Migrations for questions, sections and reserve words;
    admin actions and pages; seed import on first start.
 4. **Voice.** `services/tts`, its protocol and documentation, compose and
@@ -477,8 +459,7 @@ Each stage on its own branch, merged via a PR; `npm run check` and tests green.
 5. **Tutorial.** `captainId` in core's commands, the `tutorial` setting and
    steps with their scripts, the captain's skip buttons, voiced scripts with a
    warmed cache, demo animations, the mascot's talking pose.
-6. **The issue and polish.** The front page finale, source tints in results,
-   the mascot's reading pose, printing animation, sounds, game music (its own
+6. **The issue and polish.** The front page's look, the mascot's reading pose, printing animation, sounds, game music (its own
    admin section, as in the quiz), TV readability pass.
 
 ## Later

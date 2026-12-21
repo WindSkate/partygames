@@ -14,6 +14,23 @@ const gameArt: Record<string, ReactNode> = {
       ))}
     </div>
   ),
+  // A clipping with a headline being laid out from word tiles.
+  'potato-news': (
+    <div
+      className="flex h-[148px] flex-col justify-center gap-3 rounded-2xl border-[5px] border-ink bg-chalk px-6"
+      aria-hidden="true"
+    >
+      <div className="h-[10px] w-[38%] rounded-full bg-radish" />
+      <div className="flex gap-3">
+        {['w-[30%]', 'w-[18%]', 'w-[36%]'].map((width, index) => (
+          <div
+            key={width}
+            className={`h-[44px] ${width} rounded-xl border-[4px] border-ink ${index === 1 ? 'bg-chalk' : 'bg-butter'}`}
+          />
+        ))}
+      </div>
+    </div>
+  ),
 };
 
 function playersLabel(min: number, max: number): string {

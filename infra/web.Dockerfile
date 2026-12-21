@@ -7,6 +7,7 @@ COPY packages/protocol/package.json packages/protocol/
 COPY packages/server-kit/package.json packages/server-kit/
 COPY services/core/package.json services/core/
 COPY services/game-quiz/package.json services/game-quiz/
+COPY services/game-potato-news/package.json services/game-potato-news/
 COPY apps/web/package.json apps/web/
 RUN npm ci
 
