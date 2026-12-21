@@ -459,8 +459,10 @@ Each stage on its own branch, merged via a PR; `npm run check` and tests green.
 5. **Tutorial.** `captainId` in core's commands, the `tutorial` setting and
    steps with their scripts, the captain's skip buttons, voiced scripts with a
    warmed cache, demo animations, the mascot's talking pose.
-6. **The issue and polish.** The front page's look, the mascot's reading pose, printing animation, sounds, game music (its own
-   admin section, as in the quiz), TV readability pass.
+6. **The issue and polish.** The front page's look, the mascot's reading
+   pose, printing animation, sounds, TV readability pass. Music is shared by
+   all games and switched per game in the admin panel, so the game needs
+   none of its own.
 
 ## Later
 

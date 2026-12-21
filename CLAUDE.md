@@ -11,10 +11,11 @@ verification. Keep the user informed with short summaries per stage.
 
 - `apps/web` — React + Vite SPA. Screen (TV/PC): `/` main menu, `/room/:code`
   lobby and game. Phone: `/join` (phones opening `/` land here), `/play/:code`.
-  Admin panel: `/admin`, a section per game (`/admin/quiz/packs`,
-  `/admin/quiz/music`) plus the mascot's lobby phrases (`/admin/mascot/phrases`,
-  stored by core); password from `ADMIN_PASSWORD`, `admin` by default in
-  development. Screen sound (music, ducking, volume, synthesized UI sounds):
+  Admin panel: `/admin`, a section per game (`/admin/quiz/packs`) plus the
+  site's shared parts stored by core: the screen's music for all games, with a
+  switch per game (`/admin/music/tracks`), and the mascot's lobby phrases
+  (`/admin/mascot/phrases`); password from `ADMIN_PASSWORD`, `admin` by
+  default in development. Screen sound (music, ducking, volume, synthesized UI sounds):
   `apps/web/src/audio`.
 - `services/core` — Fastify + Socket.IO: REST API, WebSocket gateway, lobbies,
   admin API (`/api/admin`: login, media upload to S3, relay to games).

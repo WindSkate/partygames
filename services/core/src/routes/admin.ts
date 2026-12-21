@@ -2,8 +2,12 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import {
   AdminGameRequestSchema,
   AdminLoginSchema,
+  GameMusicSwitchUpdateSchema,
   MascotPhraseCreateSchema,
   MascotPhraseUpdateSchema,
+  TrackCreateSchema,
+  TrackUpdateSchema,
+  type AdminMusic,
   type AdminErrorCode,
   type AdminSession,
 } from '@freepotato/protocol';
@@ -20,7 +24,17 @@ import {
 import { MEDIA_BODY_LIMIT, storeMedia } from '../admin/media.ts';
 import type { Deps } from '../deps.ts';
 import type { GameAdminRelay } from '../games/admin-relay.ts';
+import { getGame, listGames } from '../games/registry.ts';
 import { createPhrase, deletePhrase, isPhraseId, listPhrases, updatePhrase } from '../mascot.ts';
+import {
+  createTrack,
+  deleteTrack,
+  isTrackId,
+  listSwitches,
+  listTracks,
+  setSwitch,
+  updateTrack,
+} from '../music.ts';
 
 const STATUS: Record<AdminErrorCode, number> = {
   ADMIN_DISABLED: 503,
@@ -52,7 +66,7 @@ export interface AdminRouteOptions {
 
 /**
  * Admin panel API under `/api/admin`: login, media upload, the mascot's
- * phrases, game content requests.
+ * phrases, the screen's music, game content requests.
  */
 export function registerAdminRoutes(app: FastifyInstance, options: AdminRouteOptions): void {
   const { deps, relay, password, bucket } = options;
@@ -155,6 +169,49 @@ export function registerAdminRoutes(app: FastifyInstance, options: AdminRouteOpt
             const deleted =
               isPhraseId(request.params.id) && (await deletePhrase(deps.sql, request.params.id));
             return deleted ? reply.code(204).send() : fail(reply, 'NOT_FOUND');
+          },
+        );
+
+        secured.get('/music', async () => {
+          const [tracks, games] = await Promise.all([
+            listTracks(deps.sql),
+            listGames(deps.redis).then((manifests) => listSwitches(deps.sql, manifests)),
+          ]);
+          return { tracks, games } satisfies AdminMusic;
+        });
+
+        secured.post('/music/tracks', async (request, reply) => {
+          const body = TrackCreateSchema.safeParse(request.body);
+          if (!body.success) return fail(reply, 'INVALID_REQUEST');
+          return reply.code(201).send(await createTrack(deps.sql, body.data));
+        });
+
+        secured.patch<{ Params: { id: string } }>('/music/tracks/:id', async (request, reply) => {
+          const body = TrackUpdateSchema.safeParse(request.body);
+          if (!body.success) return fail(reply, 'INVALID_REQUEST');
+          const track = isTrackId(request.params.id)
+            ? await updateTrack(deps.sql, request.params.id, body.data)
+            : null;
+          return track ? reply.send(track) : fail(reply, 'NOT_FOUND');
+        });
+
+        secured.delete<{ Params: { id: string } }>('/music/tracks/:id', async (request, reply) => {
+          const deleted =
+            isTrackId(request.params.id) && (await deleteTrack(deps.sql, request.params.id));
+          return deleted ? reply.code(204).send() : fail(reply, 'NOT_FOUND');
+        });
+
+        secured.put<{ Params: { gameId: string } }>(
+          '/music/games/:gameId',
+          async (request, reply) => {
+            const { gameId } = request.params;
+            const body = GameMusicSwitchUpdateSchema.safeParse(request.body);
+            if (!body.success || !/^[a-z0-9-]+$/.test(gameId)) {
+              return fail(reply, 'INVALID_REQUEST');
+            }
+            const saved = await setSwitch(deps.sql, gameId, body.data);
+            const title = (await getGame(deps.redis, gameId))?.title ?? gameId;
+            return reply.send({ gameId, title, ...saved });
           },
         );
 

@@ -3,13 +3,22 @@ import {
   MEDIA_MAX_BYTES,
   MEDIA_TYPES,
   MUSIC_BPM_RANGE,
-  QUIZ_LIMITS,
+  MUSIC_TRACK_TITLE_MAX_LENGTH,
   mediaUrl,
-  type QuizMusicRole,
-  type QuizTrack,
+  type AdminTrack,
+  type GameMusicSwitch,
+  type MusicRole,
 } from '@freepotato/protocol';
 import { detectBpm } from '../../audio/bpm.ts';
-import { adminErrorMessage, quizAdmin, uploadMedia } from '../api.ts';
+import {
+  adminErrorMessage,
+  createTrack,
+  deleteTrack,
+  getMusic,
+  setGameMusic,
+  updateTrack,
+  uploadMedia,
+} from '../api.ts';
 import { card, dangerButton, field, secondaryButton } from '../ui.ts';
 
 const audioAccept = Object.entries(MEDIA_TYPES)
@@ -17,7 +26,7 @@ const audioAccept = Object.entries(MEDIA_TYPES)
   .flatMap(([contentType, type]) => [contentType, `.${type.extension}`])
   .join(',');
 
-const roles: { role: QuizMusicRole; title: string; description: string }[] = [
+const roles: { role: MusicRole; title: string; description: string }[] = [
   {
     role: 'lobby',
     title: 'Музыка лобби',
@@ -28,7 +37,7 @@ const roles: { role: QuizMusicRole; title: string; description: string }[] = [
     role: 'game',
     title: 'Музыка игры',
     description:
-      'Играет во время игры, треки перемешиваются. Если у вопроса есть свой звук, музыка плавно затихает и потом возвращается.',
+      'Играет во время игры, треки перемешиваются. Когда на экране звучит что-то своё (звук вопроса, озвучка), музыка плавно затихает и потом возвращается.',
   },
 ];
 
@@ -38,38 +47,43 @@ function titleFromFile(name: string): string {
     .replace(/\.[^.]+$/, '')
     .replace(/_+/g, ' ')
     .trim();
-  return (title || 'Без названия').slice(0, QUIZ_LIMITS.trackTitleLength);
+  return (title || 'Без названия').slice(0, MUSIC_TRACK_TITLE_MAX_LENGTH);
 }
 
-/** Background music of the quiz: upload, rename, set BPM, switch on and off, delete. */
+/**
+ * Background music of the screen, shared by all games: which games play it,
+ * and the tracks (upload, rename, set BPM, switch on and off, delete).
+ */
 export function MusicList() {
-  const [tracks, setTracks] = useState<QuizTrack[] | null>(null);
+  const [tracks, setTracks] = useState<AdminTrack[] | null>(null);
+  const [games, setGames] = useState<GameMusicSwitch[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [uploads, setUploads] = useState<string[]>([]);
 
   const load = useCallback(() => {
-    quizAdmin('music.list', {})
+    getMusic()
       .then((result) => {
         setTracks(result.tracks);
+        setGames(result.games);
         setError(null);
       })
       .catch((failure: unknown) => setError(adminErrorMessage(failure)));
   }, []);
   useEffect(load, [load]);
 
-  const replace = (track: QuizTrack) =>
+  const replace = (track: AdminTrack) =>
     setTracks(
       (current) => current?.map((entry) => (entry.id === track.id ? track : entry)) ?? null,
     );
 
-  const upload = async (files: File[], role: QuizMusicRole) => {
+  const upload = async (files: File[], role: MusicRole) => {
     setError(null);
     for (const file of files) {
       setUploads((current) => [...current, file.name]);
       try {
         // Tempo detection runs in the browser while the file uploads.
         const [media, bpm] = await Promise.all([uploadMedia(file, 'audio'), detectBpm(file)]);
-        const track = await quizAdmin('music.create', {
+        const track = await createTrack({
           key: media.key,
           title: titleFromFile(file.name),
           role,
@@ -85,23 +99,35 @@ export function MusicList() {
   };
 
   const save = async (
-    track: QuizTrack,
-    changes: Partial<Pick<QuizTrack, 'title' | 'role' | 'enabled' | 'bpm'>>,
+    track: AdminTrack,
+    changes: Partial<Pick<AdminTrack, 'title' | 'role' | 'enabled' | 'bpm'>>,
   ) => {
     setError(null);
     try {
-      replace(await quizAdmin('music.update', { id: track.id, ...changes }));
+      replace(await updateTrack(track.id, changes));
     } catch (failure) {
       setError(adminErrorMessage(failure));
       load();
     }
   };
 
-  const remove = async (track: QuizTrack) => {
+  const switchGame = async (entry: GameMusicSwitch, change: Partial<GameMusicSwitch>) => {
+    setError(null);
+    const next = { ...entry, ...change };
+    setGames((current) => current.map((game) => (game.gameId === entry.gameId ? next : game)));
+    try {
+      await setGameMusic(entry.gameId, { lobby: next.lobby, game: next.game });
+    } catch (failure) {
+      setError(adminErrorMessage(failure));
+      load();
+    }
+  };
+
+  const remove = async (track: AdminTrack) => {
     if (!window.confirm(`Удалить трек «${track.title}»? Это нельзя отменить.`)) return;
     setError(null);
     try {
-      await quizAdmin('music.delete', { id: track.id });
+      await deleteTrack(track.id);
       setTracks((current) => current?.filter((entry) => entry.id !== track.id) ?? null);
     } catch (failure) {
       setError(adminErrorMessage(failure));
@@ -113,9 +139,9 @@ export function MusicList() {
       <div>
         <h1 className="font-display text-3xl font-bold">Музыка</h1>
         <p className="mt-1 text-ink/70">
-          Фоновая музыка квиза на общем экране. Громкость и выключение звука — на самом экране
-          (панель появляется при движении мыши или нажатии кнопки пульта, M — без звука). Темп (BPM)
-          определяется при загрузке, его можно поправить.
+          Фоновая музыка общего экрана, одна на все игры. Громкость и выключение звука — на самом
+          экране (панель появляется при движении мыши или нажатии кнопки пульта, M — без звука).
+          Темп (BPM) определяется при загрузке, его можно поправить.
         </p>
       </div>
 
@@ -130,6 +156,10 @@ export function MusicList() {
         </p>
       )}
       {tracks === null && !error && <p className="text-ink/60">Загрузка…</p>}
+
+      {tracks && (
+        <GameSwitches games={games} onSwitch={(entry, change) => void switchGame(entry, change)} />
+      )}
 
       {tracks &&
         roles.map((section) => (
@@ -147,6 +177,68 @@ export function MusicList() {
   );
 }
 
+/** Per game: music in its lobby and while it runs. */
+function GameSwitches({
+  games,
+  onSwitch,
+}: {
+  games: GameMusicSwitch[];
+  onSwitch: (entry: GameMusicSwitch, change: Partial<GameMusicSwitch>) => void;
+}) {
+  const headingId = useId();
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby={headingId}>
+      <div className="max-w-2xl">
+        <h2 id={headingId} className="font-display text-2xl font-bold">
+          Где играет
+        </h2>
+        <p className="mt-1 text-sm text-ink/70">
+          Музыку можно выключить для отдельной игры. Новая игра играет музыку везде, пока её не
+          выключат.
+        </p>
+      </div>
+      {games.length === 0 ? (
+        <p className="rounded-2xl border-2 border-dashed border-ink/20 p-5 text-ink/60">
+          Ни одна игра сейчас не запущена.
+        </p>
+      ) : (
+        <table className={`${card} w-full max-w-2xl border-separate border-spacing-y-2 p-3`}>
+          <thead>
+            <tr className="text-left text-sm text-ink/70">
+              <th className="px-2 font-semibold">Игра</th>
+              <th className="px-2 font-semibold">В лобби</th>
+              <th className="px-2 font-semibold">Во время игры</th>
+            </tr>
+          </thead>
+          <tbody>
+            {games.map((entry) => (
+              <tr key={entry.gameId}>
+                <th scope="row" className="px-2 text-left font-display font-bold">
+                  {entry.title}
+                </th>
+                {(['lobby', 'game'] as const).map((role) => (
+                  <td key={role} className="px-2">
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="size-5 accent-ultra"
+                        checked={entry[role]}
+                        onChange={(event) => onSwitch(entry, { [role]: event.target.checked })}
+                        aria-label={`${entry.title}: музыка ${role === 'lobby' ? 'в лобби' : 'во время игры'}`}
+                      />
+                      {entry[role] ? 'Играет' : 'Выключена'}
+                    </label>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
 function RoleSection({
   role,
   title,
@@ -157,14 +249,14 @@ function RoleSection({
   onSave,
   onRemove,
 }: {
-  role: QuizMusicRole;
+  role: MusicRole;
   title: string;
   description: string;
-  tracks: QuizTrack[];
+  tracks: AdminTrack[];
   busy: boolean;
   onUpload: (files: File[]) => void;
-  onSave: (track: QuizTrack, changes: Partial<QuizTrack>) => void;
-  onRemove: (track: QuizTrack) => void;
+  onSave: (track: AdminTrack, changes: Partial<AdminTrack>) => void;
+  onRemove: (track: AdminTrack) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const headingId = useId();
@@ -233,8 +325,8 @@ function TrackRow({
   onSave,
   onRemove,
 }: {
-  track: QuizTrack;
-  onSave: (changes: Partial<QuizTrack>) => void;
+  track: AdminTrack;
+  onSave: (changes: Partial<AdminTrack>) => void;
   onRemove: () => void;
 }) {
   const [title, setTitle] = useState(track.title);
@@ -254,7 +346,7 @@ function TrackRow({
     else if (value !== track.bpm)
       onSave({ bpm: value === null ? null : Math.round(value * 10) / 10 });
   };
-  const other: QuizMusicRole = track.role === 'lobby' ? 'game' : 'lobby';
+  const other: MusicRole = track.role === 'lobby' ? 'game' : 'lobby';
 
   return (
     <li className={`${card} flex flex-col gap-3 ${track.enabled ? '' : 'opacity-60'}`}>
@@ -264,7 +356,7 @@ function TrackRow({
           <input
             className={field}
             value={title}
-            maxLength={QUIZ_LIMITS.trackTitleLength}
+            maxLength={MUSIC_TRACK_TITLE_MAX_LENGTH}
             onChange={(event) => setTitle(event.target.value)}
             onBlur={commitTitle}
             onKeyDown={(event) => {

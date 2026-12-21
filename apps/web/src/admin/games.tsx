@@ -28,10 +28,17 @@ export const quizAdminGame: AdminGame = {
       title: 'Наборы вопросов',
       description: 'Вопросы с картинками и звуками. Капитан выбирает набор в лобби.',
     },
+  ],
+};
+
+export const musicAdmin: AdminGame = {
+  id: 'music',
+  title: 'Музыка',
+  sections: [
     {
-      path: 'music',
-      title: 'Музыка',
-      description: 'Фоновые треки на экране: отдельно для лобби и для игры.',
+      path: 'tracks',
+      title: 'Треки',
+      description: 'Фоновая музыка экрана для всех игр: лобби и игра, и где она играет.',
     },
   ],
 };
@@ -48,7 +55,7 @@ export const mascotAdmin: AdminGame = {
   ],
 };
 
-export const adminGames: AdminGame[] = [quizAdminGame, mascotAdmin];
+export const adminGames: AdminGame[] = [quizAdminGame, musicAdmin, mascotAdmin];
 
 /** `/admin`: every game and its sections. */
 export function AdminHome() {
@@ -57,7 +64,7 @@ export function AdminHome() {
       <div>
         <h1 className="font-display text-3xl font-bold">Разделы</h1>
         <p className="mt-1 text-ink/70">
-          У каждой игры свои материалы и настройки; маскот общий для всего сайта.
+          У каждой игры свои материалы и настройки; музыка и маскот общие для всего сайта.
         </p>
       </div>
       <ul className="grid gap-4 sm:grid-cols-2" aria-label="Разделы">

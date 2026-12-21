@@ -100,10 +100,13 @@ in `docs/GAME_PROTOCOL.md`; what a new game can reuse:
 - **Admin panel.** `/admin`, one password, a section per game over the admin
   relay; media uploads checked by their bytes and stored in S3 under their
   content hash. Unused media files are not cleaned up yet.
-- **Screen sound.** Music belongs to a game (tracks with BPM in the game's
-  schema, listed in its manifest); crossfades, ducking for a sound of the
-  game's own (`screenAudio.holdDuck()`), mute and volumes reachable with a TV
-  remote, UI sounds synthesized in code (`apps/web/src/audio`).
+- **Screen sound.** One music library for all games, stored by core (tracks
+  with BPM, for the lobby or for the game), switched on or off per game in
+  the admin panel; crossfades, ducking for a sound of the game's own
+  (`screenAudio.holdDuck()`, also for speech later), mute and volumes
+  reachable with a TV remote, UI sounds synthesized in code
+  (`apps/web/src/audio`). The quiz's old `quiz.music_tracks` table was copied
+  into core and is to be dropped by a later quiz migration.
 - **Mascot.** The SVG potato on the screen dances to the music's beat, reacts
   to game events and says lobby phrases edited in the admin panel.
 - **Polish.** Phase animations, TV readability (no screen text below 24 px),

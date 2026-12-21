@@ -1,17 +1,16 @@
 import { z } from 'zod';
-import { MUSIC_BPM_RANGE } from '../games.ts';
 import { MediaKeySchema } from '../media.ts';
 import { QUIZ_OPTION_COUNT } from './quiz.ts';
 
 /**
  * Content management for the quiz: the admin actions core relays to the game
- * (`POST /api/admin/games/quiz` → Redis) for question packs and background
- * music, and the pack file format used by seed packs and import/export.
+ * (`POST /api/admin/games/quiz` → Redis) for question packs, and the pack file
+ * format used by seed packs and import/export. Music is shared by all games
+ * and lives in core (see music.ts).
  */
 
 export const QUIZ_LIMITS = {
   titleLength: 80,
-  trackTitleLength: 120,
   descriptionLength: 300,
   questionLength: 300,
   optionLength: 120,
@@ -69,28 +68,6 @@ export type QuizPackSummary = z.infer<typeof QuizPackSummarySchema>;
 export const QuizPackSchema = z.object({ id: QuizPackIdSchema, slug: z.string(), ...packFields });
 export type QuizPack = z.infer<typeof QuizPackSchema>;
 
-export const QuizMusicRoleSchema = z.enum(['lobby', 'game']);
-export type QuizMusicRole = z.infer<typeof QuizMusicRoleSchema>;
-
-export const QuizTrackIdSchema = z.string().regex(/^\d{1,18}$/);
-
-const trackFields = {
-  title: trimmed(QUIZ_LIMITS.trackTitleLength),
-  role: QuizMusicRoleSchema,
-  enabled: z.boolean(),
-  bpm: z.number().min(MUSIC_BPM_RANGE.min).max(MUSIC_BPM_RANGE.max).nullable(),
-};
-
-/** A track as the admin panel sees it; only enabled tracks reach the screen. */
-export const QuizTrackSchema = z.object({
-  id: QuizTrackIdSchema,
-  key: MediaKeySchema,
-  ...trackFields,
-  /** ISO timestamp. */
-  createdAt: z.string(),
-});
-export type QuizTrack = z.infer<typeof QuizTrackSchema>;
-
 const empty = z.object({}).default({});
 
 /** Payload and result schema of every admin action the quiz handles. */
@@ -115,33 +92,6 @@ export const QuizAdminActions = {
   },
   'packs.delete': {
     payload: z.object({ id: QuizPackIdSchema }),
-    result: empty,
-  },
-  /** Every track, oldest first. */
-  'music.list': {
-    payload: empty,
-    result: z.object({ tracks: z.array(QuizTrackSchema) }),
-  },
-  /** Adds an uploaded file (see `POST /api/admin/media`) as an enabled track. */
-  'music.create': {
-    payload: z.object({
-      key: MediaKeySchema,
-      title: trackFields.title,
-      role: trackFields.role,
-      bpm: trackFields.bpm.default(null),
-    }),
-    result: QuizTrackSchema,
-  },
-  /** Changes any of the title, role, enabled flag and BPM. */
-  'music.update': {
-    payload: z
-      .object({ id: QuizTrackIdSchema, ...trackFields })
-      .partial()
-      .required({ id: true }),
-    result: QuizTrackSchema,
-  },
-  'music.delete': {
-    payload: z.object({ id: QuizTrackIdSchema }),
     result: empty,
   },
 } as const;

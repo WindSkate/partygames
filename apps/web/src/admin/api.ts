@@ -1,13 +1,20 @@
 import {
   AdminErrorBodySchema,
+  AdminMusicSchema,
   AdminSessionSchema,
+  AdminTrackSchema,
+  GameMusicSwitchSchema,
   MEDIA_MAX_BYTES,
   MascotPhraseListSchema,
   MascotPhraseSchema,
   MediaUploadResultSchema,
   QuizAdminActions,
   type AdminErrorCode,
+  type AdminMusic,
   type AdminSession,
+  type AdminTrack,
+  type GameMusicSwitch,
+  type GameMusicSwitchUpdate,
   type MascotPhrase,
   type MascotPhraseUpdate,
   type MediaKind,
@@ -15,6 +22,8 @@ import {
   type QuizAdminAction,
   type QuizAdminPayload,
   type QuizAdminResult,
+  type TrackCreate,
+  type TrackUpdate,
 } from '@freepotato/protocol';
 
 /** Client of core's admin API (`/api/admin`); the session lives in an HttpOnly cookie. */
@@ -70,7 +79,7 @@ async function call(path: string, init: RequestInit): Promise<unknown> {
   throw new AdminApiError(code);
 }
 
-const sendJson = (method: 'POST' | 'PATCH', path: string, data: unknown) =>
+const sendJson = (method: 'POST' | 'PATCH' | 'PUT', path: string, data: unknown) =>
   call(path, {
     method,
     headers: { 'content-type': 'application/json' },
@@ -129,4 +138,27 @@ export async function updateMascotPhrase(
 
 export async function deleteMascotPhrase(id: string): Promise<void> {
   await call(`/mascot/phrases/${id}`, { method: 'DELETE' });
+}
+
+export async function getMusic(): Promise<AdminMusic> {
+  return AdminMusicSchema.parse(await call('/music', { method: 'GET' }));
+}
+
+export async function createTrack(track: TrackCreate): Promise<AdminTrack> {
+  return AdminTrackSchema.parse(await postJson('/music/tracks', track));
+}
+
+export async function updateTrack(id: string, change: TrackUpdate): Promise<AdminTrack> {
+  return AdminTrackSchema.parse(await sendJson('PATCH', `/music/tracks/${id}`, change));
+}
+
+export async function deleteTrack(id: string): Promise<void> {
+  await call(`/music/tracks/${id}`, { method: 'DELETE' });
+}
+
+export async function setGameMusic(
+  gameId: string,
+  change: GameMusicSwitchUpdate,
+): Promise<GameMusicSwitch> {
+  return GameMusicSwitchSchema.parse(await sendJson('PUT', `/music/games/${gameId}`, change));
 }
