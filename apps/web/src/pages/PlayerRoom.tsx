@@ -107,7 +107,9 @@ export function PlayerRoom() {
       <header className="flex items-center justify-between gap-3">
         <Wordmark className="text-base text-chalk" />
         <span className="font-display text-base font-bold whitespace-nowrap">
-          Комната <span className="text-butter">{room.code}</span>
+          {/* The narrowest phones keep only the code, so the header fits. */}
+          <span className="max-[359px]:hidden">Комната </span>
+          <span className="text-butter">{room.code}</span>
         </span>
       </header>
 

@@ -267,14 +267,28 @@ describe('NewsGame', () => {
     expect(s.view('d')).toMatchObject({ phase: 'layout', canPlay: false, hand: [] });
   });
 
-  it('does not wait for a disconnected player', () => {
+  it('waits a little for a player who dropped out, then goes on without them', () => {
     const s = setup();
     s.game.start();
     vi.advanceTimersByTime(PHASE_MS.intro);
     interview(s, 0, ['a', 'b']);
     expect(s.screen()?.phase).toBe('interview');
     s.game.setPlayers([player('a', 'Аня'), player('b', 'Боря'), player('c', 'Вера', false)]);
+    expect(s.screen()?.phase).toBe('interview');
+    vi.advanceTimersByTime(PHASE_MS.awayGrace);
     expect(s.screen()?.phase).toBe('layout');
+  });
+
+  it('keeps the phase going for a player who comes back in time', () => {
+    const s = setup();
+    s.game.start();
+    vi.advanceTimersByTime(PHASE_MS.intro);
+    interview(s, 0, ['a', 'b']);
+    s.game.setPlayers([player('a', 'Аня'), player('b', 'Боря'), player('c', 'Вера', false)]);
+    vi.advanceTimersByTime(PHASE_MS.awayGrace / 2);
+    s.game.setPlayers([player('a', 'Аня'), player('b', 'Боря'), player('c', 'Вера')]);
+    vi.advanceTimersByTime(PHASE_MS.awayGrace);
+    expect(s.screen()?.phase).toBe('interview');
   });
 
   it('skips press and vote when nobody printed a headline', () => {

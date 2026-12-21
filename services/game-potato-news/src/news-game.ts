@@ -46,6 +46,11 @@ export const PHASE_MS = {
   standings: 6000,
   /** The final round's layout is this much longer. */
   finalLayoutBonus: 30_000,
+  /**
+   * A player who drops out is still waited for this long before a phase ends
+   * early without them: a reloaded page or a locked screen comes back quickly.
+   */
+  awayGrace: 15_000,
 } as const;
 
 /** The section of the last round. */
@@ -115,6 +120,9 @@ export class NewsGame {
   #players: PlayerPublic[];
   /** Players who left the room mid-game; they stay in the standings. */
   readonly #departed = new Map<string, PlayerPublic>();
+  /** When each disconnected player dropped out. */
+  readonly #awaySince = new Map<string, number>();
+  #graceTimer: ReturnType<typeof setTimeout> | undefined;
   readonly #scores = new Map<string, Score>();
   #phase: Phase = 'intro';
   #deadline = 0;
@@ -156,6 +164,7 @@ export class NewsGame {
 
   stop(): void {
     clearTimeout(this.#timer);
+    clearTimeout(this.#graceTimer);
   }
 
   setPlayers(players: PlayerPublic[]): void {
@@ -166,6 +175,11 @@ export class NewsGame {
       if (!present.has(player.id)) this.#departed.set(player.id, { ...player, connected: false });
     }
     for (const id of present) this.#departed.delete(id);
+    const now = Date.now();
+    for (const player of players) {
+      if (player.connected) this.#awaySince.delete(player.id);
+      else if (!this.#awaySince.has(player.id)) this.#awaySince.set(player.id, now);
+    }
     // Late joiners start level with the last player still in the game, not hopelessly behind.
     for (const player of players) {
       if (!known.has(player.id))
@@ -250,13 +264,34 @@ export class NewsGame {
       this.#emit([this.#screenEvent(), this.#playerEvent(playerId)]);
   }
 
-  /** Ends interview, layout or vote early once every connected player who takes part is done. */
+  /**
+   * Ends interview, layout or vote early once every player who takes part is
+   * done. A player who dropped out is waited for a short grace time, then no more.
+   */
   #advanceIfEveryoneDone(): boolean {
     const round = this.#round();
     if (!round) return false;
+    const now = Date.now();
+    let recheckIn = Infinity;
+    const waited = (player: PlayerPublic) => {
+      if (player.connected) return true;
+      // Away since before anyone noticed (already at the start): not waited for.
+      const left = (this.#awaySince.get(player.id) ?? 0) + PHASE_MS.awayGrace - now;
+      if (left > 0) recheckIn = Math.min(recheckIn, left);
+      return left > 0;
+    };
     const done = (eligible: (id: string) => boolean, finished: (id: string) => boolean) => {
-      const waitingFor = this.#players.filter((player) => player.connected && eligible(player.id));
-      return waitingFor.length > 0 && waitingFor.every((player) => finished(player.id));
+      const waitingFor = this.#players.filter((player) => eligible(player.id) && waited(player));
+      const ready = waitingFor.length > 0 && waitingFor.every((player) => finished(player.id));
+      const present = waitingFor.filter((player) => player.connected);
+      // Everyone here is done and only someone who dropped out is missing: look again later.
+      if (!ready && present.length > 0 && present.every((player) => finished(player.id))) {
+        clearTimeout(this.#graceTimer);
+        this.#graceTimer = setTimeout(() => {
+          if (!this.#advanceIfEveryoneDone()) this.#publish();
+        }, recheckIn);
+      }
+      return ready;
     };
     if (
       this.#phase === 'interview' &&

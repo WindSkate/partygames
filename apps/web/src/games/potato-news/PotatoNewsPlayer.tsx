@@ -1,23 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   NEWS_ANSWER_MAX_LENGTH,
-  NEWS_GLUE_WORDS,
-  NEWS_HEADLINE_MAX_LENGTH,
-  NEWS_HEADLINE_MAX_TILES,
-  NEWS_HEADLINE_MIN_TILES,
-  NEWS_PUNCTUATION,
   NewsPlayerViewSchema,
-  headlineText,
-  type NewsHandWord,
   type NewsPlayerView,
-  type NewsTile,
 } from '@freepotato/protocol';
 import { useCountdown } from '../../lib/clock.ts';
 import { plural, pointsWord } from '../../lib/plural.ts';
 import { vibrate } from '../../lib/vibrate.ts';
 import { primaryButton } from '../../ui/buttons.ts';
 import type { GamePlayerProps } from '../registry.ts';
+import { Composer, tileWords } from './Composer.tsx';
 import { HeadlineText } from './HeadlineText.tsx';
+
+/** The phone buzzes once when this much of the layout time is left. */
+const HURRY_MS = 10_000;
 
 type Send = (payload: unknown) => void;
 
@@ -229,9 +225,6 @@ function QuestionForm({
   );
 }
 
-const tileBase =
-  'rounded-xl border-[3px] border-ink px-3 py-1.5 text-lg font-semibold outline-none focus-visible:ring-4 focus-visible:ring-radish disabled:opacity-35';
-
 function Layout({
   state,
   sendInput,
@@ -239,14 +232,18 @@ function Layout({
   state: Extract<NewsPlayerView, { phase: 'layout' }>;
   sendInput: Send;
 }) {
-  const [tiles, setTiles] = useState<NewsTile[]>(state.tiles);
-  const timeUp = useCountdown(state.deadline) === 0;
-  const canPlay = state.canPlay;
+  const left = useCountdown(state.deadline);
+  const timeUp = left === 0;
+  const { canPlay, submitted } = state;
+  const hurry = canPlay && !submitted && left > 0 && left <= HURRY_MS;
   useEffect(() => {
     if (canPlay) vibrate('nudge');
   }, [canPlay]);
+  useEffect(() => {
+    if (hurry) vibrate('nudge');
+  }, [hurry]);
 
-  if (!state.canPlay) {
+  if (!canPlay) {
     return (
       <Message
         title="Вёрстка"
@@ -254,44 +251,27 @@ function Layout({
       />
     );
   }
-
-  const handById = new Map(state.hand.map((word) => [word.id, word]));
-  const words = tiles.map((tile) => ({
-    text: tile.kind === 'hand' ? (handById.get(tile.wordId)?.text ?? '') : tile.text,
-    punct: tile.kind === 'punct',
-    sourceId: null,
-  }));
-  const headline = { id: 'draft', leadIn: state.leadIn, words };
-  const length = headlineText({ leadIn: null, words }).length;
-  const used = new Set(tiles.flatMap((tile) => (tile.kind === 'hand' ? [tile.wordId] : [])));
-  const full = tiles.length >= NEWS_HEADLINE_MAX_TILES;
-  const printable =
-    tiles.length >= NEWS_HEADLINE_MIN_TILES &&
-    tiles.some((tile) => tile.kind === 'hand') &&
-    length <= NEWS_HEADLINE_MAX_LENGTH;
-  const locked = state.submitted || timeUp;
-
-  const update = (next: NewsTile[]) => {
-    setTiles(next);
-    sendInput({ type: 'draft', round: state.round, tiles: next });
-  };
-  const add = (tile: NewsTile) => {
-    if (!locked && !full) update([...tiles, tile]);
-  };
-  const remove = (index: number) => {
-    if (!locked) update(tiles.filter((_, other) => other !== index));
-  };
-  const submit = () => {
-    if (!printable || locked) return;
-    vibrate('tap');
-    sendInput({ type: 'submit', round: state.round, tiles });
-  };
-
-  if (state.submitted) {
+  const headline = { id: 'draft', leadIn: state.leadIn, words: tileWords(state.tiles, state.hand) };
+  if (submitted) {
     return (
       <div className="flex flex-col gap-5">
         <Message title="В печати!" text="Ждём остальных." />
         <OwnHeadline headline={headline} />
+      </div>
+    );
+  }
+  if (timeUp) {
+    return (
+      <div className="flex flex-col gap-5">
+        <Message
+          title="Время вышло"
+          text={
+            state.tiles.length > 0
+              ? 'Если заголовок был готов, он уйдёт в печать сам.'
+              : 'В этот раз без заголовка.'
+          }
+        />
+        {state.tiles.length > 0 && <OwnHeadline headline={headline} />}
       </div>
     );
   }
@@ -305,113 +285,14 @@ function Layout({
         </span>
         {state.final && <span className="text-sm text-butter">очки ×2</span>}
       </div>
-
-      <div
-        aria-label="Заголовок"
-        className="flex min-h-[120px] flex-wrap content-start items-center gap-1.5 rounded-xl border-4 border-ink bg-chalk p-3 text-ink"
-      >
-        {state.leadIn && (
-          <span className="mr-1 font-display text-base font-bold text-ink/60 uppercase">
-            {state.leadIn}
-          </span>
-        )}
-        {tiles.length === 0 && (
-          <span className="text-base text-ink/60">Нажимайте на слова ниже</span>
-        )}
-        {tiles.map((tile, index) => (
-          <button
-            key={index}
-            type="button"
-            aria-label={`Убрать «${words[index]?.text ?? ''}»`}
-            onClick={() => remove(index)}
-            className={`rounded-lg border-2 border-ink px-2 py-0.5 font-display text-base font-bold uppercase ${
-              tile.kind === 'hand' ? 'bg-butter' : 'bg-chalk'
-            }`}
-          >
-            {words[index]?.text}
-          </button>
-        ))}
-      </div>
-      <div className="flex justify-between text-sm text-chalk/70">
-        <span>Нажмите на слово в заголовке, чтобы убрать его</span>
-        <span className={length > NEWS_HEADLINE_MAX_LENGTH ? 'text-radish' : ''}>
-          {length}/{NEWS_HEADLINE_MAX_LENGTH}
-        </span>
-      </div>
-
-      <Hand hand={state.hand} used={used} disabled={locked || full} onPick={add} />
-
-      <div className="flex flex-col gap-2">
-        <span className="text-sm text-chalk/75">Связки и знаки — сколько угодно</span>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {NEWS_GLUE_WORDS.map((text) => (
-            <button
-              key={text}
-              type="button"
-              disabled={locked || full}
-              onClick={() => add({ kind: 'glue', text })}
-              className={`${tileBase} shrink-0 bg-ink/40 text-chalk`}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {NEWS_PUNCTUATION.map((text) => (
-            <button
-              key={text}
-              type="button"
-              aria-label={`Знак ${text}`}
-              disabled={locked || full}
-              onClick={() => add({ kind: 'punct', text })}
-              className={`${tileBase} min-w-12 bg-ink/40 text-chalk`}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <button
-        type="button"
-        className={primaryButton}
-        disabled={!printable || locked}
-        onClick={submit}
-      >
-        {timeUp ? 'Время вышло' : 'Сдать в печать'}
-      </button>
-    </div>
-  );
-}
-
-function Hand({
-  hand,
-  used,
-  disabled,
-  onPick,
-}: {
-  hand: NewsHandWord[];
-  used: Set<string>;
-  disabled: boolean;
-  onPick: (tile: NewsTile) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="text-sm text-chalk/75">Ваши слова</span>
-      <ul aria-label="Ваши слова" className="flex flex-wrap gap-2">
-        {hand.map((word) => (
-          <li key={word.id}>
-            <button
-              type="button"
-              disabled={disabled || used.has(word.id)}
-              onClick={() => onPick({ kind: 'hand', wordId: word.id })}
-              className={`${tileBase} bg-chalk text-ink`}
-            >
-              {word.text}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Composer
+        hand={state.hand}
+        leadIn={state.leadIn}
+        initialTiles={state.tiles}
+        locked={timeUp}
+        onChange={(tiles) => sendInput({ type: 'draft', round: state.round, tiles })}
+        onSubmit={(tiles) => sendInput({ type: 'submit', round: state.round, tiles })}
+      />
     </div>
   );
 }

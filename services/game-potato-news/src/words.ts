@@ -5,6 +5,7 @@ import {
   NEWS_HEADLINE_MIN_TILES,
   NEWS_PUNCTUATION,
   headlineText,
+  isEndingEdit,
   type NewsTile,
   type NewsWord,
 } from '@freepotato/protocol';
@@ -137,8 +138,9 @@ export function dealHands(params: {
 
 /**
  * Turns tiles into printed words, checking them against the hand: every hand
- * word at most once, glue and punctuation from their lists. Returns null for
- * tiles that are not even a draft (unknown words, a hand word twice).
+ * word at most once and with at most its ending changed, glue and punctuation
+ * from their lists. Returns null for tiles that are not even a draft (unknown
+ * words, a hand word twice, a changed root).
  */
 export function printTiles(tiles: NewsTile[], hand: HandWord[]): NewsWord[] | null {
   if (tiles.length > NEWS_HEADLINE_MAX_TILES) return null;
@@ -149,8 +151,14 @@ export function printTiles(tiles: NewsTile[], hand: HandWord[]): NewsWord[] | nu
       case 'hand': {
         const word = hand.find((candidate) => candidate.id === tile.wordId);
         if (!word || used.has(word.id)) return null;
+        if (
+          tile.text !== undefined &&
+          tile.text !== word.text &&
+          !isEndingEdit(word.text, tile.text)
+        )
+          return null;
         used.add(word.id);
-        words.push({ text: word.text, punct: false, sourceId: word.sourceId });
+        words.push({ text: tile.text ?? word.text, punct: false, sourceId: word.sourceId });
         break;
       }
       case 'glue':

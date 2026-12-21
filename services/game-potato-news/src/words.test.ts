@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headlineText } from '@freepotato/protocol';
+import { endingStemLength, headlineText, isEndingEdit } from '@freepotato/protocol';
 import {
   ARCHIVE_WORDS_PER_HAND,
   dealHands,
@@ -156,6 +156,21 @@ describe('printTiles and isPrintable', () => {
     expect(printTiles([{ kind: 'punct', text: ';' }], hand)).toBeNull();
   });
 
+  it('prints a changed ending and rejects a changed root', () => {
+    const words = printTiles(
+      [
+        { kind: 'hand', wordId: 'w0', text: 'соседи' },
+        { kind: 'hand', wordId: 'w1', text: 'съел' },
+      ],
+      hand,
+    );
+    expect(words).toEqual([
+      { text: 'соседи', punct: false, sourceId: 'b' },
+      { text: 'съел', punct: false, sourceId: 'c' },
+    ]);
+    expect(printTiles([{ kind: 'hand', wordId: 'w2', text: 'дворец' }], hand)).toBeNull();
+  });
+
   it('needs two tiles and a hand word to print', () => {
     const one = [{ kind: 'hand', wordId: 'w0' }] as const;
     expect(isPrintable([...one], printTiles([...one], hand) ?? [])).toBe(false);
@@ -164,6 +179,42 @@ describe('printTiles and isPrintable', () => {
       { kind: 'glue', text: 'а' },
     ] as const;
     expect(isPrintable([...glueOnly], printTiles([...glueOnly], hand) ?? [])).toBe(false);
+  });
+});
+
+describe('isEndingEdit', () => {
+  it('accepts the examples of the rules', () => {
+    expect(isEndingEdit('холодильник', 'холодильником')).toBe(true);
+    expect(isEndingEdit('бабушка', 'бабушкой')).toBe(true);
+    expect(isEndingEdit('пельмень', 'пельменем')).toBe(true);
+    expect(isEndingEdit('счастливый', 'счастливым')).toBe(true);
+    expect(isEndingEdit('кот', 'коты')).toBe(true);
+    expect(isEndingEdit('кот', 'котов')).toBe(true);
+    expect(isEndingEdit('кое-что', 'кое-чего')).toBe(true);
+  });
+
+  it('keeps all but the last two letters, at least three', () => {
+    expect(endingStemLength('холодильник')).toBe(9);
+    expect(endingStemLength('луна')).toBe(3);
+    expect(endingStemLength('кот')).toBe(3);
+    expect(endingStemLength('ты')).toBe(2);
+    expect(isEndingEdit('холодильник', 'холодильн')).toBe(true);
+    expect(isEndingEdit('холодильник', 'холоди')).toBe(false);
+    expect(isEndingEdit('кот', 'ко')).toBe(false);
+    expect(isEndingEdit('луна', 'луну')).toBe(true);
+    expect(isEndingEdit('луна', 'лупа')).toBe(false);
+  });
+
+  it('adds at most three letters, letters only, lower case', () => {
+    expect(isEndingEdit('кот', 'котище')).toBe(true);
+    expect(isEndingEdit('кот', 'котищем')).toBe(false);
+    expect(isEndingEdit('бабушка', 'бабуш')).toBe(true);
+    expect(isEndingEdit('бабушка', 'бабушкаааа')).toBe(true);
+    expect(isEndingEdit('бабушка', 'бабушкааааа')).toBe(false);
+    expect(isEndingEdit('кот', 'кот!')).toBe(false);
+    expect(isEndingEdit('кот', 'кот ы')).toBe(false);
+    expect(isEndingEdit('кот', 'Коты')).toBe(false);
+    expect(isEndingEdit('кот', 'кот-')).toBe(false);
   });
 });
 

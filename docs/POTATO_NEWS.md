@@ -113,11 +113,15 @@ The phone composer, from top to bottom:
 
 Interaction:
 
-- Tap a hand, glue or punctuation tile to append it to the headline. Each hand
+- Tap a hand, glue or punctuation tile to add it to the headline: at the end,
+  or right after the selected tile (the new tile becomes selected). Each hand
   word can be used once; glue and punctuation any number of times.
 - Tap a tile in the headline to select it; the selection offers: move left,
-  move right, remove, and **change the ending** (hand words only). Drag to
-  reorder comes later as a polish step.
+  move right, **change the ending** (hand words only) and remove. A tile can
+  also be dragged to a new place.
+- The phone buzzes when the layout starts and once more 10 s before the end.
+  When time is up the composer gives way to a message (and the headline, if
+  any): a printable draft goes to print by itself.
 - A headline needs 2–14 tiles and at least one hand word; its text is at most
   90 characters.
 - The draft is sent to the server as the player edits it (debounced), so a
@@ -129,8 +133,11 @@ Interaction:
 **Changing the ending.** Russian words do not agree when mixed, so a player
 may change a word's ending, but not its root. The edited word keeps the
 original except its last two letters (words of up to 5 letters keep at least
-their first three letters), and then adds up to three letters. Letters only
-(Cyrillic, Latin, hyphen). The server validates the rule. Examples:
+their first three letters), and then adds up to three letters. Letters and
+digits only, lower case, inner hyphens allowed. The rule is
+`isEndingEdit` in the protocol package, so the phone and the server check the
+same thing. The phone's editor shows the kept part fixed and lets the player
+type only the rest. The source of an edited word stays its writer. Examples:
 `холодильник → холодильником`, `бабушка → бабушкой`, `пельмень → пельменем`,
 `счастливый → счастливым`, `кот → коты`.
 
@@ -284,7 +291,9 @@ Same platform rules as the quiz (`docs/PLAN.md`, "Late join"):
   from the same browser returns to their seat.
 - Drafts (interview text, headline) live on the server, so a phone that sleeps
   or reloads gets them back from its player view.
-- Phases that end early wait only for eligible connected players.
+- Phases that end early wait only for eligible connected players. A player
+  who drops out is still waited for 15 s (a reloaded page or a locked screen
+  comes back quickly); after that the phase may end without them.
 
 ## Lobby settings
 
@@ -408,9 +417,9 @@ the glue words and punctuation, and `headlineText`, which prints a headline
 as one line for the server and the web alike.
 
 Inputs: `answer` and `answer-draft` (interview), `draft` and `submit`
-(layout; tiles are `hand` with a `wordId` from the player's hand, `glue` or
-`punct`), `vote`. Later stages add an edited ending to `hand` tiles and a
-`tutorial` input for the captain.
+(layout; tiles are `hand` with a `wordId` from the player's hand and an
+optional `text` with a changed ending, `glue` or `punct`), `vote`. A later
+stage adds a `tutorial` input for the captain.
 
 Screen phases: `intro`, `interview`, `layout`, `printing`, `press`, `vote`,
 `result`, `standings`, `final`. Player phases: `intro`, `interview`,
@@ -449,8 +458,10 @@ Each stage on its own branch, merged via a PR; `npm run check` and tests green.
    tap-only composer with glue and punctuation rows (tap a placed tile to
    remove it). Unit tests for the pure modules and the game loop,
    `npm run smoke:news`, and a Playwright test with a screen and three phones.
-2. **Composer.** Ending edits, selected-tile actions (move left and right),
-   drag to reorder, layout polish for small phones.
+2. **Composer** — done. Ending edits, selected-tile actions (move left and
+   right, insert after the selection), drag to reorder, the time-up state, a
+   buzz 10 s before the end, layout down to 320 px wide phones; a short grace
+   time before a phase ends without a player who dropped out.
 3. **Content admin.** Migrations for questions, sections and reserve words;
    admin actions and pages; seed import on first start.
 4. **Voice.** `services/tts`, its protocol and documentation, compose and

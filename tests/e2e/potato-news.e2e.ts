@@ -35,6 +35,41 @@ async function layout(phone: Page): Promise<void> {
   await phone.getByRole('button', { name: 'Сдать в печать' }).click();
 }
 
+/**
+ * Uses the whole composer: lays out «first вдруг second!», moves «second»
+ * left, gives it the ending «-ом», drags «first» to the end and submits
+ * «secondом вдруг ! first». Returns the changed word.
+ */
+async function composeWithEdits(phone: Page): Promise<string> {
+  const hand = phone.getByRole('list', { name: 'Ваши слова' }).getByRole('button');
+  await expect(hand.first()).toBeVisible();
+  const first = (await hand.nth(0).textContent()) ?? '';
+  const second = (await hand.nth(1).textContent()) ?? '';
+  await hand.nth(0).click();
+  await phone.getByRole('button', { name: 'вдруг', exact: true }).click();
+  await hand.nth(1).click();
+  await phone.getByRole('button', { name: 'Знак !' }).click();
+
+  const headline = phone.getByLabel('Заголовок', { exact: true });
+  const tiles = headline.getByRole('button');
+  await tiles.nth(2).click();
+  await expect(tiles.nth(2)).toHaveAttribute('aria-pressed', 'true');
+  await phone.getByRole('button', { name: 'Сдвинуть влево' }).click();
+  await expect(tiles).toHaveText([first, second, 'вдруг', '!']);
+
+  await phone.getByRole('button', { name: 'Окончание' }).click();
+  const ending = phone.getByLabel(/Окончание слова/);
+  await ending.fill(`${await ending.inputValue()}ом`);
+  await phone.getByRole('button', { name: 'Готово' }).click();
+  const changed = `${second}ом`;
+  await expect(tiles).toHaveText([first, changed, 'вдруг', '!']);
+
+  await tiles.nth(0).dragTo(tiles.nth(3));
+  await expect(tiles).toHaveText([changed, 'вдруг', '!', first]);
+  await phone.getByRole('button', { name: 'Сдать в печать' }).click();
+  return changed;
+}
+
 /** Votes for the first headline offered. */
 async function vote(phone: Page): Promise<void> {
   const options = phone.getByRole('radiogroup', { name: 'Заголовки' }).getByRole('radio');
@@ -76,10 +111,15 @@ test('Potato News: two rounds from the lobby to the front page', async ({ browse
     // Everyone answered, so the layout starts before the timer ends.
     await expect(tv.getByRole('heading', { name: 'Вёрстка' })).toBeVisible();
     if (round === 2) await expect(tv.getByText('ГЛАВНАЯ НОВОСТЬ')).toBeVisible();
-    for (const phone of phones) await layout(phone);
+    let changed = '';
+    for (const phone of phones) {
+      if (phone === anna && round === 1) changed = await composeWithEdits(phone);
+      else await layout(phone);
+    }
     await expect(tv.getByRole('heading', { name: 'В печать!' })).toBeVisible();
     await expect(tv.getByText('Заголовок 1 из 3')).toBeVisible();
     await expect(anna.getByText('Ваш заголовок')).toBeVisible();
+    if (changed) await expect(anna.getByText(changed).first()).toBeVisible();
 
     for (const phone of phones) await vote(phone);
     await expect(tv.getByText('Слова подсвечены цветом их авторов')).toBeVisible();
