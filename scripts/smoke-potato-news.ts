@@ -1,8 +1,7 @@
 /**
  * Smoke test of Potato News over real sockets: three players, settings, the
- * interview with a draft that survives a reconnect, dealing, layout with
- * changed endings, the press, voting rules, the round result and back to the
- * lobby.
+ * interview with a draft that survives a reconnect, dealing, layout, the
+ * press, voting rules, the round result and back to the lobby.
  * The full game to the front page is covered by the Playwright test (npm run e2e).
  *
  * Needs core and game-potato-news running (`npm run dev`). Usage:
@@ -179,23 +178,9 @@ check(
   Array.isArray(screen.view?.submitted) && screen.view.submitted.length === 0,
   'a headline with a foreign word is not accepted',
 );
-{
-  const word = hand(0)[0] as { id: string; text: string };
-  await input(anna2, {
-    type: 'draft',
-    round: 0,
-    tiles: [{ kind: 'hand', wordId: word.id, text: `ж${word.text}` }],
-  });
-  await wait(200);
-  check(annaBack.view?.tiles?.length === 0, 'a draft that changes a word’s root is not accepted');
-}
-const endings = new Map<number, string>();
 for (const [index, [socket]] of players.entries()) {
-  const first = hand(index)[0] as { id: string; text: string };
-  const ending = `${first.text}ом`;
-  endings.set(index, ending);
   const tiles = [
-    { kind: 'hand', wordId: first.id, text: ending },
+    { kind: 'hand', wordId: hand(index)[0]?.id },
     { kind: 'glue', text: 'вдруг' },
     { kind: 'hand', wordId: hand(index)[1]?.id },
     { kind: 'punct', text: '!' },
@@ -207,10 +192,6 @@ check(await until(screen, 'press', 5000), 'the press reads the headlines');
 check(
   screen.view?.headline?.words.every((word) => word.sourceId === null),
   'the press does not reveal whose words they are',
-);
-check(
-  [...endings.values()].includes(screen.view?.headline?.words[0]?.text ?? ''),
-  'a changed ending is printed',
 );
 
 check(await until(screen, 'vote', 20_000), 'the vote starts after the press');

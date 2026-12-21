@@ -113,12 +113,12 @@ The phone composer, from top to bottom:
 
 Interaction:
 
-- Tap a hand, glue or punctuation tile to add it to the headline: at the end,
-  or right after the selected tile (the new tile becomes selected). Each hand
+- Tap a hand, glue or punctuation tile to append it to the headline. Each hand
   word can be used once; glue and punctuation any number of times.
-- Tap a tile in the headline to select it; the selection offers: move left,
-  move right, **change the ending** (hand words only) and remove. A tile can
-  also be dragged to a new place.
+- Tap a tile in the headline to remove it. Drag a tile to move it to a new
+  place.
+- Words are used as written: endings cannot be changed (see "Changing the
+  ending" under Later).
 - The phone buzzes when the layout starts and once more 10 s before the end.
   When time is up the composer gives way to a message (and the headline, if
   any): a printable draft goes to print by itself.
@@ -129,17 +129,6 @@ Interaction:
   automatically at the deadline.
 - After submitting, the headline is locked; the phone shows the player's
   headline and waits.
-
-**Changing the ending.** Russian words do not agree when mixed, so a player
-may change a word's ending, but not its root. The edited word keeps the
-original except its last two letters (words of up to 5 letters keep at least
-their first three letters), and then adds up to three letters. Letters and
-digits only, lower case, inner hyphens allowed. The rule is
-`isEndingEdit` in the protocol package, so the phone and the server check the
-same thing. The phone's editor shows the kept part fixed and lets the player
-type only the rest. The source of an edited word stays its writer. Examples:
-`холодильник → холодильником`, `бабушка → бабушкой`, `пельмень → пельменем`,
-`счастливый → счастливым`, `кот → коты`.
 
 **Glue words** (fixed list in the protocol package for the MVP): и, а, но,
 или, в, на, с, по, за, из, у, к, о, от, до, для, без, под, не, ни, что, как,
@@ -231,14 +220,14 @@ announcer voice; the mascot "talks" while it plays.
 **Steps.** With the `tutorial` setting on, the game inserts a `tutorial` step
 before these moments (only the first time each happens):
 
-| Step        | Before                 | What it explains                                             |
-| ----------- | ---------------------- | ------------------------------------------------------------ |
-| `welcome`   | the intro              | You are the newsroom of «Потато ньюз», you write the issue   |
-| `interview` | the first interview    | Answer however you like; the reason comes later              |
-| `layout`    | the first layout       | Your hand is other people's words; build a headline; endings |
-| `vote`      | the first vote         | Vote for the best headline, not your own                     |
-| `scoring`   | the first round result | Authors and sources both score, so write funny answers       |
-| `final`     | the final round        | The main story: more words, double points                    |
+| Step        | Before                 | What it explains                                           |
+| ----------- | ---------------------- | ---------------------------------------------------------- |
+| `welcome`   | the intro              | You are the newsroom of «Потато ньюз», you write the issue |
+| `interview` | the first interview    | Answer however you like; the reason comes later            |
+| `layout`    | the first layout       | Your hand is other people's words; build a headline        |
+| `vote`      | the first vote         | Vote for the best headline, not your own                   |
+| `scoring`   | the first round result | Authors and sources both score, so write funny answers     |
+| `final`     | the final round        | The main story: more words, double points                  |
 
 Draft scripts (the spoken text; the screen shows a shorter version of it):
 
@@ -248,8 +237,8 @@ Draft scripts (the spoken text; the screen shows a shorter version of it):
 - `interview`: «Сначала интервью. На телефонах появятся вопросы — отвечайте
   как хотите: честно, странно, невпопад. Зачем — узнаете позже.»
 - `layout`: «Ваши ответы порезали на слова и перемешали. У каждого в руке —
-  чужие слова. Соберите из них заголовок для рубрики на экране. Нажмите на
-  слово в заголовке, чтобы поменять окончание.»
+  чужие слова. Соберите из них заголовок для рубрики на экране. Лишнее слово
+  убирается нажатием, а перетаскиванием его можно передвинуть.»
 - `vote`: «Номер в печати! Голосуйте за лучший заголовок. За свой — нельзя.»
 - `scoring`: «Очки получает автор заголовка и каждый, чьи слова в нём
   оказались. Так что в интервью пишите посмешнее!»
@@ -417,9 +406,8 @@ the glue words and punctuation, and `headlineText`, which prints a headline
 as one line for the server and the web alike.
 
 Inputs: `answer` and `answer-draft` (interview), `draft` and `submit`
-(layout; tiles are `hand` with a `wordId` from the player's hand and an
-optional `text` with a changed ending, `glue` or `punct`), `vote`. A later
-stage adds a `tutorial` input for the captain.
+(layout; tiles are `hand` with a `wordId` from the player's hand, `glue` or
+`punct`), `vote`. A later stage adds a `tutorial` input for the captain.
 
 Screen phases: `intro`, `interview`, `layout`, `printing`, `press`, `vote`,
 `result`, `standings`, `final`. Player phases: `intro`, `interview`,
@@ -436,14 +424,14 @@ sources, stored by core in `core.game_sessions`.
 
 | Part                              | What                                                                                                                                                                                                                                                       |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services/game-potato-news`       | Node + TypeScript, same layout as the quiz: `main.ts`, `manifest.ts`, `news-game.ts` (phases and timers), `words.ts` (tokenize, deal, ending rule), `scoring.ts`, `content.ts`, `admin.ts`, `tts.ts` (client of the speech service). Schema `potato_news`. |
+| `services/game-potato-news`       | Node + TypeScript, same layout as the quiz: `main.ts`, `manifest.ts`, `news-game.ts` (phases and timers), `words.ts` (tokenize, deal, print tiles), `scoring.ts`, `content.ts`, `admin.ts`, `tts.ts` (client of the speech service). Schema `potato_news`. |
 | `services/tts`                    | Python + Piper worker, see Voice.                                                                                                                                                                                                                          |
 | `packages/protocol`               | `games/potato-news.ts`, `games/potato-news-admin.ts`, `tts.ts`.                                                                                                                                                                                            |
 | `apps/web/src/games/potato-news/` | `PotatoNewsScreen.tsx`, `PotatoNewsPlayer.tsx`, the composer, the front page; added to `games/registry.ts`.                                                                                                                                                |
 | `apps/web/src/admin/potato-news/` | Questions, sections, reserve words; added to `adminGames`.                                                                                                                                                                                                 |
 | Infra                             | Both services in `compose.yaml`; the Node service's `package.json` in the Dockerfile COPY lists; `npm run dev` runs the new game service.                                                                                                                  |
 
-Pure logic (tokenizing, dealing, the ending rule, validation of tiles,
+Pure logic (tokenizing, dealing, validation of tiles,
 scoring) lives in small modules with unit tests, separate from timers.
 
 ## Implementation stages
@@ -458,10 +446,11 @@ Each stage on its own branch, merged via a PR; `npm run check` and tests green.
    tap-only composer with glue and punctuation rows (tap a placed tile to
    remove it). Unit tests for the pure modules and the game loop,
    `npm run smoke:news`, and a Playwright test with a screen and three phones.
-2. **Composer** — done. Ending edits, selected-tile actions (move left and
-   right, insert after the selection), drag to reorder, the time-up state, a
-   buzz 10 s before the end, layout down to 320 px wide phones; a short grace
-   time before a phase ends without a player who dropped out.
+2. **Composer** — done. Drag to reorder (tap still removes), the time-up
+   state, a buzz 10 s before the end, layout down to 320 px wide phones; a
+   short grace time before a phase ends without a player who dropped out.
+   Changing endings was built and taken out again: it made the composer
+   harder to use (see Later).
 3. **Content admin.** Migrations for questions, sections and reserve words;
    admin actions and pages; seed import on first start.
 4. **Voice.** `services/tts`, its protocol and documentation, compose and
@@ -474,6 +463,24 @@ Each stage on its own branch, merged via a PR; `npm run check` and tests green.
    admin section, as in the quiz), TV readability pass.
 
 ## Later
+
+- **Changing the ending.** Russian words do not agree when mixed, so a player
+  could change a word's ending, but not its root. Deferred: tried in stage 2,
+  it made the composer harder to use (select a word, open an editor, type),
+  and mismatched endings are part of the fun anyway. If it comes back:
+  - The rule: the edited word keeps the original except its last two letters
+    (words of up to 5 letters keep at least their first three letters), and
+    then adds up to three letters; letters and digits only, lower case, inner
+    hyphens allowed. Examples: `холодильник → холодильником`,
+    `бабушка → бабушкой`, `пельмень → пельменем`, `счастливый → счастливым`,
+    `кот → коты`.
+  - One function in the protocol package (`isEndingEdit`), used by the phone
+    and the server; a `hand` tile gets an optional `text` with the edited
+    word; its source stays the writer.
+  - The editor shows the kept part fixed and lets the player type only the
+    rest, with live validation.
+  - It needs a lighter way in than "select, then «Окончание»", for example a
+    long press on a tile or a lobby setting that is off by default.
 
 - Download the front page as a picture on the phone; a public page per issue
   (`/news/<id>`) to share.

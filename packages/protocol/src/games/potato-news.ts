@@ -68,42 +68,9 @@ export const NEWS_PUNCTUATION = [',', '!', '?', ':', '—', '…'] as const;
 
 const round = z.number().int().min(0);
 
-/** Letters a changed ending may add after the part of the word that is kept. */
-export const NEWS_ENDING_MAX_ADDED = 3;
-/** The same shape as a word of a hand: letters and digits, inner hyphens. */
-const ENDING_LETTERS = /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u;
-
-/**
- * How many first letters of a word a changed ending must keep: all but the
- * last two, and at least three (all of a shorter word).
- */
-export function endingStemLength(word: string): number {
-  return word.length <= 5 ? Math.min(word.length, 3) : word.length - 2;
-}
-
-/**
- * Whether `edited` only changes the ending of `word`: it starts with the
- * word's stem, keeps letters of the word as far as it wants and then adds at
- * most three letters of its own. Letters, digits and inner hyphens only, lower case.
- * «холодильник → холодильником», «бабушка → бабушкой», «кот → коты».
- */
-export function isEndingEdit(word: string, edited: string): boolean {
-  if (!ENDING_LETTERS.test(edited) || edited !== edited.toLowerCase()) return false;
-  let kept = 0;
-  while (kept < word.length && kept < edited.length && word[kept] === edited[kept]) kept++;
-  return kept >= endingStemLength(word) && edited.length - kept <= NEWS_ENDING_MAX_ADDED;
-}
-
-/**
- * A tile of a headline as the phone sends it. `wordId` points into the
- * player's hand; `text` is the word with a changed ending, if any.
- */
+/** A tile of a headline as the phone sends it. `wordId` points into the player's hand. */
 export const NewsTileSchema = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('hand'),
-    wordId: z.string().min(1).max(8),
-    text: z.string().min(1).max(32).optional(),
-  }),
+  z.object({ kind: z.literal('hand'), wordId: z.string().min(1).max(8) }),
   z.object({ kind: z.literal('glue'), text: z.string().max(10) }),
   z.object({ kind: z.literal('punct'), text: z.string().max(2) }),
 ]);
