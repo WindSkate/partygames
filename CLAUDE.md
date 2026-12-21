@@ -2,6 +2,7 @@
 
 Party-games website: a shared screen (TV/PC) hosts a lobby, players join and
 play from their phones. Full plan and product decisions: `docs/PLAN.md`.
+Design of the second game, Potato News (in progress): `docs/POTATO_NEWS.md`.
 
 The user does not write code by hand; the agent owns implementation and
 verification. Keep the user informed with short summaries per stage.

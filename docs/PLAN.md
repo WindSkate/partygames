@@ -76,107 +76,44 @@ backend build step; `tsc` is used only for type checking.
   persisted in `localStorage`. Shrinking below 100% also covers TV overscan.
   Phone UI is a regular responsive layout.
 
-## Quiz game (first module)
+## What is built
 
-- Screen: question, 4 answer options, timer (30 s by default, configurable in
-  lobby settings). The server owns the timer; clients count down to a server
-  deadline.
-- Phone: full answer texts on same-coloured buttons. Tapping selects an option
-  (accent colour); the choice can be changed until the player taps "Confirm";
-  after that it is locked.
-- The round ends early when everyone has answered.
-- Reveal: the correct answer is shown; on the phone the player's chosen option
-  turns green (correct) or red (wrong). The screen shows who chose what, then
-  an intermediate leaderboard.
-- Scoring: points for a correct answer plus a speed bonus (can be disabled in
-  settings).
-- End of game: final results table, saved to Postgres.
-- Questions are stored as packs in the database. Seed packs are loaded from
-  JSON once; after that packs are edited in the admin panel.
-- Media: a question may have an image (shown on the screen next to the
-  question) and a sound (played by the screen during the question; if the
-  browser blocks autoplay, a button starts it). Phones show text only.
+Stages 0–4 are done; the quiz is complete. The details live in the code and
+in `docs/GAME_PROTOCOL.md`; what a new game can reuse:
 
-## Admin panel (stage 3)
-
-- `/admin`, a regular responsive page, protected by one password
-  (`ADMIN_PASSWORD`). A login sets a signed HttpOnly cookie for 7 days;
-  failed logins are throttled per address.
-- Packs: create, edit (title, description, questions with four options, the
-  right one, image and sound), reorder and delete questions, delete packs,
-  import and export as JSON (the seed pack format). Empty packs are drafts
-  and are not offered in the lobby.
-- Uploads go through core, which checks the real file type by its bytes
-  (JPG, PNG, WebP, GIF; MP3, OGG, WAV, M4A, WebM audio), limits the size
-  (10 MB images, 20 MB audio) and stores the file in S3 under its content
-  hash. Files are served publicly and cached forever under `/media`.
-- Unused media files are not cleaned up yet.
-
-## Polish (stage 4)
-
-- **4.1 Room.** Rename in the lobby; late joiners get the lowest current score.
-- **4.2 Music.** Music belongs to a game, not to the platform: the main menu is
-  silent, the quiz lobby and the quiz itself have their own music, and a future
-  game may do something else entirely. The quiz service stores its tracks
-  (title, media key, role `lobby` or `game`, enabled, BPM) in its own schema
-  and manages them over the admin relay, like packs. The admin panel becomes
-  per game: a game list, and for the quiz its sections "Packs" and "Music".
-  The screen plays a random lobby track in the lobby (and on the results
-  screen) and a shuffled playlist of game tracks during the game, crossfading
-  between them. When a question has its own sound the music fades out and comes
-  back after it. Mute and separate music/effects volumes are reachable with a
-  TV remote (`M` mutes) and kept in `localStorage`; a "turn sound on" button
-  covers blocked autoplay. BPM is detected on upload in the admin panel (in the
-  browser, from the decoded audio) and can be edited. Tracks reach the screen
-  through an optional `music` field of the game manifest.
-- **4.3 Mascot.** A cute SVG potato built from parts (body, eyes, arms, legs,
-  blush) shown on the screen only: idle (breathing, blinking, looking around),
-  dancing in time with the track's BPM with intensity from a live audio
-  analyser, "listening" while the music is ducked for a question sound, and
-  reactions to events (waves when a player joins, cheers at each answer
-  reveal and on the results screen). It stands in the lobby corner, on the
-  intro and standings screens, and small next to the question counter.
-  The audio engine taps the mix before volume and mute into an analyser (so
-  the mascot dances on a TV turned down) and exposes the playing track's
-  position; a beat tracker takes the beat from position × BPM and nudges the
-  phase toward bass hits (without a BPM it estimates the period from the
-  hits). Transform-only animations; reduced motion keeps it still, blinking.
-- **4.4 Polish.** Phase transition animations, short UI sounds synthesized in
-  code, a TV readability pass, phone UX (screen wake lock, vibration, clear
-  waiting/reconnecting states, no accidental zoom or scroll).
-  - Animations (CSS keyframes in `styles.css`, all `motion-safe`): every step
-    of a game enters with a fade and rise; answer options pop in one by one,
-    the correct one bounces at the reveal; standings rows slide in; lobby
-    tiles and "answered" chips pop.
-  - Sounds: oscillator tones on the effects bus (`apps/web/src/audio/sfx.ts`),
-    so the effects volume and mute apply and nothing is downloaded. The room
-    plays join, leave and game start; the quiz plays a chime per question
-    (not when the question has its own sound), a pop per answer, ticks in
-    the last five seconds, a chord at the reveal, a slide for the standings
-    and a fanfare for the results. Skipped while the browser blocks sound.
-  - Readability: no screen text below 24 px; secondary text at 80% opacity.
-  - Phone: the display stays on in a room (Wake Lock, re-taken when the page
-    comes back; the screen holds one too), vibration for a new question, a
-    sent answer, right or wrong and a win (none on iPhones; off with reduced
-    motion), no double-tap zoom or pull-to-refresh (pinch zoom stays), a
-    sticky reconnecting banner and a clear connecting state.
+- **Platform.** Lobbies with room codes and QR, reconnects, captain, rename,
+  late join, the game catalog from manifests, lobby settings (including
+  `cards` for the setting that picks content), game history in
+  `core.game_sessions`.
+- **Quiz.** Question packs with images and sounds, a server-owned timer,
+  speed bonus, reveal, standings, results. Seed packs and AI-illustrated packs
+  (`content/quiz/`, `docs/QUIZ_AI_PACKS.md`).
+- **Admin panel.** `/admin`, one password, a section per game over the admin
+  relay; media uploads checked by their bytes and stored in S3 under their
+  content hash. Unused media files are not cleaned up yet.
+- **Screen sound.** Music belongs to a game (tracks with BPM in the game's
+  schema, listed in its manifest); crossfades, ducking for a sound of the
+  game's own (`screenAudio.holdDuck()`), mute and volumes reachable with a TV
+  remote, UI sounds synthesized in code (`apps/web/src/audio`).
+- **Mascot.** The SVG potato on the screen dances to the music's beat, reacts
+  to game events and says lobby phrases edited in the admin panel.
+- **Polish.** Phase animations, TV readability (no screen text below 24 px),
+  phone UX: wake lock, vibration, no accidental zoom, reconnecting banner.
 
 ## Stages
 
-0. **Foundation** — monorepo, docker compose (Postgres, Redis, SeaweedFS,
-   Caddy), lint/format/typecheck, `CLAUDE.md`, TV scaling component, service
-   stubs with health checks and game registry.
-1. **Platform** — create lobby, join by code/QR, live player list, reconnect,
-   captain, game catalog, the `core ↔ game` contract.
-2. **Quiz** — game loop, timer, answers, scoring, results, Playwright e2e test.
-3. **Content** — admin UI for question packs (password protected), media
-   upload to S3, images/audio in questions.
-4. **Polish** — see "Polish (stage 4)" below. Sub-stages, each on its own
-   branch: 4.1 rename and late join; 4.2 game music (admin per game + screen
-   audio engine); 4.3 dancing mascot; 4.4 animations, UI sounds, TV
-   readability, phone UX.
-5. **VPS deployment** — production compose, environment variables, Postgres
-   backups (`pg_dump`; data already lives in plain folders under `DATA_DIR`).
-6. Second game, possibly in another language.
+0. **Foundation** — done.
+1. **Platform** — done.
+2. **Quiz** — done.
+3. **Content** (admin panel, media) — done.
+4. **Polish** (rename and late join, game music, mascot, animations and
+   sounds) — done.
+5. **VPS deployment** — production runs at https://freepotato.org. Still to
+   add: Postgres backups (`pg_dump`; data already lives in plain folders under
+   `DATA_DIR`).
+6. **Second game: Potato News** («Потато ньюз») — in progress. Players write
+   interview answers, get hands of each other's words and lay out tabloid
+   headlines that the screen reads aloud. Rules, screens, the speech service
+   and sub-stages: `docs/POTATO_NEWS.md`.
 
 Each stage is developed on its own branch and merged into `main` via a PR.
