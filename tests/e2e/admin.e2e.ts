@@ -251,6 +251,18 @@ test('Potato News questions are added, switched off and deleted in the admin pan
       await expect(row(text)).toHaveCount(0);
     }
   } finally {
+    // A test that stopped halfway leaves no questions behind for real games.
+    const listed = (await (
+      await page.request.post('/api/admin/games/potato-news', {
+        data: { action: 'questions.list' },
+      })
+    ).json()) as { result?: { questions: { id: string; text: string }[] } };
+    for (const question of listed.result?.questions ?? []) {
+      if (!question.text.includes(tag)) continue;
+      await page.request.post('/api/admin/games/potato-news', {
+        data: { action: 'questions.delete', payload: { id: question.id } },
+      });
+    }
     await context.close();
   }
 });
