@@ -37,6 +37,7 @@ export const PlayerResumePayloadSchema = z.object({
 });
 export const PlayerRenamePayloadSchema = z.object({ name: PlayerNameSchema });
 export const TransferCaptainPayloadSchema = z.object({ playerId: z.string().min(1) });
+export const KickPlayerPayloadSchema = z.object({ playerId: z.string().min(1) });
 export const UpdateSettingsPayloadSchema = z.object({
   settings: z.record(z.string(), z.unknown()),
 });
@@ -71,6 +72,8 @@ export interface ClientToServerEvents {
   'player:rename': (payload: Payload<typeof PlayerRenamePayloadSchema>, ack: Ack) => void;
   /** Captain only. */
   'room:transferCaptain': (payload: Payload<typeof TransferCaptainPayloadSchema>, ack: Ack) => void;
+  /** Captain only, outside a running game: removes another player from the room. */
+  'room:kick': (payload: Payload<typeof KickPlayerPayloadSchema>, ack: Ack) => void;
   /** Captain or screen, outside a running game. Unknown or invalid values are rejected. */
   'room:updateSettings': (payload: Payload<typeof UpdateSettingsPayloadSchema>, ack: Ack) => void;
   /** Captain or screen. */
@@ -91,4 +94,6 @@ export interface ServerToClientEvents {
   'game:view': (view: unknown) => void;
   /** The screen closed the room; its sessions are gone. */
   'room:closed': (payload: { code: string }) => void;
+  /** Sent to a player the captain removed; their session is gone. */
+  'room:kicked': (payload: { code: string }) => void;
 }

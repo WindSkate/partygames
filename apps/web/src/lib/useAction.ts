@@ -20,5 +20,7 @@ export function useAction() {
     }
   }, []);
 
-  return { busy, error, run };
+  const reset = useCallback(() => setError(null), []);
+
+  return { busy, error, run, reset };
 }

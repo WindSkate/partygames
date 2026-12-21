@@ -14,6 +14,8 @@ export interface RoomSession {
   error: ClientError | null;
   /** The screen closed the room; the stored session was dropped. */
   closed: boolean;
+  /** The captain removed this player; the stored session was dropped. */
+  kicked: boolean;
 }
 
 /**
@@ -28,6 +30,7 @@ export function useRoomSession(role: 'screen' | 'player', code: string): RoomSes
     connected: false,
     error: null,
     closed: false,
+    kicked: false,
   });
 
   useEffect(() => {
@@ -75,12 +78,18 @@ export function useRoomSession(role: 'screen' | 'player', code: string): RoomSes
       else session.setPlayerToken(code, null);
       update({ closed: true });
     };
+    const onKicked = (payload: { code: string }) => {
+      if (payload.code !== code || role !== 'player') return;
+      session.setPlayerToken(code, null);
+      update({ kicked: true });
+    };
 
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('room:state', onRoom);
     socket.on('game:view', onView);
     socket.on('room:closed', onClosed);
+    socket.on('room:kicked', onKicked);
     if (socket.connected) queueMicrotask(onConnect);
 
     return () => {
@@ -90,6 +99,7 @@ export function useRoomSession(role: 'screen' | 'player', code: string): RoomSes
       socket.off('room:state', onRoom);
       socket.off('game:view', onView);
       socket.off('room:closed', onClosed);
+      socket.off('room:kicked', onKicked);
     };
   }, [role, code]);
 
