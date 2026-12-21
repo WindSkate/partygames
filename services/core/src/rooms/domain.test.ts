@@ -7,8 +7,14 @@ import {
   DomainError,
   findPlayerByToken,
   finishGame,
+  ABSENT_REMOVE_MS,
+  CAPTAIN_HANDOVER_MS,
   joinRoom,
+  kickPlayer,
   leaveRoom,
+  nextSweepAt,
+  returnAbsent,
+  sweepAbsent,
   renamePlayer,
   setConnected,
   startGame as startGameWithDefs,
@@ -131,7 +137,11 @@ describe('sessions', () => {
     const result = withPlayers('A');
     expect(findPlayerByToken(result, 't0').id).toBe('p0');
     expect(errorCode(() => findPlayerByToken(result, 'nope'))).toBe('SESSION_NOT_FOUND');
-    expect(setConnected(result, 'p0', false).players[0]?.connected).toBe(false);
+    const offline = setConnected(result, 'p0', false, 50);
+    expect(offline.players[0]).toMatchObject({ connected: false, offlineSince: 50 });
+    // A second disconnect keeps the first moment; reconnecting clears it.
+    expect(setConnected(offline, 'p0', false, 80).players[0]?.offlineSince).toBe(50);
+    expect(setConnected(offline, 'p0', true, 90).players[0]).not.toHaveProperty('offlineSince');
   });
 
   it('never exposes tokens in the room view', () => {
@@ -171,6 +181,89 @@ describe('captain', () => {
     expect(transferCaptain(result, { role: 'screen' }, 'p1').captainId).toBe('p1');
     expect(errorCode(() => transferCaptain(result, { role: 'player', playerId: 'p1' }, 'p1'))).toBe(
       'NOT_ALLOWED',
+    );
+  });
+});
+
+describe('kick', () => {
+  const captain: Actor = { role: 'player', playerId: 'p0' };
+
+  it('lets only the captain remove another player, outside a game', () => {
+    const result = withPlayers('A', 'B', 'C');
+    const kicked = kickPlayer(result, captain, 'p1');
+    expect(kicked.players.map((p) => p.id)).toEqual(['p0', 'p2']);
+    expect(errorCode(() => kickPlayer(result, { role: 'screen' }, 'p1'))).toBe('NOT_ALLOWED');
+    expect(errorCode(() => kickPlayer(result, { role: 'player', playerId: 'p1' }, 'p2'))).toBe(
+      'NOT_ALLOWED',
+    );
+    expect(errorCode(() => kickPlayer(result, captain, 'p0'))).toBe('INVALID_REQUEST');
+    expect(errorCode(() => kickPlayer(result, captain, 'nope'))).toBe('SESSION_NOT_FOUND');
+    const playing = startGame(result, captain);
+    expect(errorCode(() => kickPlayer(playing, captain, 'p1'))).toBe('WRONG_STATE');
+    expect(kickPlayer(finishGame(playing, {}), captain, 'p1').players).toHaveLength(2);
+  });
+
+  it('forgets the token of a removed player', () => {
+    const kicked = kickPlayer(withPlayers('A', 'B'), captain, 'p1');
+    expect(kicked.departed?.some((entry) => entry.id === 'p1')).toBe(false);
+    expect(errorCode(() => returnAbsent(kicked, 't1', 9))).toBe('SESSION_NOT_FOUND');
+    const rejoined = joinRoom(kicked, {
+      name: 'B',
+      playerId: 'p9',
+      token: 't9',
+      now: 9,
+      rejoinToken: 't1',
+    });
+    expect(rejoined.players.find((p) => p.token === 't9')?.id).toBe('p9');
+  });
+});
+
+describe('players who are away', () => {
+  const away = (current: Room, playerId: string, since: number) =>
+    setConnected(current, playerId, false, since);
+
+  it('removes players offline for three minutes, but not during a game', () => {
+    const result = away(withPlayers('A', 'B', 'C'), 'p2', 1000);
+    expect(sweepAbsent(result, 1000 + ABSENT_REMOVE_MS - 1)).toBe(result);
+    const swept = sweepAbsent(result, 1000 + ABSENT_REMOVE_MS);
+    expect(swept.players.map((p) => p.id)).toEqual(['p0', 'p1']);
+    expect(swept.departed?.at(-1)).toMatchObject({ id: 'p2', absent: { name: 'C' } });
+    const playing = away(startGame(withPlayers('A', 'B', 'C'), { role: 'screen' }), 'p2', 1000);
+    expect(sweepAbsent(playing, 1000 + ABSENT_REMOVE_MS * 10)).toBe(playing);
+    expect(nextSweepAt(playing)).toBeNull();
+  });
+
+  it('hands the captain role to an online player after thirty seconds', () => {
+    const result = away(away(withPlayers('A', 'B', 'C'), 'p1', 0), 'p0', 1000);
+    expect(nextSweepAt(result)).toBe(1000 + CAPTAIN_HANDOVER_MS);
+    expect(sweepAbsent(result, 1000 + CAPTAIN_HANDOVER_MS - 1)).toBe(result);
+    // p1 joined earlier than p2 but is offline too.
+    expect(sweepAbsent(result, 1000 + CAPTAIN_HANDOVER_MS).captainId).toBe('p2');
+    // With nobody online the captain keeps the role until they are removed.
+    const alone = away(away(withPlayers('A', 'B'), 'p1', 0), 'p0', 1000);
+    expect(sweepAbsent(alone, 1000 + CAPTAIN_HANDOVER_MS).captainId).toBe('p0');
+    expect(nextSweepAt(alone)).toBe(ABSENT_REMOVE_MS);
+  });
+
+  it('prefers an online player when the captain leaves', () => {
+    const result = away(withPlayers('A', 'B', 'C'), 'p1', 0);
+    expect(leaveRoom(result, 'p0').captainId).toBe('p2');
+  });
+
+  it('seats a removed player again when their phone comes back', () => {
+    const swept = sweepAbsent(away(withPlayers('A', 'B'), 'p1', 0), ABSENT_REMOVE_MS);
+    const back = returnAbsent(swept, 't1', ABSENT_REMOVE_MS + 5);
+    expect(back.players.find((p) => p.token === 't1')).toMatchObject({
+      id: 'p1',
+      name: 'B',
+      colorIndex: 1,
+    });
+    expect(errorCode(() => returnAbsent(back, 't1', 9))).toBe('SESSION_NOT_FOUND');
+    // Not when somebody took the name meanwhile, nor for a player who left on purpose.
+    const taken = joinRoom(swept, { name: 'b', playerId: 'p9', token: 't9', now: 9 });
+    expect(errorCode(() => returnAbsent(taken, 't1', 9))).toBe('SESSION_NOT_FOUND');
+    expect(errorCode(() => returnAbsent(leaveRoom(withPlayers('A', 'B'), 'p1'), 't1', 9))).toBe(
+      'SESSION_NOT_FOUND',
     );
   });
 });

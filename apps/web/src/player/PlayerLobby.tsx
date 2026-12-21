@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { PLAYER_NAME_MAX_LENGTH, type PlayerPublic, type RoomView } from '@freepotato/protocol';
 import { session } from '../lib/session.ts';
 import { request } from '../lib/socket.ts';
@@ -6,14 +6,23 @@ import { useAction } from '../lib/useAction.ts';
 import { settingValueText } from '../room/settingsText.ts';
 import { primaryButton } from '../ui/buttons.ts';
 import { playerColor } from '../ui/playerColors.ts';
+import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { SettingsForm } from './SettingsForm.tsx';
+
+const iconButton =
+  'grid size-9 shrink-0 place-items-center rounded-full border-2 border-ink outline-none focus-visible:ring-4 focus-visible:ring-radish';
 
 const chipButton =
   'shrink-0 rounded-full border-2 border-ink px-3 py-1 text-sm font-semibold outline-none focus-visible:ring-4 focus-visible:ring-radish disabled:opacity-50';
 
 export function PlayerLobby({ room, playerId }: { room: RoomView; playerId: string }) {
   const action = useAction();
+  const kick = useAction();
   const [renaming, setRenaming] = useState(false);
+  /** The player whose captain actions are unfolded, and the one about to be removed. */
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [kickTarget, setKickTarget] = useState<PlayerPublic | null>(null);
+  const cancelKick = useCallback(() => setKickTarget(null), []);
   const isCaptain = room.captainId === playerId;
   const captain = room.players.find((player) => player.id === room.captainId);
   const missing = Math.max(0, room.minPlayers - room.players.length);
@@ -27,42 +36,72 @@ export function PlayerLobby({ room, playerId }: { room: RoomView; playerId: stri
           ) : (
             <li
               key={player.id}
-              className={`flex items-center gap-3 rounded-2xl border-4 border-ink px-4 py-3 text-ink ${
+              className={`flex flex-col gap-3 rounded-2xl border-4 border-ink px-4 py-3 text-ink ${
                 player.connected ? '' : 'opacity-55'
               }`}
               style={{ backgroundColor: playerColor(player.colorIndex) }}
             >
-              <span className="min-w-0 flex-1 truncate font-display text-lg font-bold">
-                {player.name}
-                {player.id === playerId && <span className="font-sans font-medium"> (вы)</span>}
-              </span>
-              {player.id === room.captainId && (
-                <span className="rounded-full bg-ink px-3 py-1 text-sm font-semibold text-butter">
-                  капитан
+              <div className="flex items-center gap-3">
+                <span className="min-w-0 flex-1 truncate font-display text-lg font-bold">
+                  {player.name}
+                  {player.id === playerId && <span className="font-sans font-medium"> (вы)</span>}
+                  {!player.connected && (
+                    <span className="font-sans text-base font-medium"> · не в сети</span>
+                  )}
                 </span>
-              )}
-              {player.id === playerId && (
-                <button
-                  type="button"
-                  className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-ink outline-none focus-visible:ring-4 focus-visible:ring-radish"
-                  aria-label="Изменить имя"
-                  title="Изменить имя"
-                  onClick={() => setRenaming(true)}
-                >
-                  <PencilIcon />
-                </button>
-              )}
-              {isCaptain && player.id !== playerId && (
-                <button
-                  type="button"
-                  className={chipButton}
-                  onClick={() =>
-                    void action.run(() => request('room:transferCaptain', { playerId: player.id }))
-                  }
-                  disabled={action.busy}
-                >
-                  Сделать капитаном
-                </button>
+                {player.id === room.captainId && (
+                  <span className="rounded-full bg-ink px-3 py-1 text-sm font-semibold text-butter">
+                    капитан
+                  </span>
+                )}
+                {player.id === playerId && (
+                  <button
+                    type="button"
+                    className={iconButton}
+                    aria-label="Изменить имя"
+                    title="Изменить имя"
+                    onClick={() => setRenaming(true)}
+                  >
+                    <PencilIcon />
+                  </button>
+                )}
+                {isCaptain && player.id !== playerId && (
+                  <button
+                    type="button"
+                    className={iconButton}
+                    aria-label={`Действия с игроком ${player.name}`}
+                    aria-expanded={menuFor === player.id}
+                    onClick={() => setMenuFor(menuFor === player.id ? null : player.id)}
+                  >
+                    <DotsIcon />
+                  </button>
+                )}
+              </div>
+              {isCaptain && menuFor === player.id && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className={chipButton}
+                    onClick={() =>
+                      void action
+                        .run(() => request('room:transferCaptain', { playerId: player.id }))
+                        .then(() => setMenuFor(null))
+                    }
+                    disabled={action.busy}
+                  >
+                    Сделать капитаном
+                  </button>
+                  <button
+                    type="button"
+                    className={chipButton}
+                    onClick={() => {
+                      kick.reset();
+                      setKickTarget(player);
+                    }}
+                  >
+                    Удалить из комнаты
+                  </button>
+                </div>
               )}
             </li>
           ),
@@ -109,6 +148,27 @@ export function PlayerLobby({ room, playerId }: { room: RoomView; playerId: stri
         <p role="alert" className="font-semibold text-radish">
           {action.error}
         </p>
+      )}
+
+      {kickTarget && (
+        <ConfirmDialog
+          title={`Удалить игрока ${kickTarget.name}?`}
+          text="Вернуться в комнату можно будет по её коду."
+          confirmLabel="Удалить"
+          cancelLabel="Отмена"
+          busy={kick.busy}
+          error={kick.error}
+          onConfirm={() =>
+            void kick
+              .run(() => request('room:kick', { playerId: kickTarget.id }))
+              .then((result) => {
+                if (!result.ok) return;
+                setKickTarget(null);
+                setMenuFor(null);
+              })
+          }
+          onCancel={cancelKick}
+        />
       )}
     </div>
   );
@@ -184,6 +244,16 @@ function PencilIcon() {
         strokeLinejoin="round"
         fill="none"
       />
+    </svg>
+  );
+}
+
+function DotsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
+      <circle cx="5" cy="12" r="2" className="fill-ink" />
+      <circle cx="12" cy="12" r="2" className="fill-ink" />
+      <circle cx="19" cy="12" r="2" className="fill-ink" />
     </svg>
   );
 }
