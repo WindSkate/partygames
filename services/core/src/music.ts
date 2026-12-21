@@ -43,7 +43,7 @@ export const isTrackId = (id: string) => /^[1-9]\d{0,17}$/.test(id);
 
 export async function listTracks(sql: Sql): Promise<AdminTrack[]> {
   const rows = await sql<TrackRow[]>`
-    select ${columns(sql)} from core.music_tracks order by created_at, id
+    select ${columns(sql)} from core.music_tracks order by created_at, music_tracks.id
   `;
   return rows.map(toTrack);
 }

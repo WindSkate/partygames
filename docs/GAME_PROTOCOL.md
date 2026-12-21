@@ -122,11 +122,14 @@ core waits 10 s for the reply, then answers the browser with `TIMEOUT`. If
 nobody is subscribed to the channel, the browser gets `GAME_NOT_AVAILABLE`.
 Actions and their schemas are game-defined; the quiz's are in
 `packages/protocol/src/games/quiz-admin.ts` (`packs.list`, `packs.get`,
-`packs.create`, `packs.save`, `packs.delete`). When content that the manifest lists changes,
+`packs.create`, `packs.save`, `packs.delete`), Potato News's in
+`packages/protocol/src/games/potato-news-admin.ts` (`questions.*`,
+`rubrics.*`, `reserve.get`, `reserve.save`). When content that the manifest lists changes,
 refresh the manifest at once instead of waiting for the next heartbeat.
 
 The admin panel is organised per game: `/admin` lists the games, and each game
-has its own sections at `/admin/<gameId>/<section>` (the quiz: `packs`); the
+has its own sections at `/admin/<gameId>/<section>` (the quiz: `packs`;
+Potato News: `questions`, `rubrics`, `reserve`); the
 site's shared parts (`music`, `mascot`) sit next to them. A new game adds its sections to `adminGames` in
 `apps/web/src/admin/games.tsx` and its pages under `apps/web/src/admin/<gameId>/`.
 

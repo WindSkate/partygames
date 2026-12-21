@@ -31,6 +31,28 @@ export const quizAdminGame: AdminGame = {
   ],
 };
 
+export const newsAdminGame: AdminGame = {
+  id: 'potato-news',
+  title: 'Потато ньюз',
+  sections: [
+    {
+      path: 'questions',
+      title: 'Вопросы интервью',
+      description: 'Из ответов на них игроки собирают заголовки.',
+    },
+    {
+      path: 'rubrics',
+      title: 'Рубрики',
+      description: 'Раздел газеты в каждом раунде и начало заголовка.',
+    },
+    {
+      path: 'reserve',
+      title: 'Запасные слова',
+      description: 'Добирают руку, когда игроки ответили коротко.',
+    },
+  ],
+};
+
 export const musicAdmin: AdminGame = {
   id: 'music',
   title: 'Музыка',
@@ -55,7 +77,7 @@ export const mascotAdmin: AdminGame = {
   ],
 };
 
-export const adminGames: AdminGame[] = [quizAdminGame, musicAdmin, mascotAdmin];
+export const adminGames: AdminGame[] = [quizAdminGame, newsAdminGame, musicAdmin, mascotAdmin];
 
 /** `/admin`: every game and its sections. */
 export function AdminHome() {

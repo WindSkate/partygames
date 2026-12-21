@@ -11,7 +11,8 @@ verification. Keep the user informed with short summaries per stage.
 
 - `apps/web` — React + Vite SPA. Screen (TV/PC): `/` main menu, `/room/:code`
   lobby and game. Phone: `/join` (phones opening `/` land here), `/play/:code`.
-  Admin panel: `/admin`, a section per game (`/admin/quiz/packs`) plus the
+  Admin panel: `/admin`, a section per game (`/admin/quiz/packs`,
+  `/admin/potato-news/questions`) plus the
   site's shared parts stored by core: the screen's music for all games, with a
   switch per game (`/admin/music/tracks`), and the mascot's lobby phrases
   (`/admin/mascot/phrases`); password from `ADMIN_PASSWORD`, `admin` by
@@ -21,7 +22,8 @@ verification. Keep the user informed with short summaries per stage.
   admin API (`/api/admin`: login, media upload to S3, relay to games).
 - `services/game-quiz` — quiz game engine (headless, talks to core via Redis).
 - `services/game-potato-news` — Potato News engine («Потато ньюз»; design in
-  `docs/POTATO_NEWS.md`), content seeded from its `seed/content.json`.
+  `docs/POTATO_NEWS.md`); its questions, sections and reserve words live in
+  Postgres (schema `potato_news`), seeded once from its `seed/content.json`.
 - `packages/protocol` — shared zod schemas and types for all messages.
 - `packages/server-kit` — backend helpers: SQL migrations runner, DB URL.
 - `services/*/migrations` — plain SQL migrations, applied on service start.

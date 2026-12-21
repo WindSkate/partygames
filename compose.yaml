@@ -101,8 +101,10 @@ services:
         SERVICE: game-potato-news
     restart: unless-stopped
     environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-freepotato}:${POSTGRES_PASSWORD:-freepotato}@postgres:5432/${POSTGRES_DB:-freepotato}
       REDIS_URL: redis://redis:6379
     depends_on:
+      postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
 
   web:

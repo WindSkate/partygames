@@ -8,6 +8,8 @@ import {
   MascotPhraseListSchema,
   MascotPhraseSchema,
   MediaUploadResultSchema,
+  NEWS_GAME_ID,
+  NewsAdminActions,
   QuizAdminActions,
   type AdminErrorCode,
   type AdminMusic,
@@ -19,6 +21,9 @@ import {
   type MascotPhraseUpdate,
   type MediaKind,
   type MediaUploadResult,
+  type NewsAdminAction,
+  type NewsAdminPayload,
+  type NewsAdminResult,
   type QuizAdminAction,
   type QuizAdminPayload,
   type QuizAdminResult,
@@ -112,13 +117,28 @@ export async function uploadMedia(file: File, kind: MediaKind): Promise<MediaUpl
   return result;
 }
 
+/** Runs a game's admin action (core relays it to the game) and returns its raw result. */
+async function gameAdmin(gameId: string, action: string, payload: unknown): Promise<unknown> {
+  const body = (await postJson(`/games/${gameId}`, { action, payload })) as { result?: unknown };
+  return body.result;
+}
+
 /** Runs a quiz admin action; the result is validated against its schema. */
 export async function quizAdmin<A extends QuizAdminAction>(
   action: A,
   payload: QuizAdminPayload<A>,
 ): Promise<QuizAdminResult<A>> {
-  const body = (await postJson('/games/quiz', { action, payload })) as { result?: unknown };
-  return QuizAdminActions[action].result.parse(body.result) as QuizAdminResult<A>;
+  const result = await gameAdmin('quiz', action, payload);
+  return QuizAdminActions[action].result.parse(result) as QuizAdminResult<A>;
+}
+
+/** Runs a Potato News admin action; the result is validated against its schema. */
+export async function newsAdmin<A extends NewsAdminAction>(
+  action: A,
+  payload: NewsAdminPayload<A>,
+): Promise<NewsAdminResult<A>> {
+  const result = await gameAdmin(NEWS_GAME_ID, action, payload);
+  return NewsAdminActions[action].result.parse(result) as NewsAdminResult<A>;
 }
 
 export async function listMascotPhrases(): Promise<MascotPhrase[]> {

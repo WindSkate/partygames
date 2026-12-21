@@ -1,8 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { Redis } from 'ioredis';
+import postgres from 'postgres';
+import { databaseUrlFromEnv, runMigrations } from '@freepotato/server-kit';
 import {
   GAME_HEARTBEAT_INTERVAL_MS,
   GAME_MANIFEST_TTL_SECONDS,
+  GameAdminRequestSchema,
   GameCommandSchema,
   GameManifestSchema,
   NEWS_GAME_ID,
@@ -10,11 +13,14 @@ import {
   NewsSettingIds,
   RedisChannels,
   RedisKeys,
+  type GameAdminReply,
+  type GameAdminRequest,
   type GameCommand,
   type GameEvent,
   type GameSettings,
 } from '@freepotato/protocol';
-import { loadContent } from './content.ts';
+import { handleAdminRequest } from './admin.ts';
+import { loadContent, seedContent } from './content.ts';
 import { MANIFEST } from './manifest.ts';
 import { NewsGame } from './news-game.ts';
 
@@ -25,7 +31,22 @@ const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379');
 const subscriber = redis.duplicate();
 const manifestKey = RedisKeys.gameManifest(NEWS_GAME_ID);
 const manifest = GameManifestSchema.parse(MANIFEST);
-const content = await loadContent(fileURLToPath(new URL('../seed/content.json', import.meta.url)));
+const sql = postgres(databaseUrlFromEnv(), { max: 5, onnotice: () => {} });
+
+const migrated = await runMigrations(sql, {
+  schema: 'potato_news',
+  directory: fileURLToPath(new URL('../migrations', import.meta.url)),
+});
+if (migrated.length > 0) log('applied migrations', migrated);
+if (await seedContent(sql, fileURLToPath(new URL('../seed/content.json', import.meta.url)))) {
+  log('seeded content');
+}
+
+/**
+ * What new games draw from. Only this service edits the content (through
+ * admin requests), so it is reloaded after every change.
+ */
+let content = await loadContent(sql);
 
 /** Running games by room code. Kept in memory: a restart ends running games. */
 const games = new Map<string, NewsGame>();
@@ -103,12 +124,38 @@ function handle(command: GameCommand): void {
   }
 }
 
-subscriber.on('message', (_channel: string, message: string) => {
+/** Admin requests from core (questions, sections, reserve words); exactly one reply each. */
+async function answerAdmin(request: GameAdminRequest): Promise<void> {
+  let reply: GameAdminReply;
+  try {
+    const { reply: outcome, changed } = await handleAdminRequest(sql, request);
+    reply = { requestId: request.requestId, ...outcome };
+    if (changed) content = await loadContent(sql);
+  } catch (error) {
+    console.error('[game-potato-news] admin request failed', request.action, error);
+    reply = { requestId: request.requestId, ok: false, error: 'INTERNAL' };
+  }
+  await redis.publish(RedisChannels.gameAdminReplies, JSON.stringify(reply));
+}
+
+const commandChannel = RedisChannels.gameCommands(NEWS_GAME_ID);
+const adminChannel = RedisChannels.gameAdmin(NEWS_GAME_ID);
+
+subscriber.on('message', (channel: string, message: string) => {
   let data: unknown;
   try {
     data = JSON.parse(message);
   } catch {
     console.warn('[game-potato-news] ignoring non-JSON message', message);
+    return;
+  }
+  if (channel === adminChannel) {
+    const request = GameAdminRequestSchema.safeParse(data);
+    if (!request.success) {
+      console.warn('[game-potato-news] ignoring malformed admin request', message);
+      return;
+    }
+    void answerAdmin(request.data);
     return;
   }
   const parsed = GameCommandSchema.safeParse(data);
@@ -122,7 +169,7 @@ subscriber.on('message', (_channel: string, message: string) => {
     console.error('[game-potato-news] command failed', parsed.data.type, error);
   }
 });
-await subscriber.subscribe(RedisChannels.gameCommands(NEWS_GAME_ID));
+await subscriber.subscribe(commandChannel, adminChannel);
 
 await heartbeat();
 const timer = setInterval(() => void heartbeat(), GAME_HEARTBEAT_INTERVAL_MS);
@@ -132,7 +179,7 @@ const shutdown = async () => {
   clearInterval(timer);
   for (const game of games.values()) game.stop();
   await redis.del(manifestKey).catch(() => {});
-  await Promise.allSettled([subscriber.quit(), redis.quit()]);
+  await Promise.allSettled([subscriber.quit(), redis.quit(), sql.end({ timeout: 5 })]);
   process.exit(0);
 };
 process.once('SIGINT', () => void shutdown());

@@ -4,8 +4,11 @@ import { beatWav, gradientPng, toneWav } from './media-files.ts';
 /** The development default; set ADMIN_PASSWORD when testing another stack. */
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'admin';
 
-/** Signs in and opens a section from the list: the quiz's packs or the shared music. */
-async function signIn(page: Page, section: 'Наборы вопросов' | 'Треки'): Promise<void> {
+/** Signs in and opens a section from the list of games and shared parts. */
+async function signIn(
+  page: Page,
+  section: 'Наборы вопросов' | 'Треки' | 'Вопросы интервью',
+): Promise<void> {
   await page.goto('/admin');
   await page.getByLabel('Пароль').fill(ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Войти' }).click();
@@ -213,6 +216,45 @@ test('lobby music uploaded in the admin panel plays on the screen, unless the ga
     await context.close();
   }
 });
+test('Potato News questions are added, switched off and deleted in the admin panel', async ({
+  browser,
+}) => {
+  const tag = Date.now().toString(36);
+  const first = `Что ${tag} делает по утрам?`;
+  const second = `Куда {player} спрятал ${tag}?`;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  page.on('dialog', (dialog) => void dialog.accept());
+  try {
+    await signIn(page, 'Вопросы интервью');
+    await page.getByLabel('Новые вопросы — по одному на строку').fill(`${first}\n\n${second}\n`);
+    await page.getByRole('button', { name: 'Добавить 2' }).click();
+
+    const list = page.getByRole('list', { name: 'Вопросы' });
+    const row = (text: string) =>
+      list
+        .getByRole('listitem')
+        .filter({ has: page.getByRole('button', { name: `Удалить вопрос «${text}»` }) });
+    await expect(row(first)).toBeVisible();
+    await expect(row(second)).toBeVisible();
+
+    // Switched off, the question stays off after a reload.
+    await row(first).getByLabel('В игре').uncheck();
+    await page.reload();
+    await expect(row(first).getByLabel('В игре')).not.toBeChecked();
+    await expect(row(second).getByLabel('В игре')).toBeChecked();
+
+    for (const text of [first, second]) {
+      await row(text)
+        .getByRole('button', { name: `Удалить вопрос «${text}»` })
+        .click();
+      await expect(row(text)).toHaveCount(0);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 /** Only enabled tracks are switched off and back on; disabled ones stay as they were. */
 async function setEnabled(
   page: Page,

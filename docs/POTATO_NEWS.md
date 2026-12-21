@@ -302,14 +302,22 @@ There are no packs in the MVP, so the game has no `cards` setting.
 
 Stored in the game's own Postgres schema `potato_news`, edited in the admin
 panel (`/admin/potato-news/<section>`), seeded once from
-`services/game-potato-news/seed/content.json`:
+`services/game-potato-news/seed/content.json` (`potato_news.seeds` remembers
+it, so deleted content does not come back). Admin actions are in
+`packages/protocol/src/games/potato-news-admin.ts`; the service reloads the
+content after every change, so new games use it at once.
 
 - **Questions** (`questions`): text up to 100 characters, may contain
-  `{player}`; enabled flag.
+  `{player}`; enabled flag. The admin panel adds several at once, one per
+  line, skipping ones already in the list. With every question switched off
+  the game asks «Расскажи что-нибудь о себе».
 - **Sections** (`rubrics`): section name (upper case, up to 20 characters),
   optional lead-in (up to 40 characters), enabled flag. The final round's
-  section is fixed and not part of the list.
-- **Reserve words** (`reserve`): a list of words used to fill short hands.
+  section is fixed and not part of the list; with every section switched
+  off the regular rounds are «СРОЧНО».
+- **Reserve words** (`reserve`): single words (letters, digits, inner
+  hyphens; up to 20 characters, at most 500), edited as one text and saved
+  whole.
 - **Issues** (`issues`, written by the game, not edited): every finished game
   with its main stories, authors and sources; its id is the issue number.
 
@@ -436,7 +444,8 @@ scoring) lives in small modules with unit tests, separate from timers.
 
 ## Implementation stages
 
-Each stage on its own branch, merged via a PR; `npm run check` and tests green.
+All stages go on the `potato-news` branch, which ships when the game is
+done; `npm run check` and tests green at every stage.
 
 1. **Engine and bare UI** — done. Protocol schemas, the game service with
    content read from `services/game-potato-news/seed/content.json`, all
@@ -451,8 +460,9 @@ Each stage on its own branch, merged via a PR; `npm run check` and tests green.
    short grace time before a phase ends without a player who dropped out.
    Changing endings was built and taken out again: it made the composer
    harder to use (see Later).
-3. **Content admin.** Migrations for questions, sections and reserve words;
-   admin actions and pages; seed import on first start.
+3. **Content admin** — done. Migrations for questions, sections and reserve
+   words; admin actions over the relay and three admin pages; seed import on
+   first start; a Playwright test of the questions page.
 4. **Voice.** `services/tts`, its protocol and documentation, compose and
    `infra:up`, the game's speech client, playback and ducking on the screen,
    the `voice` setting, attribution.

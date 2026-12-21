@@ -4,9 +4,19 @@ import type { AdminSession } from '@freepotato/protocol';
 import { Potato } from '../ui/Potato.tsx';
 import { Wordmark } from '../ui/Wordmark.tsx';
 import { adminErrorMessage, getSession, login, logout, setUnauthorizedHandler } from './api.ts';
-import { AdminHome, GameAdminLayout, mascotAdmin, musicAdmin, quizAdminGame } from './games.tsx';
+import {
+  AdminHome,
+  GameAdminLayout,
+  mascotAdmin,
+  musicAdmin,
+  newsAdminGame,
+  quizAdminGame,
+} from './games.tsx';
 import { PhraseList } from './mascot/PhraseList.tsx';
 import { MusicList } from './music/MusicList.tsx';
+import { QuestionList } from './potato-news/QuestionList.tsx';
+import { ReserveWords } from './potato-news/ReserveWords.tsx';
+import { RubricList } from './potato-news/RubricList.tsx';
 import { PackEditor } from './quiz/PackEditor.tsx';
 import { PackList } from './quiz/PackList.tsx';
 import { field, primaryButton, secondaryButton } from './ui.ts';
@@ -71,6 +81,13 @@ export default function AdminApp() {
           <Route path="music" element={<Navigate to="/admin/music/tracks" replace />} />
           <Route path="*" element={<Navigate to="packs" replace />} />
           <Route index element={<Navigate to="packs" replace />} />
+        </Route>
+        <Route path="potato-news" element={<GameAdminLayout game={newsAdminGame} />}>
+          <Route path="questions" element={<QuestionList />} />
+          <Route path="rubrics" element={<RubricList />} />
+          <Route path="reserve" element={<ReserveWords />} />
+          <Route path="*" element={<Navigate to="questions" replace />} />
+          <Route index element={<Navigate to="questions" replace />} />
         </Route>
         <Route path="music" element={<GameAdminLayout game={musicAdmin} />}>
           <Route path="tracks" element={<MusicList />} />
