@@ -12,6 +12,8 @@ import { KeyedLock } from './lock.ts';
 import type { RoomStore } from './store.ts';
 
 const ROOM_CODE_ATTEMPTS = 50;
+/** Sweeps run a moment after their deadline, so the deadline has surely passed. */
+const SWEEP_SLACK_MS = 250;
 
 /** Pushes changes to connected clients; implemented by the realtime gateway. */
 export interface RoomNotifier {
@@ -35,6 +37,8 @@ interface RoomServiceDeps {
 export class RoomService {
   readonly #deps: RoomServiceDeps;
   readonly #lock = new KeyedLock();
+  /** Per room: the pending check for players who are away (see domain.sweepAbsent). */
+  readonly #sweeps = new Map<string, NodeJS.Timeout>();
 
   constructor(deps: RoomServiceDeps) {
     this.#deps = deps;
@@ -58,6 +62,8 @@ export class RoomService {
   async attachScreen(code: string, hostToken: string): Promise<{ room: Room; view: unknown }> {
     const room = await this.#load(code);
     if (room.hostToken !== hostToken) throw new DomainError('SESSION_NOT_FOUND');
+    // After a restart of core no timer is pending; the screen coming back restores it.
+    this.#scheduleSweep(room);
     return { room, view: await this.#deps.store.getScreenView(code) };
   }
 
@@ -80,14 +86,19 @@ export class RoomService {
     return { room, playerId: domain.findPlayerByToken(room, token).id, token };
   }
 
+  /** A player removed for being away gets their seat back here too. */
   async resume(
     code: string,
     token: string,
   ): Promise<{ room: Room; playerId: string; view: unknown }> {
     let playerId = '';
     const room = await this.#mutate(code, (current) => {
-      playerId = domain.findPlayerByToken(current, token).id;
-      return domain.setConnected(current, playerId, true);
+      const now = Date.now();
+      const seated = current.players.some((player) => player.token === token)
+        ? current
+        : domain.returnAbsent(current, token, now);
+      playerId = domain.findPlayerByToken(seated, token).id;
+      return domain.setConnected(seated, playerId, true, now);
     });
     return { room, playerId, view: await this.#deps.store.getPlayerView(code, playerId) };
   }
@@ -95,13 +106,17 @@ export class RoomService {
   async setPlayerConnected(code: string, playerId: string, connected: boolean): Promise<void> {
     await this.#mutate(code, (room) =>
       room.players.some((player) => player.id === playerId)
-        ? domain.setConnected(room, playerId, connected)
+        ? domain.setConnected(room, playerId, connected, Date.now())
         : room,
     );
   }
 
   async leave(code: string, playerId: string): Promise<void> {
     await this.#mutate(code, (room) => domain.leaveRoom(room, playerId));
+  }
+
+  async kick(code: string, actor: Actor, targetId: string): Promise<void> {
+    await this.#mutate(code, (room) => domain.kickPlayer(room, actor, targetId));
   }
 
   async rename(code: string, playerId: string, name: string): Promise<void> {
@@ -157,6 +172,7 @@ export class RoomService {
     await this.#lock.run(code, async () => {
       const room = await this.#load(code);
       await this.#deps.store.delete(code);
+      this.#cancelSweep(code);
       if (room.status === 'playing')
         await this.#send(room.gameId, { type: 'stop', roomCode: code });
     });
@@ -211,6 +227,7 @@ export class RoomService {
     return this.#lock.run(code, async () => {
       const room = await this.#load(code);
       const next = await change(room);
+      this.#scheduleSweep(next);
       if (next === room) return room;
       await this.#deps.store.save(next);
       this.#deps.notifier.roomChanged(next);
@@ -226,6 +243,32 @@ export class RoomService {
       }
       return next;
     });
+  }
+
+  /** Keeps one timer per room, aimed at the next moment someone away should be dealt with. */
+  #scheduleSweep(room: Room): void {
+    this.#cancelSweep(room.code);
+    const at = domain.nextSweepAt(room);
+    if (at === null) return;
+    const timer = setTimeout(
+      () => {
+        this.#sweeps.delete(room.code);
+        this.#mutate(room.code, (current) => domain.sweepAbsent(current, Date.now())).catch(
+          (error: unknown) => {
+            if (error instanceof DomainError && error.code === 'ROOM_NOT_FOUND') return;
+            this.#deps.log.error({ err: error, room: room.code }, 'failed to sweep absent players');
+          },
+        );
+      },
+      Math.max(0, at - Date.now()) + SWEEP_SLACK_MS,
+    );
+    timer.unref();
+    this.#sweeps.set(room.code, timer);
+  }
+
+  #cancelSweep(code: string): void {
+    clearTimeout(this.#sweeps.get(code));
+    this.#sweeps.delete(code);
   }
 
   async #gameIsRunning(gameId: string): Promise<boolean> {

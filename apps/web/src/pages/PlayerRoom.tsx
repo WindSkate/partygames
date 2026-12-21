@@ -16,13 +16,13 @@ import { Wordmark } from '../ui/Wordmark.tsx';
 
 export function PlayerRoom() {
   const code = useParams().code?.toUpperCase() ?? '';
-  const { room, view, playerId, connected, error, closed } = useRoomSession('player', code);
+  const { room, view, playerId, connected, error, closed, kicked } = useRoomSession('player', code);
   const navigate = useNavigate();
   const action = useAction();
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   const cancelLeave = useCallback(() => setConfirmingLeave(false), []);
   // Players look at the TV, not at the phone: keep the phone awake while in a room.
-  useWakeLock(room !== null && !closed);
+  useWakeLock(room !== null && !closed && !kicked);
 
   const sendInput = useCallback((payload: unknown) => {
     void request('game:input', { payload });
@@ -47,6 +47,18 @@ export function PlayerRoom() {
         <p className="text-lg">Экран завершил комнату {code}.</p>
         <Link to="/join" className={`${primaryButton} text-center`}>
           Подключиться к другой
+        </Link>
+      </main>
+    );
+  }
+
+  if (kicked) {
+    return (
+      <main className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-6 px-6">
+        <h1 className="font-display text-3xl font-bold text-butter">Вас удалили из комнаты</h1>
+        <p className="text-lg">Капитан удалил вас из комнаты {code}.</p>
+        <Link to={`/join?code=${code}`} className={`${primaryButton} text-center`}>
+          Войти заново
         </Link>
       </main>
     );

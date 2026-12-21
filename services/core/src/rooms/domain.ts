@@ -20,6 +20,8 @@ export interface StoredPlayer extends PlayerPublic {
   /** Secret that lets this player resume their seat. Never sent to other clients. */
   token: string;
   joinedAt: number;
+  /** Set while the player is offline: when their last connection dropped. */
+  offlineSince?: number;
 }
 
 export interface Room {
@@ -51,10 +53,20 @@ export interface DepartedPlayer {
   id: string;
   token: string;
   colorIndex: number;
+  /**
+   * Set for a player removed for being away, not one who left: their phone
+   * comes back to the seat by itself when it wakes up.
+   */
+  absent?: { name: string };
 }
 
 /** Enough for anyone who might come back during one evening of games. */
 const DEPARTED_LIMIT = 50;
+
+/** Outside a game, a player offline this long is removed from the room. */
+export const ABSENT_REMOVE_MS = 3 * 60_000;
+/** A captain offline this long hands the role to a player who is online. */
+export const CAPTAIN_HANDOVER_MS = 30_000;
 
 /** Who performs a lobby action: the shared screen or a player. */
 export type Actor = { role: 'screen' } | { role: 'player'; playerId: string };
@@ -163,12 +175,39 @@ export function findPlayerByToken(room: Room, token: string): StoredPlayer {
   return player;
 }
 
-export function setConnected(room: Room, playerId: string, connected: boolean): Room {
+export function setConnected(room: Room, playerId: string, connected: boolean, now: number): Room {
   return {
     ...room,
-    players: room.players.map((player) =>
-      player.id === playerId ? { ...player, connected } : player,
-    ),
+    players: room.players.map((player) => {
+      if (player.id !== playerId || player.connected === connected) return player;
+      const next: StoredPlayer = { ...player, connected, offlineSince: now };
+      if (connected) delete next.offlineSince;
+      return next;
+    }),
+  };
+}
+
+/** The longest-present player, preferring those who are online. */
+function pickCaptain(players: StoredPlayer[]): string | null {
+  const sorted = [...players].sort(
+    (a, b) => Number(b.connected) - Number(a.connected) || a.joinedAt - b.joinedAt,
+  );
+  return sorted[0]?.id ?? null;
+}
+
+/** Takes a player out; `departed` is what the room remembers to let them back in. */
+function removePlayer(room: Room, playerId: string, departed: DepartedPlayer | null): Room {
+  const leaver = room.players.find((player) => player.id === playerId);
+  if (!leaver) throw new DomainError('SESSION_NOT_FOUND');
+  const players = room.players.filter((player) => player !== leaver);
+  const captainId = room.captainId === playerId ? pickCaptain(players) : room.captainId;
+  return {
+    ...room,
+    players,
+    captainId,
+    departed: departed
+      ? [...(room.departed ?? []), departed].slice(-DEPARTED_LIMIT)
+      : (room.departed ?? []).filter((entry) => entry.id !== playerId),
   };
 }
 
@@ -176,16 +215,92 @@ export function setConnected(room: Room, playerId: string, connected: boolean): 
 export function leaveRoom(room: Room, playerId: string): Room {
   const leaver = room.players.find((player) => player.id === playerId);
   if (!leaver) throw new DomainError('SESSION_NOT_FOUND');
-  const players = room.players.filter((player) => player !== leaver);
-  const captainId =
-    room.captainId === playerId
-      ? ([...players].sort((a, b) => a.joinedAt - b.joinedAt)[0]?.id ?? null)
-      : room.captainId;
-  const departed = [
-    ...(room.departed ?? []),
-    { id: leaver.id, token: leaver.token, colorIndex: leaver.colorIndex },
-  ].slice(-DEPARTED_LIMIT);
-  return { ...room, players, captainId, departed };
+  return removePlayer(room, playerId, {
+    id: leaver.id,
+    token: leaver.token,
+    colorIndex: leaver.colorIndex,
+  });
+}
+
+/**
+ * The captain removes another player, outside a running game. Their token is
+ * forgotten: they can join again, but as a new player.
+ */
+export function kickPlayer(room: Room, actor: Actor, targetId: string): Room {
+  if (actor.role !== 'player' || room.captainId !== actor.playerId) {
+    throw new DomainError('NOT_ALLOWED');
+  }
+  if (targetId === actor.playerId) throw new DomainError('INVALID_REQUEST');
+  if (room.status === 'playing') throw new DomainError('WRONG_STATE');
+  return removePlayer(room, targetId, null);
+}
+
+const isAwaySince = (player: StoredPlayer, since: number): boolean =>
+  !player.connected && player.offlineSince !== undefined && player.offlineSince <= since;
+
+/**
+ * Outside a game, removes players offline for ABSENT_REMOVE_MS and hands the
+ * captain role on from a captain offline for CAPTAIN_HANDOVER_MS. A running
+ * game keeps everyone: it does not wait for offline players anyway.
+ */
+export function sweepAbsent(room: Room, now: number): Room {
+  if (room.status === 'playing') return room;
+  let next = room;
+  for (const player of room.players) {
+    if (!isAwaySince(player, now - ABSENT_REMOVE_MS)) continue;
+    next = removePlayer(next, player.id, {
+      id: player.id,
+      token: player.token,
+      colorIndex: player.colorIndex,
+      absent: { name: player.name },
+    });
+  }
+  const captain = next.players.find((player) => player.id === next.captainId);
+  if (captain && isAwaySince(captain, now - CAPTAIN_HANDOVER_MS)) {
+    const successor = pickCaptain(next.players);
+    if (successor && next.players.some((p) => p.id === successor && p.connected)) {
+      next = { ...next, captainId: successor };
+    }
+  }
+  return next;
+}
+
+/** When sweepAbsent may next change the room, or null if nobody is away. */
+export function nextSweepAt(room: Room): number | null {
+  if (room.status === 'playing') return null;
+  const moments: number[] = [];
+  const anyoneOnline = room.players.some((player) => player.connected);
+  for (const player of room.players) {
+    if (player.connected || player.offlineSince === undefined) continue;
+    moments.push(player.offlineSince + ABSENT_REMOVE_MS);
+    if (player.id === room.captainId && anyoneOnline) {
+      moments.push(player.offlineSince + CAPTAIN_HANDOVER_MS);
+    }
+  }
+  return moments.length > 0 ? Math.min(...moments) : null;
+}
+
+/**
+ * Seats again a player removed for being away, when their phone comes back
+ * with its old token: same id, name and (if free) colour. Fails with
+ * SESSION_NOT_FOUND if the token is unknown, the name was taken or the room
+ * filled up meanwhile.
+ */
+export function returnAbsent(room: Room, token: string, now: number): Room {
+  const entry = (room.departed ?? []).find((candidate) => candidate.token === token);
+  if (!entry?.absent) throw new DomainError('SESSION_NOT_FOUND');
+  try {
+    return joinRoom(room, {
+      name: entry.absent.name,
+      playerId: entry.id,
+      token,
+      now,
+      rejoinToken: token,
+    });
+  } catch (error) {
+    if (error instanceof DomainError) throw new DomainError('SESSION_NOT_FOUND');
+    throw error;
+  }
 }
 
 function assertCanControl(room: Room, actor: Actor): void {
