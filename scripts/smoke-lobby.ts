@@ -1,7 +1,7 @@
 /**
  * Smoke test of the lobby and quiz flow over real sockets: screen, two players,
  * rename, settings, start, answers, reconnect, reveal, late join, back to lobby,
- * captain transfer and leave.
+ * captain transfer, kick and leave.
  * The full game to the final results is covered by the Playwright test (npm run e2e).
  *
  * Needs core and game-quiz running (`npm run dev`). Usage:
@@ -257,6 +257,29 @@ await wait(100);
 check(
   screen.room?.players.length === 1 && screen.room.captainId === anna.playerId,
   'when the captain leaves, the role passes on',
+);
+
+const phoneD = await connect();
+const gleb = await ask(phoneD, 'player:join', { code, name: 'Глеб' });
+const kickedOnPhone = new Promise<boolean>((resolve) => {
+  phoneD.once('room:kicked', (payload: { code: string }) => resolve(payload.code === code));
+  setTimeout(() => resolve(false), 2000);
+});
+check(
+  (await ask(tv2, 'room:kick', { playerId: gleb.playerId as string })).error === 'NOT_ALLOWED',
+  'the screen cannot remove players',
+);
+check(
+  (await ask(phoneA, 'room:kick', { playerId: gleb.playerId as string })).ok,
+  'the captain removes a player',
+);
+check(await kickedOnPhone, 'the removed player is told so');
+await wait(100);
+check(
+  screen.room?.players.length === 1 &&
+    (await ask(phoneD, 'player:resume', { code, token: gleb.token as string })).error ===
+      'SESSION_NOT_FOUND',
+  'the removed player is gone and cannot resume their seat',
 );
 
 const closedOnPhone = new Promise<boolean>((resolve) => {

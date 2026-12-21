@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import {
   EmptyPayloadSchema,
   GameInputPayloadSchema,
+  KickPlayerPayloadSchema,
   PlayerJoinPayloadSchema,
   PlayerRenamePayloadSchema,
   PlayerResumePayloadSchema,
@@ -107,6 +108,14 @@ export function registerSocketHandlers(
   service: RoomService,
   log: FastifyBaseLogger,
 ): void {
+  /** Unbinds every tab of a player who is no longer in the room. */
+  const dropPlayerSockets = async (code: string, playerId: string) => {
+    for (const remote of await io.in(channels.player(code, playerId)).fetchSockets()) {
+      const local = io.sockets.sockets.get(remote.id);
+      if (local) unbind(local);
+    }
+  };
+
   io.on('connection', (socket) => {
     /** Validates the payload, runs the handler and always answers through the ack. */
     const handle = <S extends z.ZodType, R extends object>(
@@ -165,12 +174,15 @@ export function registerSocketHandlers(
     handle('player:leave', EmptyPayloadSchema, async () => {
       const { code, playerId } = playerSession(socket);
       await service.leave(code, playerId);
-      io.in(channels.player(code, playerId)).socketsLeave([
-        channels.all(code),
-        channels.players(code),
-        channels.player(code, playerId),
-      ]);
-      socket.data = {};
+      await dropPlayerSockets(code, playerId);
+      return {};
+    });
+
+    handle('room:kick', KickPlayerPayloadSchema, async ({ playerId }) => {
+      const { code, actor } = session(socket);
+      await service.kick(code, actor, playerId);
+      io.to(channels.player(code, playerId)).emit('room:kicked', { code });
+      await dropPlayerSockets(code, playerId);
       return {};
     });
 

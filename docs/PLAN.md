@@ -67,7 +67,16 @@ backend build step; `tsc` is used only for type checking.
   same browser comes back under their old id (the phone keeps the token of the
   seat it left), so a running game gives them back their place and score.
 - **Rename.** A player can change their name in the lobby (same uniqueness
-  rules as joining). Players are not kicked: there is no kick feature.
+  rules as joining).
+- **Removing players.** Outside a running game the captain can remove any
+  other player from their phone (the screen cannot); the removed phone is told
+  so and may join again as a new player. Players who are away clean up by
+  themselves: outside a game, a player offline for 3 minutes is removed, and a
+  captain offline for 30 seconds hands the role to the longest-present player
+  who is online. A removed player's phone that wakes up gets the seat back
+  silently (same id, name and colour) unless the name was taken or the room
+  filled up meanwhile. During a game nobody is removed: the game does not wait
+  for offline players anyway.
 - **TV scaling.** TV browsers often render at a fixed, oversized zoom that
   cannot be changed. The screen UI is laid out on a fixed 1920×1080 virtual
   canvas and scaled with a CSS transform to fit any viewport (letterboxed).
