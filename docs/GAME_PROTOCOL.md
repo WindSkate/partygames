@@ -50,26 +50,17 @@ the captain picks; the captain's phone shows the same cards. Options may carry
 `description` and `badge` (a short fact such as "24 вопроса"), shown on the
 cards only. The screen shows one such setting; mark at most one per game.
 
-`music` (optional) asks the shared screen for background music, as two lists
-of tracks `{ id, title, key, bpm }` (`GameMusicSchema`; `key` is a media key,
-`bpm` may be null):
-
-```json
-"music": {
-  "lobby": [{ "id": "3", "title": "Вальс", "key": "uploads/<sha256>.mp3", "bpm": 96 }],
-  "game": []
-}
-```
-
-The screen plays one random `lobby` track at a time in the game's lobby and on
-its results screen, and a shuffled loop of `game` tracks while a game runs,
-crossfading between them. Volume and mute are the screen's own settings. The
-screen reads the manifest through `GET /api/games/<gameId>` every 15 s. The
-main menu has no music. A game without music leaves the field out; the music
-belongs to the game, so a game may also manage it any other way in its own
-screen module. The screen module can fade the music out for a sound of its own
+**Music is not a game's concern.** The screen's background music is one
+library for all games, kept by core and edited in the admin panel
+(`/admin/music/tracks`), where each game can have its lobby music and its
+in-game music switched off. The screen asks core for the room's game
+(`GET /api/music/<gameId>`, `GameMusicSchema`, every 15 s) and plays one
+random `lobby` track at a time in the lobby and on the results screen, and a
+shuffled loop of `game` tracks while a game runs, crossfading between them.
+Volume and mute are the screen's own settings; the main menu has no music. A
+game's screen module can fade the music out for a sound of its own
 (`screenAudio.holdDuck()` in `apps/web/src/audio/engine.ts`), as the quiz does
-while a question's sound plays.
+while a question's sound plays; speech will do the same.
 
 `core` lists the game while the key exists and refuses to start a room if no
 instance is subscribed to the game's command channel.
@@ -79,14 +70,17 @@ instance is subscribed to the game's command channel.
 Subscribe to `games:<gameId>:commands`. Each message is a JSON object with a
 `type`:
 
-| type      | fields                            | meaning                                                           |
-| --------- | --------------------------------- | ----------------------------------------------------------------- |
-| `start`   | `roomCode`, `players`, `settings` | A room started (or restarted) this game. Create its state.        |
-| `stop`    | `roomCode`                        | The room left the game (back to lobby or closed). Drop its state. |
-| `players` | `roomCode`, `players`             | Roster changed mid-game: join, leave, disconnect, reconnect.      |
-| `input`   | `roomCode`, `playerId`, `payload` | A player sent input. `payload` is game-defined; validate it.      |
+| type      | fields                                         | meaning                                                                 |
+| --------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
+| `start`   | `roomCode`, `players`, `captainId`, `settings` | A room started (or restarted) this game. Create its state.              |
+| `stop`    | `roomCode`                                     | The room left the game (back to lobby or closed). Drop its state.       |
+| `players` | `roomCode`, `players`, `captainId`             | Roster or captain changed mid-game: join, leave, disconnect, reconnect. |
+| `input`   | `roomCode`, `playerId`, `payload`              | A player sent input. `payload` is game-defined; validate it.            |
 
 `players` is the full roster: `{ id, name, colorIndex, connected }[]`.
+`captainId` is the player who controls the room (null when there is none); a
+game that gives the captain no special role ignores it. When the captain
+leaves, core passes the role on and sends `players` with the new one.
 Players may join mid-game; include them from the next round.
 
 ## 3. Publish events
@@ -113,7 +107,7 @@ and game services share the host clock.
 ## 4. Admin requests (optional)
 
 The admin panel (`/admin`) edits game content, such as the quiz's question
-packs and music. The browser calls core (`POST /api/admin/games/<gameId>` with
+packs. The browser calls core (`POST /api/admin/games/<gameId>` with
 `{ action, payload }`); core checks the admin session and relays the request
 over Redis, so a game still needs no HTTP server.
 
@@ -131,14 +125,43 @@ core waits 10 s for the reply, then answers the browser with `TIMEOUT`. If
 nobody is subscribed to the channel, the browser gets `GAME_NOT_AVAILABLE`.
 Actions and their schemas are game-defined; the quiz's are in
 `packages/protocol/src/games/quiz-admin.ts` (`packs.list`, `packs.get`,
-`packs.create`, `packs.save`, `packs.delete`; `music.list`, `music.create`,
-`music.update`, `music.delete`). When content that the manifest lists changes,
+`packs.create`, `packs.save`, `packs.delete`), Potato News's in
+`packages/protocol/src/games/potato-news-admin.ts` (`questions.*`,
+`rubrics.*`, `reserve.get`, `reserve.save`). When content that the manifest lists changes,
 refresh the manifest at once instead of waiting for the next heartbeat.
 
 The admin panel is organised per game: `/admin` lists the games, and each game
-has its own sections at `/admin/<gameId>/<section>` (the quiz: `packs`,
-`music`). A new game adds its sections to `adminGames` in
+has its own sections at `/admin/<gameId>/<section>` (the quiz: `packs`;
+Potato News: `questions`, `rubrics`, `reserve`); the
+site's shared parts (`music`, `mascot`) sit next to them. A new game adds its sections to `adminGames` in
 `apps/web/src/admin/games.tsx` and its pages under `apps/web/src/admin/<gameId>/`.
+
+## 5. Speech (optional)
+
+The screen can read text aloud with the site's speech service
+(`services/tts`: Piper, Russian voice `ru_RU-ruslan-medium`). Like a game, it
+talks only Redis and S3; schemas are in `packages/protocol/src/tts.ts`.
+
+1. Check that the service runs: the key `tts:alive` exists. If not, go on
+   without speech at once.
+2. `LPUSH tts:jobs` a job `{ "id": "<unique>", "text": "…", "expiresAt": <epoch ms> }`
+   (`TtsJobSchema`). Texts over 400 characters are cut at a word; a job not
+   started by `expiresAt` is dropped unanswered.
+3. Subscribe to `tts:done` and match the result by `id` (`TtsResultSchema`):
+   `{ id, ok: true, key, durationMs }` or `{ id, ok: false, error }`. Results
+   of every caller come on this channel; ignore unknown ids. Give up after a
+   timeout of your own.
+4. Put `{ url: mediaUrl(key), durationMs }` (`SpeechSchema`) into the screen
+   view and give the step at least `durationMs`.
+
+Each text is synthesized once ever (about 0.15 s for a headline) and kept in
+the media bucket under `tts/<sha-256>.mp3`, so repeated texts are answered at
+once. On the screen, play the URL through the effects bus
+(`screenAudio.connectEffect`) and keep the music under it with
+`screenAudio.holdDuck(SPEECH_DUCK_LEVEL)`, held for the whole spoken part
+rather than per phrase. Credit the voice where it speaks
+(`TTS_VOICE_CREDIT`); its licence (CC BY-NC-SA 4.0) allows non-commercial use
+only.
 
 ## Storage
 

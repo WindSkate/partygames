@@ -24,4 +24,8 @@ export const gameModules: Record<string, GameModule> = {
     Screen: lazy(() => import('./quiz/QuizScreen.tsx')),
     Player: lazy(() => import('./quiz/QuizPlayer.tsx')),
   },
+  'potato-news': {
+    Screen: lazy(() => import('./potato-news/PotatoNewsScreen.tsx')),
+    Player: lazy(() => import('./potato-news/PotatoNewsPlayer.tsx')),
+  },
 };

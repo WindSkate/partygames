@@ -9,3 +9,6 @@ dist/
 test-results/
 playwright-report/
 graphify-out/
+
+# Python (services/tts)
+__pycache__/

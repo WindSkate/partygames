@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { MediaKeySchema } from './media.ts';
 
 /** One choice of a `select` setting. `description` and `badge` show on cards only. */
 export const SelectOptionSchema = z.object({
@@ -81,28 +80,6 @@ export function normalizeSettings(
   return result;
 }
 
-export const MUSIC_BPM_RANGE = { min: 40, max: 250 } as const;
-
-/** One background track; `bpm` lets the screen move in time with it (null when unknown). */
-export const MusicTrackSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  key: MediaKeySchema,
-  bpm: z.number().min(MUSIC_BPM_RANGE.min).max(MUSIC_BPM_RANGE.max).nullable(),
-});
-export type MusicTrack = z.infer<typeof MusicTrackSchema>;
-
-/**
- * Background music a game asks the screen to play: one random `lobby` track at
- * a time in its lobby and on the results screen, `game` tracks shuffled while
- * a game runs. The game owns its tracks; a game without music leaves it out.
- */
-export const GameMusicSchema = z.object({
-  lobby: z.array(MusicTrackSchema),
-  game: z.array(MusicTrackSchema),
-});
-export type GameMusic = z.infer<typeof GameMusicSchema>;
-
 /** Manifest a game service publishes to Redis so core can list it in the catalog. */
 export const GameManifestSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
@@ -112,7 +89,6 @@ export const GameManifestSchema = z.object({
   maxPlayers: z.number().int().min(1),
   version: z.string(),
   settings: z.array(GameSettingSchema).default([]),
-  music: GameMusicSchema.optional(),
 });
 export type GameManifest = z.infer<typeof GameManifestSchema>;
 

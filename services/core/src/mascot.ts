@@ -20,7 +20,7 @@ export const isPhraseId = (id: string) => /^[1-9]\d{0,17}$/.test(id);
 
 export async function listPhrases(sql: Sql): Promise<MascotPhrase[]> {
   const rows = await sql<PhraseRow[]>`
-    select id::text, text, enabled from core.mascot_phrases order by id
+    select id::text, text, enabled from core.mascot_phrases order by mascot_phrases.id
   `;
   return rows.map(toPhrase);
 }

@@ -11,17 +11,18 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "concurrently -k -n core,quiz,web -c cyan,magenta,green \"npm run dev -w @freepotato/core\" \"npm run dev -w @freepotato/game-quiz\" \"npm run dev -w @freepotato/web\"",
+    "dev": "concurrently -k -n core,quiz,news,web -c cyan,magenta,yellow,green \"npm run dev -w @freepotato/core\" \"npm run dev -w @freepotato/game-quiz\" \"npm run dev -w @freepotato/game-potato-news\" \"npm run dev -w @freepotato/web\"",
     "build": "npm run build -w @freepotato/web",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts && tsc -p tests",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm run format:check",
-    "infra:up": "docker compose up -d postgres redis seaweedfs",
-    "infra:down": "docker compose stop postgres redis seaweedfs",
+    "infra:up": "docker compose up -d postgres redis seaweedfs tts",
+    "infra:down": "docker compose stop postgres redis seaweedfs tts",
     "test": "vitest run",
     "smoke": "node scripts/smoke-lobby.ts",
+    "smoke:news": "node scripts/smoke-potato-news.ts",
     "quiz-gen": "node scripts/quiz-gen.ts",
     "e2e": "playwright test"
   },

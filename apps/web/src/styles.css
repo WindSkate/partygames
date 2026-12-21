@@ -32,6 +32,42 @@
   --animate-slide: slide 500ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
   /* A short bounce to draw the eye (the correct answer, a verdict). */
   --animate-cheer: cheer 600ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  /* A word tile flying up from a hand into a headline (the tutorial's demo). */
+  --animate-fly: fly 700ms cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  /* Printing: the press's rollers turn and sheets run out of it. */
+  --animate-roll: roll 500ms linear infinite;
+  --animate-feed: feed 1200ms linear infinite both;
+  /* A rubber stamp landing on paper. */
+  --animate-stamp: stamp 380ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes roll {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes feed {
+  from {
+    transform: translateY(-105%) rotate(-1deg);
+  }
+  to {
+    transform: translateY(105%) rotate(1deg);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.2) rotate(-8deg);
+  }
+}
+
+@keyframes fly {
+  from {
+    opacity: 0.3;
+    transform: translateY(180px) scale(0.8);
+  }
 }
 
 @keyframes enter {

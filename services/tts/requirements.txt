@@ -1,0 +1,5 @@
+# Runtime of the speech service; installed into its Docker image.
+piper-tts==1.9.2
+redis>=5,<8
+minio>=7.2,<8
+lameenc>=1.7,<2

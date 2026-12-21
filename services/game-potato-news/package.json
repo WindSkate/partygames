@@ -1,0 +1,18 @@
+{
+  "name": "@freepotato/game-potato-news",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --watch src/main.ts",
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@freepotato/protocol": "*",
+    "@freepotato/server-kit": "*",
+    "ioredis": "^6.2.0",
+    "postgres": "^4.3.0",
+    "zod": "^4.6.7"
+  }
+}

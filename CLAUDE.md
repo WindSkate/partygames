@@ -2,6 +2,7 @@
 
 Party-games website: a shared screen (TV/PC) hosts a lobby, players join and
 play from their phones. Full plan and product decisions: `docs/PLAN.md`.
+Design of the second game, Potato News (in progress): `docs/POTATO_NEWS.md`.
 
 The user does not write code by hand; the agent owns implementation and
 verification. Keep the user informed with short summaries per stage.
@@ -11,13 +12,22 @@ verification. Keep the user informed with short summaries per stage.
 - `apps/web` — React + Vite SPA. Screen (TV/PC): `/` main menu, `/room/:code`
   lobby and game. Phone: `/join` (phones opening `/` land here), `/play/:code`.
   Admin panel: `/admin`, a section per game (`/admin/quiz/packs`,
-  `/admin/quiz/music`) plus the mascot's lobby phrases (`/admin/mascot/phrases`,
-  stored by core); password from `ADMIN_PASSWORD`, `admin` by default in
-  development. Screen sound (music, ducking, volume, synthesized UI sounds):
+  `/admin/potato-news/questions`) plus the
+  site's shared parts stored by core: the screen's music for all games, with a
+  switch per game (`/admin/music/tracks`), and the mascot's lobby phrases
+  (`/admin/mascot/phrases`); password from `ADMIN_PASSWORD`, `admin` by
+  default in development. Screen sound (music, ducking, volume, synthesized UI sounds):
   `apps/web/src/audio`.
 - `services/core` — Fastify + Socket.IO: REST API, WebSocket gateway, lobbies,
   admin API (`/api/admin`: login, media upload to S3, relay to games).
 - `services/game-quiz` — quiz game engine (headless, talks to core via Redis).
+- `services/tts` — speech service for the screen (Python, Piper, the Russian
+  voice baked into `infra/tts.Dockerfile`); jobs over Redis, MP3s cached in S3
+  (contract: `docs/GAME_PROTOCOL.md`, "Speech"). Its unit tests run during the
+  image build.
+- `services/game-potato-news` — Potato News engine («Потато ньюз»; design in
+  `docs/POTATO_NEWS.md`); its questions, sections, reserve words and tutorial
+  steps live in Postgres (schema `potato_news`), seeded once from its `seed/content.json`.
 - `packages/protocol` — shared zod schemas and types for all messages.
 - `packages/server-kit` — backend helpers: SQL migrations runner, DB URL.
 - `services/*/migrations` — plain SQL migrations, applied on service start.
@@ -36,12 +46,15 @@ verification. Keep the user informed with short summaries per stage.
 
 - `npm install` — install all workspaces.
 - `npm run infra:up` / `npm run infra:down` — start/stop Postgres, Redis,
-  SeaweedFS in Docker for local development.
-- `npm run dev` — run core, game-quiz and the Vite dev server with reload
+  SeaweedFS and the speech service in Docker for local development
+  (`docker compose build tts` after changing `services/tts`). Without the
+  speech service games run silently.
+- `npm run dev` — run core, game-quiz, game-potato-news and the Vite dev server with reload
   (web on http://localhost:5173, also reachable from phones on the LAN).
 - `npm run check` — typecheck + lint + format check. Run before finishing work.
 - `npm test` — unit tests (Vitest).
 - `npm run smoke` — lobby and quiz flow over real sockets; needs `npm run dev`.
+- `npm run smoke:news` — the same for Potato News (three players, one round).
 - `npm run e2e` — Playwright: a full quiz with a screen and two phones; needs
   `npm run infra:up` (starts dev servers itself). `E2E_BASE_URL=http://localhost:8080`
   runs it against the Docker stack.

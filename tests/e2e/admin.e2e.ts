@@ -4,14 +4,18 @@ import { beatWav, gradientPng, toneWav } from './media-files.ts';
 /** The development default; set ADMIN_PASSWORD when testing another stack. */
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'admin';
 
-/** Signs in and opens a section of the quiz from the list of games. */
-async function signIn(page: Page, section: 'Наборы вопросов' | 'Музыка'): Promise<void> {
+/** Signs in and opens a section from the list of games and shared parts. */
+async function signIn(
+  page: Page,
+  section: 'Наборы вопросов' | 'Треки' | 'Вопросы интервью',
+): Promise<void> {
   await page.goto('/admin');
   await page.getByLabel('Пароль').fill(ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Войти' }).click();
   await expect(page.getByRole('heading', { name: 'Разделы' })).toBeVisible();
   await page.getByRole('link', { name: section }).click();
-  await expect(page.getByRole('heading', { name: section, level: 1 })).toBeVisible();
+  const heading = section === 'Треки' ? 'Музыка' : section;
+  await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
 }
 
 test('the admin panel rejects a wrong password', async ({ page }) => {
@@ -122,12 +126,14 @@ test('a pack made in the admin panel, with an image and a sound, is played on th
   }
 });
 
-test('lobby music uploaded in the admin panel plays on the screen', async ({ browser }) => {
+test('lobby music uploaded in the admin panel plays on the screen, unless the game switches it off', async ({
+  browser,
+}) => {
   const title = `e2e beat ${Date.now().toString(36)}`;
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   page.on('dialog', (dialog) => void dialog.accept());
-  await signIn(page, 'Музыка');
+  await signIn(page, 'Треки');
 
   await page.getByLabel('Треки: Музыка лобби').setInputFiles({
     name: `${title}.wav`,
@@ -143,17 +149,15 @@ test('lobby music uploaded in the admin panel plays on the screen', async ({ bro
   const bpm = Number(await row.getByLabel(/Темп трека/).inputValue());
   expect(Math.abs(bpm - 120)).toBeLessThan(2);
 
-  const tracks = (await (
-    await page.request.post('/api/admin/games/quiz', { data: { action: 'music.list' } })
-  ).json()) as {
-    result: { tracks: { id: string; title: string; enabled: boolean }[] };
+  const music = (await (await page.request.get('/api/admin/music')).json()) as {
+    tracks: { id: string; title: string; enabled: boolean }[];
   };
-  const trackId = tracks.result.tracks.find((track) => track.title === title)?.id ?? '';
+  const trackId = music.tracks.find((track) => track.title === title)?.id ?? '';
 
   try {
     // Other lobby tracks may exist; switch them off so the new one is the only choice.
     // Only tracks that play now: ones the user turned off stay off afterwards.
-    const others = tracks.result.tracks.filter((track) => track.id !== trackId && track.enabled);
+    const others = music.tracks.filter((track) => track.id !== trackId && track.enabled);
     await setEnabled(page, others, false);
     try {
       await page.goto('/');
@@ -179,17 +183,90 @@ test('lobby music uploaded in the admin panel plays on the screen', async ({ bro
       await page.getByRole('button', { name: 'Закрыть комнату' }).click();
       await expect(page).toHaveURL(/\/$/);
       await expect(page.getByTestId('music-track')).toHaveCount(0);
+
+      // Switched off for the quiz's lobby, the same track no longer plays there.
+      await page.goto('/admin/music/tracks');
+      const lobbySwitch = page.getByLabel('Квиз: музыка в лобби');
+      await expect(lobbySwitch).toBeChecked();
+      await lobbySwitch.uncheck();
+      await expect(lobbySwitch).not.toBeChecked();
+      try {
+        await page.reload();
+        await expect(page.getByLabel('Квиз: музыка в лобби')).not.toBeChecked();
+        await page.goto('/');
+        await page.getByRole('heading', { name: 'Квиз' }).click();
+        await expect(page).toHaveURL(/\/room\/[A-Z]{4}$/);
+        await expect(page.getByRole('button', { name: 'Начать игру' })).toBeVisible();
+        // The screen asks for the music as the lobby opens; give it time to answer.
+        await page.waitForTimeout(2000);
+        await expect(page.getByTestId('music-track')).toHaveText('');
+        await page.getByRole('button', { name: 'Закрыть комнату' }).click();
+      } finally {
+        const response = await page.request.put('/api/admin/music/games/quiz', {
+          data: { lobby: true, game: true },
+        });
+        expect(response.ok()).toBe(true);
+      }
     } finally {
       await setEnabled(page, others, true);
     }
   } finally {
-    const response = await page.request.post('/api/admin/games/quiz', {
-      data: { action: 'music.delete', payload: { id: trackId } },
-    });
+    const response = await page.request.delete(`/api/admin/music/tracks/${trackId}`);
     expect(response.ok()).toBe(true);
     await context.close();
   }
 });
+test('Potato News questions are added, switched off and deleted in the admin panel', async ({
+  browser,
+}) => {
+  const tag = Date.now().toString(36);
+  const first = `Что ${tag} делает по утрам?`;
+  const second = `Куда {player} спрятал ${tag}?`;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  page.on('dialog', (dialog) => void dialog.accept());
+  try {
+    await signIn(page, 'Вопросы интервью');
+    await page.getByLabel('Новые вопросы — по одному на строку').fill(`${first}\n\n${second}\n`);
+    await page.getByRole('button', { name: 'Добавить 2' }).click();
+
+    const list = page.getByRole('list', { name: 'Вопросы' });
+    const row = (text: string) =>
+      list
+        .getByRole('listitem')
+        .filter({ has: page.getByRole('button', { name: `Удалить вопрос «${text}»` }) });
+    await expect(row(first)).toBeVisible();
+    await expect(row(second)).toBeVisible();
+
+    // Switched off, the question stays off after a reload.
+    await row(first).getByLabel('В игре').uncheck();
+    await page.reload();
+    await expect(row(first).getByLabel('В игре')).not.toBeChecked();
+    await expect(row(second).getByLabel('В игре')).toBeChecked();
+
+    for (const text of [first, second]) {
+      await row(text)
+        .getByRole('button', { name: `Удалить вопрос «${text}»` })
+        .click();
+      await expect(row(text)).toHaveCount(0);
+    }
+  } finally {
+    // A test that stopped halfway leaves no questions behind for real games.
+    const listed = (await (
+      await page.request.post('/api/admin/games/potato-news', {
+        data: { action: 'questions.list' },
+      })
+    ).json()) as { result?: { questions: { id: string; text: string }[] } };
+    for (const question of listed.result?.questions ?? []) {
+      if (!question.text.includes(tag)) continue;
+      await page.request.post('/api/admin/games/potato-news', {
+        data: { action: 'questions.delete', payload: { id: question.id } },
+      });
+    }
+    await context.close();
+  }
+});
+
 /** Only enabled tracks are switched off and back on; disabled ones stay as they were. */
 async function setEnabled(
   page: Page,
@@ -197,8 +274,8 @@ async function setEnabled(
   enabled: boolean,
 ): Promise<void> {
   for (const track of tracks.filter((entry) => entry.enabled !== false)) {
-    const response = await page.request.post('/api/admin/games/quiz', {
-      data: { action: 'music.update', payload: { id: track.id, enabled } },
+    const response = await page.request.patch(`/api/admin/music/tracks/${track.id}`, {
+      data: { enabled },
     });
     expect(response.ok()).toBe(true);
   }

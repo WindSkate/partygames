@@ -1,20 +1,34 @@
 import {
   AdminErrorBodySchema,
+  AdminMusicSchema,
   AdminSessionSchema,
+  AdminTrackSchema,
+  GameMusicSwitchSchema,
   MEDIA_MAX_BYTES,
   MascotPhraseListSchema,
   MascotPhraseSchema,
   MediaUploadResultSchema,
+  NEWS_GAME_ID,
+  NewsAdminActions,
   QuizAdminActions,
   type AdminErrorCode,
+  type AdminMusic,
   type AdminSession,
+  type AdminTrack,
+  type GameMusicSwitch,
+  type GameMusicSwitchUpdate,
   type MascotPhrase,
   type MascotPhraseUpdate,
   type MediaKind,
   type MediaUploadResult,
+  type NewsAdminAction,
+  type NewsAdminPayload,
+  type NewsAdminResult,
   type QuizAdminAction,
   type QuizAdminPayload,
   type QuizAdminResult,
+  type TrackCreate,
+  type TrackUpdate,
 } from '@freepotato/protocol';
 
 /** Client of core's admin API (`/api/admin`); the session lives in an HttpOnly cookie. */
@@ -70,7 +84,7 @@ async function call(path: string, init: RequestInit): Promise<unknown> {
   throw new AdminApiError(code);
 }
 
-const sendJson = (method: 'POST' | 'PATCH', path: string, data: unknown) =>
+const sendJson = (method: 'POST' | 'PATCH' | 'PUT', path: string, data: unknown) =>
   call(path, {
     method,
     headers: { 'content-type': 'application/json' },
@@ -103,13 +117,28 @@ export async function uploadMedia(file: File, kind: MediaKind): Promise<MediaUpl
   return result;
 }
 
+/** Runs a game's admin action (core relays it to the game) and returns its raw result. */
+async function gameAdmin(gameId: string, action: string, payload: unknown): Promise<unknown> {
+  const body = (await postJson(`/games/${gameId}`, { action, payload })) as { result?: unknown };
+  return body.result;
+}
+
 /** Runs a quiz admin action; the result is validated against its schema. */
 export async function quizAdmin<A extends QuizAdminAction>(
   action: A,
   payload: QuizAdminPayload<A>,
 ): Promise<QuizAdminResult<A>> {
-  const body = (await postJson('/games/quiz', { action, payload })) as { result?: unknown };
-  return QuizAdminActions[action].result.parse(body.result) as QuizAdminResult<A>;
+  const result = await gameAdmin('quiz', action, payload);
+  return QuizAdminActions[action].result.parse(result) as QuizAdminResult<A>;
+}
+
+/** Runs a Potato News admin action; the result is validated against its schema. */
+export async function newsAdmin<A extends NewsAdminAction>(
+  action: A,
+  payload: NewsAdminPayload<A>,
+): Promise<NewsAdminResult<A>> {
+  const result = await gameAdmin(NEWS_GAME_ID, action, payload);
+  return NewsAdminActions[action].result.parse(result) as NewsAdminResult<A>;
 }
 
 export async function listMascotPhrases(): Promise<MascotPhrase[]> {
@@ -129,4 +158,27 @@ export async function updateMascotPhrase(
 
 export async function deleteMascotPhrase(id: string): Promise<void> {
   await call(`/mascot/phrases/${id}`, { method: 'DELETE' });
+}
+
+export async function getMusic(): Promise<AdminMusic> {
+  return AdminMusicSchema.parse(await call('/music', { method: 'GET' }));
+}
+
+export async function createTrack(track: TrackCreate): Promise<AdminTrack> {
+  return AdminTrackSchema.parse(await postJson('/music/tracks', track));
+}
+
+export async function updateTrack(id: string, change: TrackUpdate): Promise<AdminTrack> {
+  return AdminTrackSchema.parse(await sendJson('PATCH', `/music/tracks/${id}`, change));
+}
+
+export async function deleteTrack(id: string): Promise<void> {
+  await call(`/music/tracks/${id}`, { method: 'DELETE' });
+}
+
+export async function setGameMusic(
+  gameId: string,
+  change: GameMusicSwitchUpdate,
+): Promise<GameMusicSwitch> {
+  return GameMusicSwitchSchema.parse(await sendJson('PUT', `/music/games/${gameId}`, change));
 }
