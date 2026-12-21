@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   GameEvent,
+  Speech,
   NewsPlayerView,
   NewsResults,
   NewsScreenView,
@@ -8,7 +9,7 @@ import type {
   PlayerPublic,
 } from '@freepotato/protocol';
 import type { NewsContent } from './content.ts';
-import { FINAL_SECTION, NewsGame, PHASE_MS } from './news-game.ts';
+import { FINAL_SECTION, NewsGame, PHASE_MS, type Speak } from './news-game.ts';
 import { AUTHOR_POINTS, MAIN_STORY_BONUS, SOURCE_POINTS } from './scoring.ts';
 
 const content: NewsContent = {
@@ -17,7 +18,7 @@ const content: NewsContent = {
   reserve: ['картошка', 'кот', 'тапок', 'огурец'],
 };
 
-const config = { rounds: 2, interviewMs: 30_000, layoutMs: 60_000 };
+const config = { rounds: 2, interviewMs: 30_000, layoutMs: 60_000, voice: false };
 
 const player = (id: string, name: string, connected = true): PlayerPublic => ({
   id,
@@ -28,14 +29,15 @@ const player = (id: string, name: string, connected = true): PlayerPublic => ({
 
 const trio = () => [player('a', 'Аня'), player('b', 'Боря'), player('c', 'Вера')];
 
-function setup(players = trio()) {
+function setup(players = trio(), speech?: { speak: Speak; voice?: boolean }) {
   const events: GameEvent[] = [];
   const game = new NewsGame({
     roomCode: 'ROOM',
     players,
     content,
-    config,
+    config: { ...config, voice: speech?.voice ?? speech !== undefined },
     emit: (batch) => events.push(...batch),
+    ...(speech && { speak: speech.speak }),
   });
   const screen = () => {
     const last = events.findLast((event) => event.type === 'screen-view');
@@ -296,5 +298,94 @@ describe('NewsGame', () => {
     s.game.start();
     vi.advanceTimersByTime(PHASE_MS.intro + config.interviewMs + config.layoutMs);
     expect(s.screen()).toMatchObject({ phase: 'standings', round: 0 });
+  });
+});
+
+describe('NewsGame speech', () => {
+  /** Speech the test resolves by hand, in the order of the requests. */
+  function voice() {
+    const requests: { text: string; resolve: (speech: Speech | null) => void }[] = [];
+    const speak: Speak = (text) =>
+      new Promise((resolve) => {
+        requests.push({ text, resolve });
+      });
+    return { requests, speak };
+  }
+
+  /** From the intro to the printing of the first round. */
+  function toPrinting(s: Setup) {
+    s.game.start();
+    vi.advanceTimersByTime(PHASE_MS.intro);
+    interview(s, 0);
+    layout(s, 0);
+    expect(s.screen()).toMatchObject({ phase: 'printing' });
+  }
+
+  const pressed = (s: Setup) => {
+    const screen = s.screen();
+    return screen?.phase === 'press' ? screen : null;
+  };
+
+  it('reads every headline aloud and gives it the time of its speech', async () => {
+    const tts = voice();
+    const s = setup(trio(), { speak: tts.speak });
+    toPrinting(s);
+    expect(tts.requests.map((request) => request.text)).toHaveLength(3);
+    expect(tts.requests[0]?.text).toMatch(/^Учёные доказали, что \S+ \S+$/);
+
+    tts.requests.forEach((request, index) =>
+      request.resolve({ url: `/media/tts/${String(index)}.mp3`, durationMs: 6000 }),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    // Everything is ready early: the press starts once the printing has been seen.
+    expect(s.screen()?.phase).toBe('printing');
+    await vi.advanceTimersByTimeAsync(PHASE_MS.printingMin);
+    const first = pressed(s);
+    expect(first?.speech?.durationMs).toBe(6000);
+
+    await vi.advanceTimersByTimeAsync(6000 + PHASE_MS.pressAfterSpeech - 1);
+    expect(pressed(s)?.index).toBe(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(pressed(s)?.index).toBe(1);
+  });
+
+  it('keeps short speech on the screen for a minimum time', async () => {
+    const tts = voice();
+    const s = setup(trio(), { speak: tts.speak });
+    toPrinting(s);
+    for (const request of tts.requests) request.resolve({ url: '/media/x.mp3', durationMs: 500 });
+    await vi.advanceTimersByTimeAsync(PHASE_MS.printingMin);
+    expect(pressed(s)?.index).toBe(0);
+    await vi.advanceTimersByTimeAsync(PHASE_MS.pressMin - 1);
+    expect(pressed(s)?.index).toBe(0);
+  });
+
+  it('does not wait long for slow speech and shows late headlines silently', async () => {
+    const tts = voice();
+    const s = setup(trio(), { speak: tts.speak });
+    toPrinting(s);
+    await vi.advanceTimersByTimeAsync(PHASE_MS.printing);
+    expect(pressed(s)).toMatchObject({ index: 0, speech: null });
+    // The second headline's speech arrives in time for its turn, the first one's never.
+    tts.requests[1]?.resolve({ url: '/media/b.mp3', durationMs: 5000 });
+    await vi.advanceTimersByTimeAsync(PHASE_MS.press);
+    expect(pressed(s)).toMatchObject({ index: 1, speech: { url: '/media/b.mp3' } });
+  });
+
+  it('asks for no speech with the voice setting off', () => {
+    const tts = voice();
+    const s = setup(trio(), { speak: tts.speak, voice: false });
+    toPrinting(s);
+    expect(tts.requests).toHaveLength(0);
+  });
+
+  it('stays stopped when speech arrives after the game was stopped', async () => {
+    const tts = voice();
+    const s = setup(trio(), { speak: tts.speak });
+    toPrinting(s);
+    s.game.stop();
+    for (const request of tts.requests) request.resolve({ url: '/media/x.mp3', durationMs: 1000 });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(s.screen()?.phase).toBe('printing');
   });
 });

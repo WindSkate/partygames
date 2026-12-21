@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PlayerPublicSchema } from '../room.ts';
+import { SpeechSchema } from '../tts.ts';
 
 /**
  * Views, inputs, settings and results of Potato News («Потато ньюз»): players
@@ -14,6 +15,7 @@ export const NewsSettingIds = {
   rounds: 'rounds',
   interviewDuration: 'interviewDuration',
   layoutDuration: 'layoutDuration',
+  voice: 'voice',
 } as const;
 
 export const NEWS_QUESTIONS_PER_ROUND = 2;
@@ -180,7 +182,13 @@ const progress = { round: z.number().int(), rounds: z.number().int() };
 const timed = { deadline, durationMs: z.number().int() };
 
 export const NewsScreenViewSchema = z.discriminatedUnion('phase', [
-  z.object({ phase: z.literal('intro'), rounds: z.number().int(), deadline }),
+  z.object({
+    phase: z.literal('intro'),
+    rounds: z.number().int(),
+    /** Headlines are read aloud: the screen credits the voice. */
+    voice: z.boolean(),
+    deadline,
+  }),
   z.object({
     phase: z.literal('interview'),
     ...progress,
@@ -207,6 +215,8 @@ export const NewsScreenViewSchema = z.discriminatedUnion('phase', [
     index: z.number().int(),
     total: z.number().int(),
     headline: NewsHeadlineSchema,
+    /** The headline read aloud; null without voice. The press lasts at least its duration. */
+    speech: SpeechSchema.nullable(),
     deadline,
   }),
   z.object({

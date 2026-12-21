@@ -133,6 +133,33 @@ Potato News: `questions`, `rubrics`, `reserve`); the
 site's shared parts (`music`, `mascot`) sit next to them. A new game adds its sections to `adminGames` in
 `apps/web/src/admin/games.tsx` and its pages under `apps/web/src/admin/<gameId>/`.
 
+## 5. Speech (optional)
+
+The screen can read text aloud with the site's speech service
+(`services/tts`: Piper, Russian voice `ru_RU-ruslan-medium`). Like a game, it
+talks only Redis and S3; schemas are in `packages/protocol/src/tts.ts`.
+
+1. Check that the service runs: the key `tts:alive` exists. If not, go on
+   without speech at once.
+2. `LPUSH tts:jobs` a job `{ "id": "<unique>", "text": "…", "expiresAt": <epoch ms> }`
+   (`TtsJobSchema`). Texts over 400 characters are cut at a word; a job not
+   started by `expiresAt` is dropped unanswered.
+3. Subscribe to `tts:done` and match the result by `id` (`TtsResultSchema`):
+   `{ id, ok: true, key, durationMs }` or `{ id, ok: false, error }`. Results
+   of every caller come on this channel; ignore unknown ids. Give up after a
+   timeout of your own.
+4. Put `{ url: mediaUrl(key), durationMs }` (`SpeechSchema`) into the screen
+   view and give the step at least `durationMs`.
+
+Each text is synthesized once ever (about 0.15 s for a headline) and kept in
+the media bucket under `tts/<sha-256>.mp3`, so repeated texts are answered at
+once. On the screen, play the URL through the effects bus
+(`screenAudio.connectEffect`) and keep the music under it with
+`screenAudio.holdDuck(SPEECH_DUCK_LEVEL)`, held for the whole spoken part
+rather than per phrase. Credit the voice where it speaks
+(`TTS_VOICE_CREDIT`); its licence (CC BY-NC-SA 4.0) allows non-commercial use
+only.
+
 ## Storage
 
 A game that needs a database owns its own Postgres schema (the quiz uses

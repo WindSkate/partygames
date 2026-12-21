@@ -107,6 +107,25 @@ services:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
 
+  # Speech for the screen (Piper, Russian voice). Also started by `npm run infra:up`.
+  tts:
+    build:
+      context: .
+      dockerfile: infra/tts.Dockerfile
+    restart: unless-stopped
+    environment:
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-freepotato}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-freepotato-secret}
+      S3_BUCKET: ${S3_BUCKET:-media}
+      TTS_THREADS: 2
+    cpus: 2
+    mem_limit: 512m
+    depends_on:
+      redis: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
+
   web:
     build:
       context: .

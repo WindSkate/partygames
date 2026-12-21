@@ -399,11 +399,14 @@ any game.
 ### In the game
 
 When the layout ends, the game service sends one job per headline (lead-in +
-words) and moves to `printing`. Press starts when all replies arrived or after
-3 s, whichever comes first; a headline whose audio is not ready by its turn is
-shown silently. The press view carries the audio URL (`mediaUrl(key)`) and its
-duration; the screen plays it on the effects bus and ducks the music with
-`screenAudio.holdDuck()`, as the quiz does for a question's sound.
+words) and moves to `printing`. Press starts when all replies arrived (but
+not before 1.5 s, so the printing is seen) or after 3 s; a headline whose
+audio is not ready by its turn is shown silently. The press view carries the
+speech (`{ url, durationMs }`); the screen plays it on the effects bus, the
+mascot moves its mouth, and the music goes down to a quarter
+(`screenAudio.holdDuck(SPEECH_DUCK_LEVEL)`) for the whole press, not per
+headline, so it does not pump between them. The quiz still fades the music
+out completely for a question's sound.
 
 ## Protocol
 
@@ -463,9 +466,12 @@ done; `npm run check` and tests green at every stage.
 3. **Content admin** — done. Migrations for questions, sections and reserve
    words; admin actions over the relay and three admin pages; seed import on
    first start; a Playwright test of the questions page.
-4. **Voice.** `services/tts`, its protocol and documentation, compose and
-   `infra:up`, the game's speech client, playback and ducking on the screen,
-   the `voice` setting, attribution.
+4. **Voice** — done. `services/tts` (Piper, ruslan, 2 threads, about 0.12 s
+   and 225 MB per worker in Docker), its protocol and the "Speech" section of
+   `docs/GAME_PROTOCOL.md`, compose and `infra:up`; the game's speech client,
+   the `voice` setting; on the screen the headline plays on the effects bus,
+   the mascot talks, the music stays at a quarter (`SPEECH_DUCK_LEVEL`) for
+   the whole press, and the intro credits the voice.
 5. **Tutorial.** `captainId` in core's commands, the `tutorial` setting and
    steps with their scripts, the captain's skip buttons, voiced scripts with a
    warmed cache, demo animations, the mascot's talking pose.

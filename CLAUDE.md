@@ -21,6 +21,10 @@ verification. Keep the user informed with short summaries per stage.
 - `services/core` — Fastify + Socket.IO: REST API, WebSocket gateway, lobbies,
   admin API (`/api/admin`: login, media upload to S3, relay to games).
 - `services/game-quiz` — quiz game engine (headless, talks to core via Redis).
+- `services/tts` — speech service for the screen (Python, Piper, the Russian
+  voice baked into `infra/tts.Dockerfile`); jobs over Redis, MP3s cached in S3
+  (contract: `docs/GAME_PROTOCOL.md`, "Speech"). Its unit tests run during the
+  image build.
 - `services/game-potato-news` — Potato News engine («Потато ньюз»; design in
   `docs/POTATO_NEWS.md`); its questions, sections and reserve words live in
   Postgres (schema `potato_news`), seeded once from its `seed/content.json`.
@@ -42,7 +46,9 @@ verification. Keep the user informed with short summaries per stage.
 
 - `npm install` — install all workspaces.
 - `npm run infra:up` / `npm run infra:down` — start/stop Postgres, Redis,
-  SeaweedFS in Docker for local development.
+  SeaweedFS and the speech service in Docker for local development
+  (`docker compose build tts` after changing `services/tts`). Without the
+  speech service games run silently.
 - `npm run dev` — run core, game-quiz, game-potato-news and the Vite dev server with reload
   (web on http://localhost:5173, also reachable from phones on the LAN).
 - `npm run check` — typecheck + lint + format check. Run before finishing work.

@@ -45,6 +45,8 @@ export interface MusicClock {
 /** Seconds. */
 const CROSSFADE = 2.5;
 const DUCK_DOWN = 0.8;
+/** The music's level under speech: about −12 dB, a background that does not cover the voice. */
+export const SPEECH_DUCK_LEVEL = 0.25;
 const DUCK_UP = 1.8;
 /** After this many failed tracks in a row the music stops until the list changes. */
 const MAX_FAILURES = 3;
@@ -98,7 +100,8 @@ export class ScreenAudio {
 
   #settings = loadSettings();
   #blocked = false;
-  #duckHolds = 0;
+  /** Levels the music is held down to, one per holder; the lowest wins. */
+  readonly #duckHolds = new Map<symbol, number>();
   #mode: MusicMode | null = null;
   #playlists = { lobby: new Playlist('random'), game: new Playlist('shuffle') };
   #deck: Deck | null = null;
@@ -188,17 +191,26 @@ export class ScreenAudio {
     return { context: graph.context, destination: graph.effectsIn };
   }
 
-  /** Fades the music out until the returned release function is called. */
-  holdDuck(): () => void {
-    this.#duckHolds++;
-    if (this.#duckHolds === 1) this.#rampDuck(0, DUCK_DOWN);
-    let released = false;
+  /**
+   * Fades the music down until the returned release function is called: out
+   * completely by default (a sound that must be heard alone), or to `level`
+   * (0–1) to keep it under speech. With several holds the lowest level wins.
+   */
+  holdDuck(level = 0): () => void {
+    const hold = Symbol('duck');
+    const before = this.#duckLevel();
+    this.#duckHolds.set(hold, Math.min(1, Math.max(0, level)));
+    if (this.#duckLevel() < before) this.#rampDuck(this.#duckLevel(), DUCK_DOWN);
     return () => {
-      if (released) return;
-      released = true;
-      this.#duckHolds--;
-      if (this.#duckHolds === 0) this.#rampDuck(1, DUCK_UP);
+      if (!this.#duckHolds.delete(hold)) return;
+      const after = this.#duckLevel();
+      if (after > level || this.#duckHolds.size === 0) this.#rampDuck(after, DUCK_UP);
     };
+  }
+
+  /** The music's level under the current holds: 1 without any. */
+  #duckLevel(): number {
+    return Math.min(1, ...this.#duckHolds.values());
   }
 
   /** Retries starting sound; call from a user gesture when `blocked`. */
@@ -276,7 +288,7 @@ export class ScreenAudio {
       this.#musicBus = musicBus;
       this.#duck = duck;
       this.#effectsBus = effectsBus;
-      duck.gain.value = this.#duckHolds > 0 ? 0 : 1;
+      duck.gain.value = this.#duckLevel();
       this.#applySettings();
       context.addEventListener('statechange', () => {
         if (context.state === 'running' && this.#blocked) this.unlock();
@@ -434,7 +446,7 @@ export class ScreenAudio {
       ...this.#settings,
       blocked: this.#blocked,
       track: this.#deck?.track ?? null,
-      ducked: this.#duckHolds > 0,
+      ducked: this.#duckHolds.size > 0,
     };
   }
 

@@ -1,12 +1,14 @@
 import {
   NewsScreenViewSchema,
+  TTS_VOICE_CREDIT,
   type NewsHeadline,
   type NewsScreenView,
   type NewsStanding,
   type NewsStory,
   type PlayerPublic,
 } from '@freepotato/protocol';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { SPEECH_DUCK_LEVEL, screenAudio } from '../../audio/engine.ts';
 import { playSound } from '../../audio/sfx.ts';
 import { useCountdown } from '../../lib/clock.ts';
 import { plural, pointsWord } from '../../lib/plural.ts';
@@ -20,6 +22,7 @@ const votesWord = (count: number) => plural(count, ['голос', 'голоса'
 /** Potato News on the shared screen. Laid out inside the 1920×1080 stage, below the room header. */
 export default function PotatoNewsScreen({ view }: GameScreenProps) {
   const parsed = NewsScreenViewSchema.safeParse(view);
+  usePressDuck(parsed.success ? parsed.data : null);
   if (!parsed.success) {
     return <p className="px-[72px] text-[40px] text-chalk/80">Игра загружается…</p>;
   }
@@ -35,6 +38,30 @@ export default function PotatoNewsScreen({ view }: GameScreenProps) {
       <NewsSounds state={state} />
       <Phase state={state} />
     </div>
+  );
+}
+
+/**
+ * Keeps the music low under the announcer for the whole press, not per
+ * headline, so it does not pump up and down between them; back up after.
+ */
+function usePressDuck(state: NewsScreenView | null) {
+  const release = useRef<(() => void) | null>(null);
+  const pressing = state?.phase === 'press';
+  const voiced = state?.phase === 'press' && state.speech !== null;
+  useEffect(() => {
+    if (voiced && !release.current) release.current = screenAudio.holdDuck(SPEECH_DUCK_LEVEL);
+    if (!pressing && release.current) {
+      release.current();
+      release.current = null;
+    }
+  }, [pressing, voiced]);
+  useEffect(
+    () => () => {
+      release.current?.();
+      release.current = null;
+    },
+    [],
   );
 }
 
@@ -78,7 +105,7 @@ function NewsSounds({ state }: { state: NewsScreenView }) {
 function Phase({ state }: { state: NewsScreenView }) {
   switch (state.phase) {
     case 'intro':
-      return <Intro rounds={state.rounds} deadline={state.deadline} />;
+      return <Intro rounds={state.rounds} voice={state.voice} deadline={state.deadline} />;
     case 'interview':
       return (
         <Waiting
@@ -147,7 +174,7 @@ function Masthead({ size }: { size: 'big' | 'small' }) {
   );
 }
 
-function Intro({ rounds, deadline }: { rounds: number; deadline: number }) {
+function Intro({ rounds, voice, deadline }: { rounds: number; voice: boolean; deadline: number }) {
   const seconds = Math.ceil(useCountdown(deadline) / 1000);
   return (
     <div className="relative flex h-full flex-col justify-center overflow-hidden px-[96px] pb-[96px]">
@@ -165,6 +192,11 @@ function Intro({ rounds, deadline }: { rounds: number; deadline: number }) {
           {Math.max(seconds, 1)}
         </span>
       </p>
+      {voice && (
+        <p className="absolute bottom-[28px] left-[96px] text-[22px] text-chalk/50">
+          {TTS_VOICE_CREDIT}
+        </p>
+      )}
     </div>
   );
 }
@@ -338,6 +370,7 @@ function Clipping({
 
 function Press({ state }: { state: Extract<NewsScreenView, { phase: 'press' }> }) {
   const tilt = state.index % 2 === 0 ? -1.5 : 1.2;
+  const [speaking, setSpeaking] = useState(false);
   return (
     <div className="relative flex h-full flex-col overflow-hidden px-[72px] pb-[56px]">
       <div className="flex min-h-[72px] items-center justify-between">
@@ -351,8 +384,40 @@ function Press({ state }: { state: Extract<NewsScreenView, { phase: 'press' }> }
           <Clipping section={state.section} headline={state.headline} tilt={tilt} size="big" />
         </div>
       </div>
-      <Mascot moves="calm" className="absolute bottom-[24px] left-[48px] w-[220px]" />
+      <Mascot
+        moves="calm"
+        speaking={speaking}
+        className="absolute bottom-[24px] left-[48px] w-[220px]"
+      />
+      {state.speech && <SpeechAudio src={state.speech.url} onSpeaking={setSpeaking} />}
     </div>
+  );
+}
+
+/**
+ * The announcer reads the headline once it appears, through the effects bus.
+ * When the browser blocks sound, the screen's unlock prompt covers it and the
+ * headline simply stays silent.
+ */
+function SpeechAudio({ src, onSpeaking }: { src: string; onSpeaking: (on: boolean) => void }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    const element = audio.current;
+    if (!element) return;
+    screenAudio.connectEffect(element);
+    element.play().catch(() => onSpeaking(false));
+    return () => element.pause();
+  }, [src, onSpeaking]);
+  return (
+    <audio
+      ref={audio}
+      src={src}
+      preload="auto"
+      data-testid="news-speech"
+      onPlaying={() => onSpeaking(true)}
+      onPause={() => onSpeaking(false)}
+      onEnded={() => onSpeaking(false)}
+    />
   );
 }
 

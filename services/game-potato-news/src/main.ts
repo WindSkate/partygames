@@ -13,6 +13,7 @@ import {
   NewsSettingIds,
   RedisChannels,
   RedisKeys,
+  TtsRedis,
   type GameAdminReply,
   type GameAdminRequest,
   type GameCommand,
@@ -23,12 +24,14 @@ import { handleAdminRequest } from './admin.ts';
 import { loadContent, seedContent } from './content.ts';
 import { MANIFEST } from './manifest.ts';
 import { NewsGame } from './news-game.ts';
+import { SpeechClient } from './speech.ts';
 
 const log = (message: string, ...details: unknown[]) =>
   console.log(`[game-potato-news] ${message}`, ...details);
 
 const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379');
 const subscriber = redis.duplicate();
+const speech = new SpeechClient(redis);
 const manifestKey = RedisKeys.gameManifest(NEWS_GAME_ID);
 const manifest = GameManifestSchema.parse(MANIFEST);
 const sql = postgres(databaseUrlFromEnv(), { max: 5, onnotice: () => {} });
@@ -93,7 +96,9 @@ function startGame(command: Extract<GameCommand, { type: 'start' }>): void {
       rounds: seconds(settings, NewsSettingIds.rounds),
       interviewMs: seconds(settings, NewsSettingIds.interviewDuration) * 1000,
       layoutMs: seconds(settings, NewsSettingIds.layoutDuration) * 1000,
+      voice: settings[NewsSettingIds.voice] !== false,
     },
+    speak: (text) => speech.speak(text),
     emit: (events) => {
       publish(events);
       // A finished game keeps no timers; forget it so long-lived processes do not leak.
@@ -142,6 +147,10 @@ const commandChannel = RedisChannels.gameCommands(NEWS_GAME_ID);
 const adminChannel = RedisChannels.gameAdmin(NEWS_GAME_ID);
 
 subscriber.on('message', (channel: string, message: string) => {
+  if (channel === TtsRedis.done) {
+    speech.handle(message);
+    return;
+  }
   let data: unknown;
   try {
     data = JSON.parse(message);
@@ -169,7 +178,7 @@ subscriber.on('message', (channel: string, message: string) => {
     console.error('[game-potato-news] command failed', parsed.data.type, error);
   }
 });
-await subscriber.subscribe(commandChannel, adminChannel);
+await subscriber.subscribe(commandChannel, adminChannel, TtsRedis.done);
 
 await heartbeat();
 const timer = setInterval(() => void heartbeat(), GAME_HEARTBEAT_INTERVAL_MS);

@@ -2,6 +2,7 @@ import {
   NEWS_FINAL_HAND_SIZE,
   NEWS_HAND_SIZE,
   NEWS_QUESTIONS_PER_ROUND,
+  headlineText,
   type GameEvent,
   type NewsHeadline,
   type NewsInput,
@@ -15,6 +16,7 @@ import {
   type NewsTile,
   type NewsWord,
   type PlayerPublic,
+  type Speech,
 } from '@freepotato/protocol';
 import type { NewsContent } from './content.ts';
 import { rank, scoreRound, type RoundOutcome } from './scoring.ts';
@@ -33,14 +35,25 @@ export interface NewsConfig {
   rounds: number;
   interviewMs: number;
   layoutMs: number;
+  /** Headlines are read aloud (when the speech service answers). */
+  voice: boolean;
 }
+
+/** Speech for a text, or null when there is none (service down, too slow, failed). */
+export type Speak = (text: string) => Promise<Speech | null>;
 
 /** Durations of the phases that are not lobby settings. */
 export const PHASE_MS = {
   intro: 6000,
+  /** Printing covers speech synthesis: it ends when every headline's speech is ready, or at this. */
   printing: 3000,
-  /** Each headline on the screen. */
+  /** …but not before this, so the printing is seen. */
+  printingMin: 1500,
+  /** Each headline on the screen without speech. */
   press: 5000,
+  /** With speech: its duration plus this pause, and at least `pressMin`. */
+  pressAfterSpeech: 1000,
+  pressMin: 4000,
   vote: 25_000,
   result: 12_000,
   standings: 6000,
@@ -90,6 +103,9 @@ interface Round {
   submitted: Set<string>;
   /** In press order. */
   headlines: Headline[];
+  /** Speech by headline id; a missing entry is still being synthesized. */
+  speech: Map<string, Speech | null>;
+  printedAt: number;
   pressIndex: number;
   /** Players who may vote: present at the vote and with someone else's headline to pick. */
   voters: Set<string>;
@@ -117,6 +133,8 @@ export class NewsGame {
   readonly #content: NewsContent;
   readonly #emit: (events: GameEvent[]) => void;
   readonly #random: () => number;
+  readonly #speak: Speak | undefined;
+  #stopped = false;
   #players: PlayerPublic[];
   /** Players who left the room mid-game; they stay in the standings. */
   readonly #departed = new Map<string, PlayerPublic>();
@@ -139,6 +157,8 @@ export class NewsGame {
     config: NewsConfig;
     emit: (events: GameEvent[]) => void;
     random?: () => number;
+    /** Reads headlines aloud; without it the press is silent. */
+    speak?: Speak;
   }) {
     if (params.content.questions.length === 0) throw new Error('Potato News needs questions');
     this.#roomCode = params.roomCode;
@@ -147,6 +167,7 @@ export class NewsGame {
     this.#config = params.config;
     this.#emit = params.emit;
     this.#random = params.random ?? Math.random;
+    this.#speak = params.speak;
     const rubrics = shuffle(this.#content.rubrics, this.#random);
     this.#sections = Array.from({ length: this.#config.rounds }, (_, index) =>
       index === this.#config.rounds - 1
@@ -163,6 +184,7 @@ export class NewsGame {
   }
 
   stop(): void {
+    this.#stopped = true;
     clearTimeout(this.#timer);
     clearTimeout(this.#graceTimer);
   }
@@ -339,6 +361,8 @@ export class NewsGame {
       drafts: new Map(),
       submitted: new Set(),
       headlines: [],
+      speech: new Map(),
+      printedAt: 0,
       pressIndex: 0,
       voters: new Set(),
       votes: new Map(),
@@ -448,9 +472,29 @@ export class NewsGame {
       return;
     }
     this.#phase = 'printing';
+    round.printedAt = Date.now();
     this.#setDeadline(PHASE_MS.printing);
     this.#publish();
     this.#schedule(PHASE_MS.printing, () => this.#press(0));
+    const speak = this.#config.voice ? this.#speak : undefined;
+    if (!speak) return;
+    for (const headline of round.headlines) {
+      speak(headlineText(headline)).then(
+        (speech) => this.#speechReady(round, headline.id, speech),
+        () => this.#speechReady(round, headline.id, null),
+      );
+    }
+  }
+
+  /** Speech that comes after its headline's turn is simply not played. */
+  #speechReady(round: Round, headlineId: string, speech: Speech | null): void {
+    if (this.#stopped || this.#round() !== round) return;
+    round.speech.set(headlineId, speech);
+    const everyone = round.headlines.every((headline) => round.speech.has(headline.id));
+    if (this.#phase !== 'printing' || !everyone) return;
+    const wait = Math.max(0, round.printedAt + PHASE_MS.printingMin - Date.now());
+    this.#setDeadline(wait);
+    this.#schedule(wait, () => this.#press(0));
   }
 
   #press(index: number): void {
@@ -458,10 +502,14 @@ export class NewsGame {
     if (!round) return;
     round.pressIndex = index;
     this.#phase = 'press';
-    this.#setDeadline(PHASE_MS.press);
+    const speech = round.speech.get(round.headlines[index]?.id ?? '');
+    const duration = speech
+      ? Math.max(PHASE_MS.pressMin, speech.durationMs + PHASE_MS.pressAfterSpeech)
+      : PHASE_MS.press;
+    this.#setDeadline(duration);
     this.#publish();
     const last = index >= round.headlines.length - 1;
-    this.#schedule(PHASE_MS.press, () => (last ? this.#startVote() : this.#press(index + 1)));
+    this.#schedule(duration, () => (last ? this.#startVote() : this.#press(index + 1)));
   }
 
   #startVote(): void {
@@ -631,7 +679,12 @@ export class NewsGame {
   #screenView(): NewsScreenView {
     const round = this.#round();
     if (this.#phase === 'intro' || !round) {
-      return { phase: 'intro', rounds: this.#config.rounds, deadline: this.#deadline };
+      return {
+        phase: 'intro',
+        rounds: this.#config.rounds,
+        voice: this.#config.voice,
+        deadline: this.#deadline,
+      };
     }
     const progress = { round: round.index, rounds: this.#config.rounds };
     const timed = { deadline: this.#deadline, durationMs: this.#durationMs };
@@ -666,6 +719,7 @@ export class NewsGame {
           index: round.pressIndex,
           total: round.headlines.length,
           headline: headline ? anonymous(headline) : { id: '', leadIn: null, words: [] },
+          speech: round.speech.get(headline?.id ?? '') ?? null,
           deadline: this.#deadline,
         };
       }

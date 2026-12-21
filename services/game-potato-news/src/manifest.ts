@@ -6,7 +6,7 @@ export const MANIFEST: GameManifest = {
   description: 'Заголовки жёлтой прессы из чужих слов',
   minPlayers: 3,
   maxPlayers: 8,
-  version: '0.1.0',
+  version: '0.2.0',
   settings: [
     {
       type: 'number',
@@ -37,5 +37,6 @@ export const MANIFEST: GameManifest = {
       unit: 'сек',
       default: 90,
     },
+    { type: 'toggle', id: NewsSettingIds.voice, label: 'Озвучка', default: true },
   ],
 };
