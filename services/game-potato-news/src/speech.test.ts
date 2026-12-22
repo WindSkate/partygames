@@ -51,4 +51,15 @@ describe('SpeechClient', () => {
     await vi.advanceTimersByTimeAsync(1000);
     await expect(slow).resolves.toBeNull();
   });
+
+  it("takes a shorter timeout for one call, also as the job's expiry", async () => {
+    const { redis, jobs } = fakeRedis(true);
+    const client = new SpeechClient(redis, 30_000);
+    const preview = client.speak('Кот', 500);
+    await vi.advanceTimersByTimeAsync(0);
+    const job = jobs[0] as unknown as { expiresAt: number };
+    expect(job.expiresAt).toBe(Date.now() + 500);
+    await vi.advanceTimersByTimeAsync(500);
+    await expect(preview).resolves.toBeNull();
+  });
 });

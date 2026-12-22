@@ -139,7 +139,7 @@ site's shared parts (`music`, `mascot`) sit next to them. A new game adds its se
 ## 5. Speech (optional)
 
 The screen can read text aloud with the site's speech service
-(`services/tts`: Piper, Russian voice `ru_RU-ruslan-medium`). Like a game, it
+(`services/tts`: Kokoro-ru, male Russian voice dima). Like a game, it
 talks only Redis and S3; schemas are in `packages/protocol/src/tts.ts`.
 
 1. Check that the service runs: the key `tts:alive` exists. If not, go on
@@ -154,14 +154,14 @@ talks only Redis and S3; schemas are in `packages/protocol/src/tts.ts`.
 4. Put `{ url: mediaUrl(key), durationMs }` (`SpeechSchema`) into the screen
    view and give the step at least `durationMs`.
 
-Each text is synthesized once ever (about 0.15 s for a headline) and kept in
+Each text is synthesized once ever (about 1.5 s for a headline, one job at
+a time, so ask early and allow for a queue) and kept in
 the media bucket under `tts/<sha-256>.mp3`, so repeated texts are answered at
 once. On the screen, play the URL through the effects bus
 (`screenAudio.connectEffect`) and keep the music under it with
 `screenAudio.holdDuck(SPEECH_DUCK_LEVEL)`, held for the whole spoken part
 rather than per phrase. Credit the voice where it speaks
-(`TTS_VOICE_CREDIT`); its licence (CC BY-NC-SA 4.0) allows non-commercial use
-only.
+(`TTS_VOICE_CREDIT`).
 
 ## Storage
 

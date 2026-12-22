@@ -1,4 +1,4 @@
-"""Speech worker: jobs from Redis, Piper synthesis, MP3 in the media bucket.
+"""Speech worker: jobs from Redis, synthesis with the site's voice, MP3 in the media bucket.
 
 Contract (docs/GAME_PROTOCOL.md, "Speech"; schemas in
 packages/protocol/src/tts.ts):
@@ -25,14 +25,12 @@ from urllib.parse import urlparse
 
 import lameenc
 import numpy as np
-import onnxruntime
 import redis
 from minio import Minio
 from minio.error import S3Error
-from piper_tts import PiperVoice, SynthesisConfig
-from piper_tts.config import PiperConfig
 
 from tts.text import cache_key, normalise
+from tts.voice import RATE, Voice
 
 JOBS = "tts:jobs"
 DONE = "tts:done"
@@ -52,12 +50,15 @@ class Config:
     s3_access_key: str
     s3_secret_key: str
     s3_bucket: str
-    voice_path: Path
+    model_dir: Path
+    accent_dir: Path
+    speaker: str
     threads: int
 
     @property
     def voice_name(self) -> str:
-        return self.voice_path.name.removesuffix(".onnx")
+        """Part of every cache key: another voice gets its own recordings."""
+        return f"kokoro-ru-{self.speaker}"
 
     @staticmethod
     def from_env() -> "Config":
@@ -68,42 +69,30 @@ class Config:
             s3_access_key=env.get("S3_ACCESS_KEY", "freepotato"),
             s3_secret_key=env.get("S3_SECRET_KEY", "freepotato-secret"),
             s3_bucket=env.get("S3_BUCKET", "media"),
-            voice_path=Path(env.get("TTS_VOICE", "/voices/ru_RU-ruslan-medium.onnx")),
+            model_dir=Path(env.get("TTS_MODEL_DIR", "/models/kokoro-ru")),
+            accent_dir=Path(env.get("TTS_ACCENT_DIR", "/models/ruaccent")),
+            speaker=env.get("TTS_SPEAKER", "dima"),
             # onnxruntime defaults to one thread per host core; on a small
             # server that is about ten times slower than two.
             threads=int(env.get("TTS_THREADS", "2")),
         )
 
 
-def load_voice(config: Config) -> PiperVoice:
-    # Telemetry would try to persist an id in a home folder the user lacks.
-    onnxruntime.disable_telemetry_events()
-    options = onnxruntime.SessionOptions()
-    options.intra_op_num_threads = config.threads
-    options.inter_op_num_threads = 1
-    voice_config = json.loads(Path(f"{config.voice_path}.json").read_text(encoding="utf-8"))
-    return PiperVoice(
-        session=onnxruntime.InferenceSession(
-            str(config.voice_path), sess_options=options, providers=["CPUExecutionProvider"]
-        ),
-        config=PiperConfig.from_dict(voice_config),
-    )
+def load_voice(config: Config) -> Voice:
+    return Voice(config.model_dir, config.accent_dir, config.speaker, config.threads)
 
 
-def synthesize(voice: PiperVoice, text: str) -> tuple[bytes, int]:
+def synthesize(voice: Voice, text: str) -> tuple[bytes, int]:
     """MP3 bytes (mono, 64 kbit/s) and the duration in milliseconds."""
-    chunks = list(voice.synthesize(text, SynthesisConfig()))
-    if not chunks:
-        raise ValueError("nothing to say")
-    rate = chunks[0].sample_rate
-    pcm = np.concatenate([chunk.audio_int16_array for chunk in chunks])
+    audio = voice.say(text)
+    pcm = (np.clip(audio, -1, 1) * 32767).astype(np.int16)
     encoder = lameenc.Encoder()
     encoder.set_bit_rate(MP3_BITRATE_KBPS)
-    encoder.set_in_sample_rate(rate)
+    encoder.set_in_sample_rate(RATE)
     encoder.set_channels(1)
     encoder.set_quality(2)
     mp3 = bytes(encoder.encode(pcm.tobytes()) + encoder.flush())
-    return mp3, max(1, round(len(pcm) * 1000 / rate))
+    return mp3, max(1, round(len(pcm) * 1000 / RATE))
 
 
 class Worker:

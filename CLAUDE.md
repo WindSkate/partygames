@@ -21,10 +21,10 @@ verification. Keep the user informed with short summaries per stage.
 - `services/core` — Fastify + Socket.IO: REST API, WebSocket gateway, lobbies,
   admin API (`/api/admin`: login, media upload to S3, relay to games).
 - `services/game-quiz` — quiz game engine (headless, talks to core via Redis).
-- `services/tts` — speech service for the screen (Python, Piper, the Russian
-  voice baked into `infra/tts.Dockerfile`); jobs over Redis, MP3s cached in S3
-  (contract: `docs/GAME_PROTOCOL.md`, "Speech"). Its unit tests run during the
-  image build.
+- `services/tts` — speech service for the screen (Python, the Kokoro-ru voice
+  and RUAccent stress models baked into `infra/tts.Dockerfile`); jobs over
+  Redis, MP3s cached in S3 (contract: `docs/GAME_PROTOCOL.md`, "Speech"). Its
+  unit tests and a test phrase run during the image build.
 - `services/game-potato-news` — Potato News engine («Потато ньюз»; design in
   `docs/POTATO_NEWS.md`); its questions, sections, reserve words and tutorial
   steps live in Postgres (schema `potato_news`), seeded once from its `seed/content.json`.
