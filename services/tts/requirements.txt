@@ -1,5 +1,15 @@
 # Runtime of the speech service; installed into its Docker image.
-piper-tts==1.9.2
+onnxruntime==1.32.0
+numpy==2.5.5
+# kokoro-ru's G2P (shipped with the model, see infra/tts.Dockerfile) runs on these.
+misaki==0.9.4
+phonemizer-fork==3.3.2
+espeakng-loader==0.2.4
+transformers==5.27.1
+huggingface_hub==2.8.0
+# Stress, ё and homographs. From GitHub at a fixed commit: the PyPI wheel
+# carries a different licence file.
+ruaccent @ https://github.com/Den4ikAI/ruaccent/archive/3ac0ad5f6508f6c1a4a604220042232c70a7baf9.zip#sha256=592d032c764d6b3264fdce03ff572cdad45b8d5af956dd29e86051b309e5d358
 redis>=5,<8
 minio>=7.2,<8
 lameenc>=1.7,<2

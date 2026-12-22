@@ -284,7 +284,7 @@ in code; the seed file holds their first texts, and a step missing from
    takes; the browser measures its duration before upload). The card warns
    when the script was changed after the recording was made, since the
    recording no longer matches it;
-2. the site's voice (Piper) reading the script. «Прослушать» on the card plays
+2. the site's voice reading the script. «Прослушать» on the card plays
    it. The game service asks for every script without a recording at start,
    after each edit and, for any still missing (the speech service was down),
    on every heartbeat, and keeps the answers in memory, so a step never waits
@@ -374,31 +374,51 @@ needs no TTS of its own and every TV sounds the same.
 
 ### Engine
 
-[Piper](https://github.com/OHF-Voice/piper1-gpl) with the Russian voice
-`ru_RU-ruslan-medium`, chosen by ear against the other Piper voices and
-Silero v4/v5. Measured in Docker with `--cpus=2 --memory=4g` (the production
-server's size): about 0.15 s per headline, about 250 MB of RAM. onnxruntime
-must be limited to 2 intra-op threads; with its default (one thread per host
-core) synthesis was 10× slower.
+[kokoro-ru](https://huggingface.co/zaakirio/kokoro-ru), a Russian
+fine-tune of Kokoro-82M, male speaker **dima**. Chosen by ear in a bake-off
+against Piper `ru_RU-ruslan-medium` (the first voice, now second), the
+kokoro-ru female voices sveta and masha, and Canora vera: the female voices
+sounded too synthetic.
+
+Text goes through kokoro-ru's G2P: [RUAccent](https://github.com/Den4ikAI/ruaccent)
+puts stress, ё and resolves homographs (мука/мука́, замок/замо́к), then the
+text is respelled and phonemized by espeak-ng with the model's own
+stress-aware data. kokoro-ru loads RUAccent in full (dictionary, rule engine,
+stress-usage model), about 2.3 GB of RAM; we load it **light**
+(`tiny_mode`, no dictionary, the full `turbo3.1` homograph model). On the
+bake-off phrases the stresses were the same except on a few one-syllable
+words, which then stay unstressed (кот, что) or get stressed (the о in «ни о
+чём»).
+
+Measured with 2 pinned cores: about 1.5 s per headline (Piper took 0.12 s),
+the whole service peaks at about 1.2 GB of RAM, loading takes 20–30 s. Every
+onnxruntime session, RUAccent's included, is limited to 2 intra-op threads;
+with the default (one thread per host core) synthesis under a CPU limit was
+several times slower.
 
 Licences:
 
-- Piper code: GPL-3.0. We run it unmodified as a separate service and do not
-  distribute it, which GPL allows.
-- The ruslan voice is trained on the [RUSLAN corpus](https://ruslan-corpus.github.io/),
-  CC BY-NC-SA 4.0: **non-commercial use only**, with attribution. freepotato
-  is non-commercial. If it ever earns money (ads, paid features, probably even
-  donations), the voice must be replaced, so the engine and voice stay
-  configuration of the speech service, not something the games know about.
-- Attribution, shown in the game's credits (intro screen footnote or an
-  "about" line in the lobby): «Голос: Piper, модель ruslan на корпусе RUSLAN
-  (Gabdrakhmanov, Garaev, Razinkov), CC BY-NC-SA 4.0».
+- kokoro-ru weights: OpenRAIL (use restrictions against harmful use, no
+  restriction on commercial use); its G2P code: Apache-2.0. Voices come from
+  the Dialogs corpus (studio, consented actors).
+- RUAccent: code Apache-2.0 (installed from GitHub at a fixed commit, the
+  PyPI wheel carries a different licence file), models MIT.
+- espeak-ng and phonemizer: GPL-3.0. We run them unmodified inside our
+  service and do not distribute it, which GPL allows.
+- Credit, shown on the game's intro screen: «Голос: kokoro-ru (диктор dima)
+  на основе Kokoro-82M, ударения RUAccent».
+
+The engine and voice stay configuration of the speech service, not something
+the games know about. The cache key includes the voice's name
+(`kokoro-ru-dima`), so changing the voice re-synthesizes everything.
 
 ### Service `services/tts`
 
 A platform service, not part of a game: later the mascot's lobby phrases can
-use it too. Python, because Piper's runtime is Python; it has its own
-Dockerfile (`infra/tts.Dockerfile`) with the voice model baked into the image.
+use it too. Python, because the voice's runtime is Python; it has its own
+Dockerfile (`infra/tts.Dockerfile`) with the models baked into the image at
+pinned Hugging Face revisions. A test phrase is synthesized during the build,
+offline and as the service's user, so a broken image does not build.
 It talks only Redis and S3, like a game.
 
 - **Jobs** are a Redis list (not pub/sub, so a request is not lost while the
@@ -411,10 +431,13 @@ It talks only Redis and S3, like a game.
 - **Replies** are published to `tts:done` as
   `{ id, ok: true, key, durationMs }` or `{ id, ok: false, error }`.
 - One worker, sequential jobs, 2 threads. A full round of 8 headlines takes
-  about 1–2 s on the production server.
+  about 12 s; printing lasts 3 s, then each headline's turn (at least 4 s)
+  gives the next one time to be ready. The game waits up to 30 s for a
+  headline's speech (an admin preview 8 s, as core waits 10 s for a reply);
+  speech that comes after its headline's turn is not played.
 - Health: a heartbeat key `tts:alive` with a TTL, so callers can skip speech
   at once when the service is down.
-- Compose: a `tts` service with a memory limit of 512 MB; also started by
+- Compose: a `tts` service with a memory limit of 1.5 GB; also started by
   `npm run infra:up`, so `npm run dev` gets voice without Python on the host.
 
 The schemas (`TtsJob`, `TtsResult`) live in `packages/protocol/src/tts.ts`;
@@ -461,7 +484,7 @@ sources, stored by core in `core.game_sessions`.
 | Part                              | What                                                                                                                                                                                                                                                       |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `services/game-potato-news`       | Node + TypeScript, same layout as the quiz: `main.ts`, `manifest.ts`, `news-game.ts` (phases and timers), `words.ts` (tokenize, deal, print tiles), `scoring.ts`, `content.ts`, `admin.ts`, `tts.ts` (client of the speech service). Schema `potato_news`. |
-| `services/tts`                    | Python + Piper worker, see Voice.                                                                                                                                                                                                                          |
+| `services/tts`                    | Python worker with the Kokoro-ru voice, see Voice.                                                                                                                                                                                                         |
 | `packages/protocol`               | `games/potato-news.ts`, `games/potato-news-admin.ts`, `tts.ts`.                                                                                                                                                                                            |
 | `apps/web/src/games/potato-news/` | `PotatoNewsScreen.tsx`, `PotatoNewsPlayer.tsx`, the composer, the front page; added to `games/registry.ts`.                                                                                                                                                |
 | `apps/web/src/admin/potato-news/` | Questions, sections, reserve words; added to `adminGames`.                                                                                                                                                                                                 |
@@ -491,8 +514,8 @@ done; `npm run check` and tests green at every stage.
 3. **Content admin** — done. Migrations for questions, sections and reserve
    words; admin actions over the relay and three admin pages; seed import on
    first start; a Playwright test of the questions page.
-4. **Voice** — done. `services/tts` (Piper, ruslan, 2 threads, about 0.12 s
-   and 225 MB per worker in Docker), its protocol and the "Speech" section of
+4. **Voice** — done. `services/tts` (first Piper ruslan, then Kokoro-ru dima:
+   2 threads, about 1.5 s a headline and 1.2 GB in Docker), its protocol and the "Speech" section of
    `docs/GAME_PROTOCOL.md`, compose and `infra:up`; the game's speech client,
    the `voice` setting; on the screen the headline plays on the effects bus,
    the mascot talks, the music stays at a quarter (`SPEECH_DUCK_LEVEL`) for

@@ -107,7 +107,7 @@ services:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
 
-  # Speech for the screen (Piper, Russian voice). Also started by `npm run infra:up`.
+  # Speech for the screen (Kokoro-ru, Russian voice). Also started by `npm run infra:up`.
   tts:
     build:
       context: .
@@ -121,7 +121,8 @@ services:
       S3_BUCKET: ${S3_BUCKET:-media}
       TTS_THREADS: 2
     cpus: 2
-    mem_limit: 512m
+    # Kokoro-ru with RUAccent's light mode peaks at about 1.2 GB.
+    mem_limit: 1536m
     depends_on:
       redis: { condition: service_healthy }
       seaweedfs: { condition: service_healthy }

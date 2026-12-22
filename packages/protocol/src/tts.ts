@@ -46,6 +46,6 @@ export type TtsResult = z.infer<typeof TtsResultSchema>;
 export const SpeechSchema = z.object({ url: z.string(), durationMs: z.number().int() });
 export type Speech = z.infer<typeof SpeechSchema>;
 
-/** Credit the voice wherever it speaks (its licence asks for attribution). */
+/** Credit the voice wherever it speaks (see docs/POTATO_NEWS.md, "Voice"). */
 export const TTS_VOICE_CREDIT =
-  'Голос: Piper, модель ruslan на корпусе RUSLAN (Gabdrakhmanov, Garaev, Razinkov), CC BY-NC-SA 4.0';
+  'Голос: kokoro-ru (диктор dima) на основе Kokoro-82M, ударения RUAccent';

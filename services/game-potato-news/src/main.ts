@@ -25,7 +25,7 @@ import { handleAdminRequest } from './admin.ts';
 import { loadContent, seedContent, storeIssue } from './content.ts';
 import { MANIFEST } from './manifest.ts';
 import { NewsGame } from './news-game.ts';
-import { SpeechClient } from './speech.ts';
+import { PREVIEW_SPEECH_TIMEOUT_MS, SpeechClient } from './speech.ts';
 
 const log = (message: string, ...details: unknown[]) =>
   console.log(`[game-potato-news] ${message}`, ...details);
@@ -161,7 +161,8 @@ async function answerAdmin(request: GameAdminRequest): Promise<void> {
   let reply: GameAdminReply;
   try {
     const { reply: outcome, changed } = await handleAdminRequest(sql, request, {
-      speak: async (text) => tutorialSpeech.get(text) ?? (await speech.speak(text)),
+      speak: async (text) =>
+        tutorialSpeech.get(text) ?? (await speech.speak(text, PREVIEW_SPEECH_TIMEOUT_MS)),
     });
     reply = { requestId: request.requestId, ...outcome };
     if (changed) {
