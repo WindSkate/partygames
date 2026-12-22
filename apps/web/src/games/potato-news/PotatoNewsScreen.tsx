@@ -502,7 +502,8 @@ function Tutorial({ state }: { state: Extract<NewsScreenView, { phase: 'tutorial
       <Mascot
         speaking={speaking}
         moves="calm"
-        className="absolute right-[96px] bottom-[48px] w-[380px]"
+        // Mirrored to face the rules on its left, not away from them.
+        className="absolute right-[96px] bottom-[48px] w-[380px] -scale-x-100"
       />
       <p className="absolute bottom-[28px] left-[96px] text-[28px] text-chalk/70">
         Капитан может пропустить на телефоне
