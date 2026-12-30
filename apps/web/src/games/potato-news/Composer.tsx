@@ -11,6 +11,7 @@ import {
   type NewsWord,
 } from '@freepotato/protocol';
 import { vibrate } from '../../lib/vibrate.ts';
+import { ActionBar } from '../../ui/ActionBar.tsx';
 import { primaryButton } from '../../ui/buttons.ts';
 
 /** The words tiles print as, with no sources: the phone never knows them. */
@@ -257,18 +258,20 @@ export function Composer({
         </div>
       </div>
 
-      <button
-        type="button"
-        className={primaryButton}
-        disabled={!printable || locked}
-        onClick={() => {
-          if (!printable || locked) return;
-          vibrate('tap');
-          onSubmit(tiles);
-        }}
-      >
-        Сдать в печать
-      </button>
+      <ActionBar>
+        <button
+          type="button"
+          className={primaryButton}
+          disabled={!printable || locked}
+          onClick={() => {
+            if (!printable || locked) return;
+            vibrate('tap');
+            onSubmit(tiles);
+          }}
+        >
+          Сдать в печать
+        </button>
+      </ActionBar>
     </div>
   );
 }

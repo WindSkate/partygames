@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { BackdropContext, aimLights, type Backdrop, type Light } from './backdrop.ts';
+import { StageBackdrop } from './StageBackdrop.tsx';
 import { STAGE_HEIGHT, STAGE_WIDTH, useStageScale, type StageScale } from './useStageScale.ts';
 
 const CONTROLS_HIDE_DELAY_MS = 4000;
@@ -8,6 +10,9 @@ const CONTROLS_HIDE_DELAY_MS = 4000;
  * Lay out everything inside in pixels relative to that canvas. The canvas does
  * not clip: on a wider or taller screen, decoration placed past its edge (the
  * menu's big mascot) carries on into the margins, which share its colour.
+ *
+ * Whatever is inside may put a picture behind the stage with `useBackdrop`; it
+ * fills the margins too.
  *
  * Scale controls: `+` / `-` / `0` keys, or the on-screen panel that appears on
  * pointer movement or any key press (reachable with a TV remote pointer).
@@ -23,6 +28,18 @@ export function ScaledStage({
   const stage = useStageScale();
   const { increase, decrease, reset } = stage;
   const [controlsVisible, setControlsVisible] = useState(false);
+  const [backdrop, setBackdrop] = useState<Backdrop | null>(null);
+  /** The last kind shown stays while it fades out. */
+  const [kind, setKind] = useState<'lights' | 'page' | null>(null);
+  const [lights, setLights] = useState<Light[]>([]);
+  const changeBackdrop = useCallback((next: Backdrop | null) => {
+    setBackdrop(next);
+    if (!next) return;
+    const nextKind = next.look.startsWith('lights') ? 'lights' : 'page';
+    setKind(nextKind);
+    // Every phase finds the lights in new places.
+    if (nextKind === 'lights') setLights((before) => aimLights(before, next.target));
+  }, []);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -51,9 +68,10 @@ export function ScaledStage({
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-ultra">
+      {kind && <StageBackdrop look={backdrop?.look} kind={kind} lights={lights} stage={stage} />}
       <div
         data-testid="tv-stage"
-        className="absolute top-0 left-0 bg-ultra"
+        className="absolute top-0 left-0"
         style={{
           width: STAGE_WIDTH,
           height: STAGE_HEIGHT,
@@ -61,7 +79,7 @@ export function ScaledStage({
           transformOrigin: '0 0',
         }}
       >
-        {children}
+        <BackdropContext value={changeBackdrop}>{children}</BackdropContext>
       </div>
       <ScaleControls stage={stage} visible={controlsVisible} extra={controls} />
     </div>

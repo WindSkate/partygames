@@ -6,6 +6,10 @@
   /* Palette: a crisp-packet sticker on a living-room TV. */
   --color-ultra: #18217a;
   --color-ink: #070b33;
+  /* The quiz: a dark studio, the light of its lamps and its lit floor. */
+  --color-studio: #111864;
+  --color-studio-light: #8ca0ff;
+  --color-studio-floor: #2f3cae;
   --color-butter: #ffd54f;
   --color-spud: #e7b25c;
   --color-spud-dark: #b67d35;
@@ -14,6 +18,8 @@
   --color-spud-cheek: #ff5c7a;
   --color-chalk: #f4f3ff;
   --color-radish: #ff6b86;
+  /* Radish as text on light paper, where the plain one is too pale to read. */
+  --color-radish-dark: #c9244a;
   /* Answer feedback: right and wrong. */
   --color-correct: #3ad889;
   --color-wrong: #ff5340;
@@ -37,6 +43,8 @@
   /* Printing: the press's rollers turn and sheets run out of it. */
   --animate-roll: roll 500ms linear infinite;
   --animate-feed: feed 1200ms linear infinite both;
+  /* A place on the podium coming up from below. */
+  --animate-podium: podium 700ms cubic-bezier(0.2, 1.1, 0.4, 1) both;
   /* A rubber stamp landing on paper. */
   --animate-stamp: stamp 380ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
@@ -53,6 +61,12 @@
   }
   to {
     transform: translateY(105%) rotate(1deg);
+  }
+}
+
+@keyframes podium {
+  from {
+    transform: translateY(100%);
   }
 }
 

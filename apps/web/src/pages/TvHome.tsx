@@ -35,7 +35,7 @@ function MainMenu() {
 
   return (
     <ScaledStage>
-      <div className="relative h-full px-[96px] pt-[72px]">
+      <div className="relative h-full px-[72px] pt-[72px]">
         <Potato className="absolute right-[-170px] bottom-[-230px] w-[940px] -rotate-8 motion-safe:animate-rise" />
 
         <div className="relative flex flex-col">
@@ -45,7 +45,6 @@ function MainMenu() {
             Во что играем?
           </h1>
 
-          {/* Two tiles and the placeholder fill the 1728 px between the margins. */}
           <div className="mt-[60px] flex items-stretch gap-10">
             {games.error && !games.data ? (
               <p className="max-w-[1000px] text-[36px] leading-snug font-medium">
@@ -57,13 +56,6 @@ function MainMenu() {
                 {games.data?.map((game) => (
                   <GameTile key={game.id} game={game} onSelect={() => void createRoom(game.id)} />
                 ))}
-                {games.data && (
-                  <div className="flex w-[328px] shrink-0 items-center justify-center rounded-[40px] border-[6px] border-dashed border-chalk/45 p-10 text-center">
-                    <p className="text-[34px] leading-tight font-bold text-chalk/75">
-                      Новые игры появятся здесь
-                    </p>
-                  </div>
-                )}
               </>
             )}
           </div>
@@ -71,13 +63,13 @@ function MainMenu() {
         </div>
 
         {/* Joining is the phone's job; the screen only hints at it. */}
-        <p className="absolute bottom-[52px] left-[96px] text-[28px] font-medium text-chalk/70">
+        <p className="absolute bottom-[52px] left-[72px] text-[28px] font-medium text-chalk/70">
           Уже есть код комнаты?{' '}
           <Link
             to="/join"
             className="rounded-lg text-chalk underline decoration-[3px] underline-offset-[8px] outline-none hover:text-butter focus-visible:ring-[6px] focus-visible:ring-radish"
           >
-            Подключись к лобби
+            Подключитесь к лобби
           </Link>
         </p>
       </div>

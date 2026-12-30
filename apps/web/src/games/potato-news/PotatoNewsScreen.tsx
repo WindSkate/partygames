@@ -5,12 +5,14 @@ import {
   type NewsScreenView,
   type NewsStanding,
   type NewsStory,
+  type NewsResultHeadline,
   type PlayerPublic,
 } from '@freepotato/protocol';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { SPEECH_DUCK_LEVEL, screenAudio } from '../../audio/engine.ts';
 import { playSound } from '../../audio/sfx.ts';
 import { useCountdown } from '../../lib/clock.ts';
+import { useBackdrop, type BackdropLook } from '../../tv/backdrop.ts';
 import { plural, pointsWord } from '../../lib/plural.ts';
 import { Mascot } from '../../ui/Mascot.tsx';
 import { playerColor } from '../../ui/playerColors.ts';
@@ -20,9 +22,24 @@ import { HeadlineText } from './HeadlineText.tsx';
 const votesWord = (count: number) => plural(count, ['голос', 'голоса', 'голосов']);
 
 /** Potato News on the shared screen. Laid out inside the 1920×1080 stage, below the room header. */
+/** The newspaper page behind the game shifts with it, always out from under the text. */
+const BACKDROPS: Record<NewsScreenView['phase'], BackdropLook> = {
+  tutorial: 'page-writing',
+  intro: 'page-writing',
+  interview: 'page-writing',
+  layout: 'page-writing',
+  printing: 'page-press',
+  press: 'page-press',
+  vote: 'page-press',
+  result: 'page-result',
+  standings: 'page-writing',
+  final: 'page-front',
+};
+
 export default function PotatoNewsScreen({ view }: GameScreenProps) {
   const parsed = NewsScreenViewSchema.safeParse(view);
   usePressDuck(parsed.success ? parsed.data : null);
+  useBackdrop(parsed.success ? BACKDROPS[parsed.data.phase] : undefined);
   if (!parsed.success) {
     return <p className="px-[72px] text-[40px] text-chalk/80">Игра загружается…</p>;
   }
@@ -184,7 +201,7 @@ function Masthead({ size }: { size: 'big' | 'small' }) {
 function Intro({ rounds, voice, deadline }: { rounds: number; voice: boolean; deadline: number }) {
   const seconds = Math.ceil(useCountdown(deadline) / 1000);
   return (
-    <div className="relative flex h-full flex-col justify-center overflow-hidden px-[96px] pb-[96px]">
+    <div className="relative flex h-full flex-col justify-center overflow-hidden px-[72px] pb-[96px]">
       <Mascot className="absolute right-[120px] bottom-[48px] w-[420px]" />
       <div className="max-w-[1300px]">
         <Masthead size="big" />
@@ -200,7 +217,7 @@ function Intro({ rounds, voice, deadline }: { rounds: number; voice: boolean; de
         </span>
       </p>
       {voice && (
-        <p className="absolute bottom-[28px] left-[96px] text-[26px] text-chalk/70">
+        <p className="absolute bottom-[28px] left-[72px] text-[26px] text-chalk/70">
           {TTS_VOICE_CREDIT}
         </p>
       )}
@@ -401,7 +418,7 @@ function Clipping({
       style={{ transform: `rotate(${String(tilt)}deg)` }}
     >
       <p
-        className={`border-b-[4px] border-ink font-display font-bold text-radish ${
+        className={`border-b-[4px] border-ink font-display font-bold text-radish-dark ${
           size === 'big' ? 'mb-6 pb-3 text-[32px]' : 'mb-3 pb-1 text-[28px]'
         }`}
       >
@@ -475,7 +492,7 @@ function SpeechAudio({ src, onSpeaking }: { src: string; onSpeaking: (on: boolea
 function Tutorial({ state }: { state: Extract<NewsScreenView, { phase: 'tutorial' }> }) {
   const [speaking, setSpeaking] = useState(false);
   return (
-    <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[72px]">
+    <div className="relative flex h-full flex-col overflow-hidden px-[72px] pb-[72px]">
       <span className="font-display text-[32px] font-bold tracking-wide text-chalk/60 uppercase">
         Правила
       </span>
@@ -505,7 +522,7 @@ function Tutorial({ state }: { state: Extract<NewsScreenView, { phase: 'tutorial
         // Mirrored to face the rules on its left, not away from them.
         className="absolute right-[96px] bottom-[48px] w-[380px] -scale-x-100"
       />
-      <p className="absolute bottom-[28px] left-[96px] text-[28px] text-chalk/70">
+      <p className="absolute bottom-[28px] left-[72px] text-[28px] text-chalk/70">
         Капитан может пропустить на телефоне
       </p>
       {state.speech && <SpeechAudio src={state.speech.url} onSpeaking={setSpeaking} />}
@@ -634,11 +651,11 @@ function Vote({ state }: { state: Extract<NewsScreenView, { phase: 'vote' }> }) 
   );
 }
 
-function NameChip({ player }: { player: PlayerPublic | undefined }) {
+function NameChip({ player, big = false }: { player: PlayerPublic | undefined; big?: boolean }) {
   if (!player) return null;
   return (
     <span
-      className="rounded-full border-[3px] border-ink px-3 text-[26px] font-semibold text-ink"
+      className={`min-w-0 truncate rounded-full border-[3px] border-ink font-semibold text-ink ${big ? 'px-5 text-[34px]' : 'px-3 text-[26px]'}`}
       style={{ backgroundColor: playerColor(player.colorIndex) }}
     >
       {player.name}
@@ -646,56 +663,110 @@ function NameChip({ player }: { player: PlayerPublic | undefined }) {
   );
 }
 
-/** Result headlines: bigger type while few of them share the screen. */
-function resultType(count: number): string {
-  if (count <= ROOMY_HEADLINES) return 'text-[52px]';
-  return count <= 6 ? 'text-[42px]' : 'text-[34px]';
-}
+/** Columns for the small headlines, by how many there are: no more than three rows of them. */
+const REST_COLUMNS = [1, 1, 2, 3, 2, 3, 3, 3] as const;
+/** The small headlines' share of the height against the main story's 3, by their rows. */
+const REST_SHARE = [0, 1.4, 3, 6] as const;
 
+/**
+ * A round's outcome: the main story takes the screen, the rest stand small
+ * below it without the lead-in they all share. Several main stories (a tie)
+ * share the large place.
+ */
 function Result({ state }: { state: Extract<NewsScreenView, { phase: 'result' }> }) {
   const byId = new Map(state.players.map((player) => [player.id, player]));
-  const roomy = state.headlines.length <= ROOMY_HEADLINES;
+  const main = state.headlines.filter((headline) => headline.mainStory);
+  const rest = state.headlines.filter((headline) => !headline.mainStory);
+  const restColumns = REST_COLUMNS[rest.length] ?? 3;
+  const restRows = Math.ceil(rest.length / restColumns);
   return (
     <div className="flex h-full flex-col px-[72px] pb-[48px]">
       <div className="flex min-h-[72px] items-center justify-between">
         <RoundLabel round={state} />
         <span className="text-[30px] text-chalk/80">Слова подсвечены цветом их авторов</span>
       </div>
-      <ol
-        className={`mt-6 grid min-h-0 flex-1 auto-rows-min gap-x-10 gap-y-8 ${roomy ? 'grid-cols-1' : 'grid-cols-2'}`}
-      >
-        {state.headlines.map((headline, index) => (
-          <li
-            key={headline.id}
-            className={`relative flex flex-col gap-3 rounded-[24px] border-[6px] p-6 motion-safe:animate-slide ${
-              headline.mainStory ? 'border-butter bg-chalk text-ink' : 'border-ink bg-ink/35'
-            }`}
-            style={{ animationDelay: `${String(150 + index * 110)}ms` }}
-          >
-            {headline.mainStory && (
+      {main.length > 0 && (
+        <ol
+          // Room above for the stamp that sticks out of the card.
+          className={`mt-10 grid min-h-0 auto-rows-fr gap-x-10 gap-y-14 ${main.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}
+          style={{ flex: `${String(main.length > 2 ? 5 : 3)} 1 0` }}
+        >
+          {main.map((headline) => (
+            <li
+              key={headline.id}
+              className="relative flex min-h-0 flex-col gap-4 rounded-[32px] border-[8px] border-butter bg-chalk px-10 py-5 text-ink motion-safe:animate-pop"
+            >
               <span
-                className="absolute -top-[30px] right-6 rotate-3 rounded-[10px] border-[4px] border-ink bg-radish px-4 font-display text-[30px] font-extrabold text-ink motion-safe:animate-stamp"
+                className="absolute -top-[48px] right-8 rotate-3 rounded-[12px] border-[5px] border-ink bg-radish px-5 font-display text-[38px] font-extrabold text-ink motion-safe:animate-stamp"
                 style={{ animationDelay: '1000ms' }}
               >
                 ГЛАВНАЯ НОВОСТЬ
               </span>
-            )}
-            <h2
-              className={`font-display leading-[1.15] font-extrabold ${resultType(state.headlines.length)}`}
+              <FitText
+                max={main.length > 1 ? 64 : 104}
+                min={30}
+                className="flex min-h-0 flex-1 items-center font-display leading-[1.15] font-extrabold"
+              >
+                <HeadlineText headline={headline} players={state.players} />
+              </FitText>
+              <Credit headline={headline} author={byId.get(headline.authorId)} big />
+            </li>
+          ))}
+        </ol>
+      )}
+      {rest.length > 0 && (
+        <ol
+          className="mt-8 grid min-h-0 auto-rows-fr gap-x-8 gap-y-5"
+          style={{
+            flex: `${String(REST_SHARE[restRows] ?? 6)} 1 0`,
+            gridTemplateColumns: `repeat(${String(restColumns)}, minmax(0, 1fr))`,
+          }}
+        >
+          {rest.map((headline, index) => (
+            <li
+              key={headline.id}
+              className="flex min-h-0 flex-col gap-2 rounded-[24px] border-[5px] border-ink bg-ink/35 px-6 py-3 motion-safe:animate-enter"
+              // After the main story has had its moment.
+              style={{ animationDelay: `${String(1500 + index * 120)}ms` }}
             >
-              <HeadlineText headline={headline} players={state.players} />
-            </h2>
-            <div className="flex flex-wrap items-center gap-3 text-[28px]">
-              <span className={headline.mainStory ? 'text-ink/80' : 'text-chalk/80'}>Автор:</span>
-              <NameChip player={byId.get(headline.authorId)} />
-              <span className="ml-auto font-display font-bold tabular-nums">
-                {headline.voterIds.length} {votesWord(headline.voterIds.length)}
-                {headline.points > 0 && ` · +${String(headline.points)}`}
-              </span>
-            </div>
-          </li>
-        ))}
-      </ol>
+              <FitText
+                max={main.length > 0 ? 40 : 56}
+                // Reached only when eight players all write as much as the headline allows.
+                min={16}
+                className="flex min-h-0 flex-1 items-center font-display leading-[1.15] font-extrabold"
+              >
+                <HeadlineText
+                  headline={main.length > 0 ? { ...headline, leadIn: null } : headline}
+                  players={state.players}
+                />
+              </FitText>
+              <Credit headline={headline} author={byId.get(headline.authorId)} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/** Who made a headline and what it earned. */
+function Credit({
+  headline,
+  author,
+  big = false,
+}: {
+  headline: NewsResultHeadline;
+  author: PlayerPublic | undefined;
+  big?: boolean;
+}) {
+  return (
+    <div className={`flex shrink-0 items-center gap-3 ${big ? 'text-[36px]' : 'text-[28px]'}`}>
+      {big && <span className="text-ink/80">Автор:</span>}
+      <NameChip player={author} big={big} />
+      <span className="ml-auto shrink-0 font-display font-bold whitespace-nowrap tabular-nums">
+        {headline.voterIds.length} {votesWord(headline.voterIds.length)}
+        {headline.points > 0 && ` · +${String(headline.points)}`}
+      </span>
     </div>
   );
 }
@@ -716,7 +787,7 @@ function Timer({ deadline, durationMs }: { deadline: number; durationMs: number 
         />
       </div>
       <span
-        className={`w-[130px] text-right font-display text-[72px] leading-none font-extrabold tabular-nums ${
+        className={`min-w-[130px] text-right font-display text-[72px] leading-none font-extrabold tabular-nums ${
           urgent ? 'text-radish' : 'text-butter'
         }`}
       >
@@ -730,7 +801,7 @@ const VISIBLE_ROWS = 8;
 
 function Standings({ title, standings }: { title: string; standings: NewsStanding[] }) {
   return (
-    <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[56px]">
+    <div className="relative flex h-full flex-col overflow-hidden px-[72px] pb-[56px]">
       <Mascot className="absolute right-[48px] bottom-[32px] w-[330px]" />
       <h1 className="font-display text-[72px] leading-none font-extrabold text-butter">{title}</h1>
       <ol className="relative mt-10 flex max-w-[1400px] flex-col gap-4">
@@ -842,6 +913,8 @@ function FitText({
   );
 }
 
+const FRONT_PAGE_ROWS_WITH_MASCOT = 6;
+
 /** The end of the game: the issue's front page next to the newsroom's standings. */
 function FrontPage({ state }: { state: Extract<NewsScreenView, { phase: 'final' }> }) {
   const byId = new Map(state.players.map((player) => [player.id, player]));
@@ -879,7 +952,7 @@ function FrontPage({ state }: { state: Extract<NewsScreenView, { phase: 'final' 
         </header>
         {main ? (
           <section className="mt-5 border-b-[4px] border-ink pb-5">
-            <p className="font-display text-[30px] font-bold text-radish">{main.section}</p>
+            <p className="font-display text-[30px] font-bold text-radish-dark">{main.section}</p>
             <h2 className="mt-1">
               <FitText
                 max={76}
@@ -909,7 +982,7 @@ function FrontPage({ state }: { state: Extract<NewsScreenView, { phase: 'final' 
               key={story.id}
               className="flex min-h-0 flex-col gap-2 border-l-[3px] border-ink pl-6 first:border-l-0 first:pl-0"
             >
-              <p className="font-display text-[26px] font-bold text-radish">{story.section}</p>
+              <p className="font-display text-[26px] font-bold text-radish-dark">{story.section}</p>
               <h3 className="flex min-h-0 flex-1 flex-col">
                 <FitText
                   max={COLUMN_TYPE[others.length - 1] ?? 38}
@@ -964,7 +1037,15 @@ function FrontPage({ state }: { state: Extract<NewsScreenView, { phase: 'final' 
         <p className="mt-4 text-[28px] text-chalk/75">
           У лидера {state.standings[0]?.score ?? 0} {pointsWord(state.standings[0]?.score ?? 0)}
         </p>
-        <Mascot mood="cheer" className="absolute right-0 bottom-0 w-[220px]" />
+        {/* Takes what the standings leave; a full newsroom leaves too little to stand in. */}
+        {state.standings.length <= FRONT_PAGE_ROWS_WITH_MASCOT && (
+          <div className="relative min-h-0 flex-1">
+            <Mascot
+              mood="cheer"
+              className="absolute right-0 bottom-0 h-full max-h-[253px] w-[220px]"
+            />
+          </div>
+        )}
       </aside>
     </div>
   );

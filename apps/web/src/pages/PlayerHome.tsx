@@ -77,7 +77,7 @@ export function PlayerHome() {
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={PLAYER_NAME_MAX_LENGTH}
-            placeholder="Как вас показать на экране"
+            placeholder="Например, Аня"
             autoComplete="nickname"
           />
         </label>

@@ -3,8 +3,10 @@ import { QuizPlayerViewSchema, type QuizPlayerView } from '@freepotato/protocol'
 import { useCountdown } from '../../lib/clock.ts';
 import { pointsWord } from '../../lib/plural.ts';
 import { vibrate } from '../../lib/vibrate.ts';
+import { ActionBar } from '../../ui/ActionBar.tsx';
 import { primaryButton } from '../../ui/buttons.ts';
 import type { GamePlayerProps } from '../registry.ts';
+import { winnerAt } from './finale.ts';
 import { OPTION_LETTERS } from './letters.ts';
 
 /** Quiz controls on a player's phone. */
@@ -45,24 +47,49 @@ function Phase({
 
 function Final({ state }: { state: Extract<QuizPlayerView, { phase: 'final' }> }) {
   const won = state.rank === 1;
+  // The screen builds up to the winner; a phone showing its place would give it away.
+  const wait = winnerAt(state.playerCount);
+  const [shown, setShown] = useState(false);
   useEffect(() => {
-    if (won) vibrate('win');
-  }, [won]);
+    const timer = setTimeout(() => setShown(true), wait);
+    return () => clearTimeout(timer);
+  }, [wait]);
+  useEffect(() => {
+    if (shown && won) vibrate('win');
+  }, [shown, won]);
+
+  if (!shown) return <Message title="Подводим итоги" text="Смотрите на экран." />;
   return (
     <Message
       title={won ? 'Вы победили!' : `${state.rank}-е место`}
-      text={`Из ${state.playerCount}. ${state.score} ${pointsWord(state.score)}, верных ответов: ${state.correct} из ${state.total}.`}
+      subtitle={won ? undefined : `из ${state.playerCount} игроков`}
+      text={`${state.score} ${pointsWord(state.score)}`}
+      details={`Верных ответов: ${state.correct} из ${state.total}`}
     />
   );
 }
 
-function Message({ title, text }: { title: string; text: string }) {
+function Message({
+  title,
+  subtitle,
+  text,
+  details,
+}: {
+  title: string;
+  subtitle?: string | undefined;
+  text: string;
+  details?: string;
+}) {
   return (
     <div className="flex flex-col gap-3 py-6 text-center">
       <h2 className="font-display text-4xl font-extrabold text-butter motion-safe:animate-pop">
         {title}
       </h2>
-      <p className="text-lg text-chalk/85">{text}</p>
+      {subtitle && <p className="-mt-2 text-lg text-chalk/85">{subtitle}</p>}
+      <p className={details ? 'font-display text-2xl font-bold' : 'text-lg text-chalk/85'}>
+        {text}
+      </p>
+      {details && <p className="text-lg text-chalk/85">{details}</p>}
     </div>
   );
 }
@@ -157,14 +184,16 @@ function Question({
           ) : timeUp ? (
             <p className="text-center text-lg text-chalk/85">Время вышло.</p>
           ) : (
-            <button
-              type="button"
-              className={primaryButton}
-              disabled={selected === null}
-              onClick={confirm}
-            >
-              Подтвердить ответ
-            </button>
+            <ActionBar>
+              <button
+                type="button"
+                className={primaryButton}
+                disabled={selected === null}
+                onClick={confirm}
+              >
+                Подтвердить ответ
+              </button>
+            </ActionBar>
           )}
         </>
       )}
