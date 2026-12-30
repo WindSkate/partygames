@@ -1,10 +1,11 @@
 import {
+  QUIZ_OPTION_COUNT,
   QuizScreenViewSchema,
   type PlayerPublic,
   type QuizScreenView,
   type QuizStanding,
 } from '@freepotato/protocol';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { screenAudio } from '../../audio/engine.ts';
 import { playSound } from '../../audio/sfx.ts';
 import { useScreenAudio } from '../../audio/useScreenAudio.ts';
@@ -14,6 +15,7 @@ import { playerColor } from '../../ui/playerColors.ts';
 import { Mascot } from '../../ui/Mascot.tsx';
 import type { GameScreenProps } from '../registry.ts';
 import { OPTION_LETTERS } from './letters.ts';
+import { namesThatFit } from './pickers.ts';
 
 /** Quiz on the shared screen. Laid out inside the 1920×1080 stage, below the room header. */
 export default function QuizScreen({ view }: GameScreenProps) {
@@ -105,6 +107,12 @@ function Question({ state }: { state: QuestionState }) {
   const reveal = state.phase === 'reveal';
   const answered = state.phase === 'question' ? new Set(state.answered) : new Set<string>();
   const byId = new Map(state.players.map((player) => [player.id, player]));
+  const pickersOf = (index: number) =>
+    state.phase === 'reveal'
+      ? (state.picks[index] ?? [])
+          .map((id) => byId.get(id))
+          .filter((player) => player !== undefined)
+      : [];
 
   return (
     <div className="flex h-full flex-col px-[72px] pb-[56px]">
@@ -130,69 +138,68 @@ function Question({ state }: { state: QuestionState }) {
       </div>
 
       {state.image ? (
-        // The picture leads, centred and as large as the room allows; the question sits under it.
-        <div className="mt-6 flex min-h-0 flex-1 flex-col items-center">
-          <img
-            src={state.image}
-            alt="Иллюстрация к вопросу"
-            className="min-h-0 w-auto max-w-full flex-1 rounded-[32px] border-[6px] border-ink bg-ink/40 object-contain"
-          />
-          <h1 className="mt-4 line-clamp-2 max-w-[1500px] text-center font-display text-[48px] leading-[1.12] font-bold text-chalk">
+        <>
+          <h1
+            className={`mt-5 line-clamp-2 shrink-0 font-display leading-[1.12] font-bold text-chalk ${
+              state.text.length > LONG_QUESTION ? 'text-[40px]' : 'text-[48px]'
+            }`}
+          >
             {state.text}
           </h1>
-        </div>
+          {/* The picture is often the question itself, so it takes all it can; answers stand beside it. */}
+          <div className="mt-6 flex min-h-0 flex-1 gap-9">
+            <Picture key={state.image} src={state.image} />
+            <ol className="flex min-w-0 flex-1 flex-col gap-6">
+              {state.options.map((option, index) => (
+                <Option
+                  key={index}
+                  index={index}
+                  text={option}
+                  correct={reveal ? index === state.correctIndex : null}
+                  pickers={pickersOf(index)}
+                  beside
+                />
+              ))}
+            </ol>
+          </div>
+        </>
       ) : (
-        <div className="mt-6 flex min-h-0 flex-1">
-          <h1 className="line-clamp-3 min-w-0 flex-1 font-display text-[60px] leading-[1.12] font-bold text-chalk">
-            {state.text}
-          </h1>
-        </div>
+        <>
+          <div className="mt-6 flex min-h-0 flex-1">
+            <h1 className="line-clamp-3 min-w-0 flex-1 font-display text-[60px] leading-[1.12] font-bold text-chalk">
+              {state.text}
+            </h1>
+          </div>
+          <ol className="mt-8 grid grid-cols-2 gap-7">
+            {state.options.map((option, index) => (
+              <Option
+                key={index}
+                index={index}
+                text={option}
+                correct={reveal ? index === state.correctIndex : null}
+                pickers={pickersOf(index)}
+              />
+            ))}
+          </ol>
+        </>
       )}
-
-      <ol className={`grid grid-cols-2 ${state.image ? 'mt-6 gap-5' : 'mt-8 gap-7'}`}>
-        {state.options.map((option, index) => {
-          const correct = reveal && index === state.correctIndex;
-          const pickers = reveal
-            ? (state.picks[index] ?? [])
-                .map((id) => byId.get(id))
-                .filter((player) => player !== undefined)
-            : [];
-          return (
-            <li
-              key={index}
-              className={`flex items-center gap-6 ${state.image ? 'min-h-[100px] py-3' : 'min-h-[150px] py-5'} rounded-[32px] border-[6px] border-ink px-8 text-ink transition-opacity duration-300 ${
-                correct
-                  ? 'bg-correct motion-safe:animate-cheer'
-                  : 'bg-chalk motion-safe:animate-pop'
-              } ${reveal && !correct ? 'opacity-40' : ''}`}
-              // Options pop in one after another; the correct one bounces at the reveal.
-              style={correct ? undefined : { animationDelay: `${String(150 + index * 90)}ms` }}
-            >
-              <span className="flex size-[72px] shrink-0 items-center justify-center rounded-full bg-ink font-display text-[36px] font-bold text-chalk">
-                {OPTION_LETTERS[index]}
-              </span>
-              <span className="min-w-0 flex-1 text-[40px] leading-tight font-semibold">
-                {option}
-              </span>
-              {pickers.length > 0 && <PlayerDots players={pickers} />}
-            </li>
-          );
-        })}
-      </ol>
 
       {/* Hidden, not removed, at the reveal: the picture and options keep their places. */}
       <div
-        className={`flex items-center gap-6 ${state.image ? 'mt-5' : 'mt-8'} ${reveal ? 'invisible' : ''}`}
+        className={`flex items-center gap-6 ${state.image ? 'mt-6' : 'mt-8'} ${reveal ? 'invisible' : ''}`}
         aria-hidden={reveal}
       >
         <span className="shrink-0 text-[30px] text-chalk/85">
           Ответили {answered.size} из {state.players.length}
         </span>
-        <ul className="flex flex-wrap gap-3">
+        <ul className="flex flex-wrap gap-2">
           {state.players.map((player) => (
             <li
               key={player.id}
-              className={`rounded-full border-4 px-5 py-1 text-[28px] font-semibold ${
+              className={`rounded-full border-4 py-1 font-semibold ${
+                // A full room stays on one line, leaving the height to the picture.
+                state.players.length > 8 ? 'px-3 text-[24px]' : 'px-5 text-[28px]'
+              } ${
                 answered.has(player.id)
                   ? 'border-ink text-ink motion-safe:animate-pop'
                   : 'border-chalk/40 text-chalk/80'
@@ -209,6 +216,136 @@ function Question({ state }: { state: QuestionState }) {
         </ul>
       </div>
     </div>
+  );
+}
+
+/** The picture is laid out for this shape until its own is known; generated ones are close to it. */
+const USUAL_RATIO = 16 / 9;
+/** Leaves the answers a column wide enough for their usual length. */
+const PICTURE_MAX_WIDTH = 1130;
+/** Beside a picture, a question longer than this drops a size to stay on two lines. */
+const LONG_QUESTION = 75;
+
+/** The question's picture, as large as its shape allows; a narrow one leaves more to the answers. */
+function Picture({ src }: { src: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [ratio, setRatio] = useState(USUAL_RATIO);
+  const [height, setHeight] = useState(0);
+
+  // The height left over depends on the question's lines and the players' row.
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    // Layout size, not the screen one: ScaledStage's transform does not affect it.
+    const measure = () => setHeight(element.clientHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const width = Math.round(Math.min(PICTURE_MAX_WIDTH, height * ratio));
+  return (
+    <div ref={box} className="flex shrink-0 items-center" style={{ width }}>
+      <img
+        src={src}
+        alt="Иллюстрация к вопросу"
+        onLoad={({ currentTarget: image }) => {
+          if (image.naturalHeight > 0) setRatio(image.naturalWidth / image.naturalHeight);
+        }}
+        className="rounded-[32px] border-[6px] border-ink bg-ink/40 object-cover"
+        style={{ width, height: Math.round(width / ratio) }}
+      />
+    </div>
+  );
+}
+
+/** Beside a picture, longer answers drop a size to stay on two lines. */
+function besideTextSize(length: number): string {
+  if (length > 38) return 'text-[30px]';
+  return length > 30 ? 'text-[34px]' : 'text-[40px]';
+}
+
+function Option({
+  index,
+  text,
+  correct,
+  pickers,
+  beside = false,
+}: {
+  index: number;
+  text: string;
+  /** Null until the reveal. */
+  correct: boolean | null;
+  pickers: PlayerPublic[];
+  /** In the narrow column next to a picture, not in the wide two-column grid. */
+  beside?: boolean;
+}) {
+  const wrong = correct === false;
+  return (
+    <li
+      className={`relative motion-safe:animate-pop ${beside ? 'min-h-0 flex-1' : ''}`}
+      // Options pop in one after another; the correct one bounces at the reveal.
+      // Each lies over the next one, so the names on its lower edge stay whole.
+      style={{
+        animationDelay: `${String(150 + index * 90)}ms`,
+        zIndex: QUIZ_OPTION_COUNT - index,
+      }}
+    >
+      <div
+        className={`flex h-full items-center rounded-[32px] border-[6px] border-ink text-ink transition-opacity duration-300 ${
+          beside ? 'gap-5 px-6 py-2' : 'min-h-[150px] gap-6 px-8 py-5'
+        } ${correct ? 'bg-correct motion-safe:animate-cheer' : 'bg-chalk'} ${wrong ? 'opacity-40' : ''}`}
+      >
+        <span className="flex size-[72px] shrink-0 items-center justify-center rounded-full bg-ink font-display text-[36px] font-bold text-chalk">
+          {OPTION_LETTERS[index]}
+        </span>
+        <span
+          className={`min-w-0 flex-1 leading-[1.15] font-semibold wrap-break-word ${
+            beside ? besideTextSize(text.length) : 'text-[40px]'
+          }`}
+        >
+          {text}
+        </span>
+      </div>
+      {pickers.length > 0 && (
+        <PickerRow players={pickers} widthPx={beside ? BESIDE_ROW_PX : GRID_ROW_PX} />
+      )}
+    </li>
+  );
+}
+
+/** Width of the names' row on an answer: in the column beside a picture and in the grid. */
+const BESIDE_ROW_PX = 570;
+const GRID_ROW_PX = 780;
+
+/**
+ * Who picked an answer, as stickers half over its lower edge: they take no room
+ * from the text, and the answers keep their places at the reveal.
+ */
+function PickerRow({ players, widthPx }: { players: PlayerPublic[]; widthPx: number }) {
+  // Shorter names first: more of them fit.
+  const ordered = [...players].sort((a, b) => a.name.length - b.name.length);
+  const fit = namesThatFit(
+    ordered.map((player) => player.name),
+    widthPx,
+  );
+  const chip = 'rounded-full border-[4px] border-ink px-4 text-[26px] leading-[36px] font-semibold';
+  return (
+    <ul className="absolute right-5 -bottom-[22px] flex gap-2 whitespace-nowrap text-ink motion-safe:animate-pop">
+      {ordered.slice(0, fit).map((player) => (
+        <li
+          key={player.id}
+          className={chip}
+          style={{ backgroundColor: playerColor(player.colorIndex) }}
+        >
+          {player.name}
+        </li>
+      ))}
+      {fit < players.length && (
+        <li className={`${chip} bg-ink text-chalk`}>+{players.length - fit}</li>
+      )}
+    </ul>
   );
 }
 
@@ -297,23 +434,6 @@ function QuestionAudio({ src }: { src: string }) {
   );
 }
 
-function PlayerDots({ players }: { players: PlayerPublic[] }) {
-  return (
-    <ul className="flex max-w-[300px] flex-wrap justify-end gap-2">
-      {players.map((player) => (
-        <li
-          key={player.id}
-          className="rounded-full border-[3px] border-ink px-3 text-[26px] font-semibold"
-          style={{ backgroundColor: playerColor(player.colorIndex) }}
-        >
-          {player.name}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Seconds left plus a bar that empties toward the deadline. */
 function Timer({ deadline, durationMs }: { deadline: number; durationMs: number }) {
   const left = useCountdown(deadline);
   const seconds = Math.ceil(left / 1000);

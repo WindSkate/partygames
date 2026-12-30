@@ -15,7 +15,7 @@ export const PLAYER_NAME_MAX_LENGTH = 16;
 export const PlayerNameSchema = z.string().trim().min(1).max(PLAYER_NAME_MAX_LENGTH);
 
 /** Players get one of these colour slots; the web app maps the index to a colour. */
-export const PLAYER_COLOR_COUNT = 8;
+export const PLAYER_COLOR_COUNT = 12;
 
 export const RoomStatusSchema = z.enum(['lobby', 'playing', 'finished']);
 export type RoomStatus = z.infer<typeof RoomStatusSchema>;
