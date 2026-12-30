@@ -97,7 +97,10 @@ verification. Keep the user informed with short summaries per stage.
   to the screen's music is `apps/web/src/ui/Mascot.tsx` (poses in
   `mascotPose.ts`, what to dance when in `choreography.ts`, beat in
   `apps/web/src/audio/beat.ts`). Preview its moves against a metronome on
-  `/dev/mascot` (dev server only).
+  `/dev/mascot` (dev server only). The picture behind the screen is
+  `apps/web/src/tv/StageBackdrop.tsx`, chosen per phase with `useBackdrop`:
+  spotlights for the quiz, a newspaper page for Potato News. Its shapes must
+  stay larger than the text in front of them; games share one blue style.
 - When adding a new workspace package, add its `package.json` to the COPY
   lists in `infra/node-service.Dockerfile` and `infra/web.Dockerfile`
   (`npm ci` needs every workspace manifest), and a service to `compose.yaml`.

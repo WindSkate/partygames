@@ -2,6 +2,7 @@ import type { QuizStanding } from '@freepotato/protocol';
 import { useEffect, useState } from 'react';
 import { playSound } from '../../audio/sfx.ts';
 import { plural, pointsWord } from '../../lib/plural.ts';
+import { useBackdrop } from '../../tv/backdrop.ts';
 import { Mascot } from '../../ui/Mascot.tsx';
 import { playerColor } from '../../ui/playerColors.ts';
 import { PODIUM_SIZE, finaleSteps } from './finale.ts';
@@ -13,6 +14,13 @@ const ROWS_OVER_MASCOT = 4;
 const ROWS_HEIGHT = 740;
 /** Two long names that tie need smaller type to stay on one line. */
 const LONG_HEADLINE = 28;
+
+/** The podium's columns, for the lights that turn to the winner. */
+const SIDE_PX = 72;
+const COLUMN_PX = 350;
+const COLUMN_GAP_PX = 20;
+/** Where the winner's name stands on the stage, roughly. */
+const WINNER_Y = 400;
 
 /** The podium's blocks by rank: the higher the place, the taller. */
 const BLOCKS = [
@@ -58,6 +66,17 @@ export function QuizFinale({ standings }: { standings: QuizStanding[] }) {
   const rows = standings.slice(PODIUM_SIZE, PODIUM_SIZE + MAX_ROWS);
   const mascotInTitle = rows.length > ROWS_OVER_MASCOT;
   const mood = over ? 'cheer' : 'auto';
+  // The winner stands second from the left, or alone.
+  const winnerColumn = podium.length > 1 ? 1 : 0;
+  useBackdrop(
+    over ? 'lights-winner' : 'lights-bright',
+    over
+      ? {
+          x: SIDE_PX + winnerColumn * (COLUMN_PX + COLUMN_GAP_PX) + COLUMN_PX / 2,
+          y: WINNER_Y,
+        }
+      : undefined,
+  );
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden px-[72px] pb-[56px]">
@@ -90,10 +109,14 @@ function Podium({ entries, shownRank }: { entries: QuizStanding[]; shownRank: nu
   const [first, second, third] = entries;
   const columns = [second, first, third].filter((entry) => entry !== undefined);
   return (
-    <ol className="flex h-full shrink-0 items-end gap-5">
+    <ol className="flex h-full shrink-0 items-end" style={{ gap: COLUMN_GAP_PX }}>
       {columns.map((entry) => (
         // The column keeps its place from the start, so nothing shifts as others come up.
-        <li key={entry.playerId} className="flex h-full w-[350px] items-end overflow-hidden">
+        <li
+          key={entry.playerId}
+          className="flex h-full items-end overflow-hidden"
+          style={{ width: COLUMN_PX }}
+        >
           {entry.rank >= shownRank && <Place entry={entry} />}
         </li>
       ))}

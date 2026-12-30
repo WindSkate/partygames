@@ -10,6 +10,7 @@ import { screenAudio } from '../../audio/engine.ts';
 import { playSound } from '../../audio/sfx.ts';
 import { useScreenAudio } from '../../audio/useScreenAudio.ts';
 import { useCountdown } from '../../lib/clock.ts';
+import { useBackdrop, type BackdropLook } from '../../tv/backdrop.ts';
 import { playerColor } from '../../ui/playerColors.ts';
 import { Mascot } from '../../ui/Mascot.tsx';
 import type { GameScreenProps } from '../registry.ts';
@@ -17,9 +18,19 @@ import { OPTION_LETTERS } from './letters.ts';
 import { namesThatFit } from './pickers.ts';
 import { QuizFinale } from './QuizFinale.tsx';
 
+/** Quiet behind a question, livelier around it; the finale sets its own. */
+const BACKDROPS: Record<QuizScreenView['phase'], BackdropLook | undefined> = {
+  intro: 'lights-bright',
+  question: 'lights-calm',
+  reveal: 'lights-correct',
+  leaderboard: 'lights-bright',
+  final: undefined,
+};
+
 /** Quiz on the shared screen. Laid out inside the 1920×1080 stage, below the room header. */
 export default function QuizScreen({ view }: GameScreenProps) {
   const parsed = QuizScreenViewSchema.safeParse(view);
+  useBackdrop(parsed.success ? BACKDROPS[parsed.data.phase] : undefined);
   if (!parsed.success) {
     return <p className="px-[72px] text-[40px] text-chalk/80">Игра загружается…</p>;
   }

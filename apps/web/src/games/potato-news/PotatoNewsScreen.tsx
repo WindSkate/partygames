@@ -12,6 +12,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { SPEECH_DUCK_LEVEL, screenAudio } from '../../audio/engine.ts';
 import { playSound } from '../../audio/sfx.ts';
 import { useCountdown } from '../../lib/clock.ts';
+import { useBackdrop, type BackdropLook } from '../../tv/backdrop.ts';
 import { plural, pointsWord } from '../../lib/plural.ts';
 import { Mascot } from '../../ui/Mascot.tsx';
 import { playerColor } from '../../ui/playerColors.ts';
@@ -21,9 +22,24 @@ import { HeadlineText } from './HeadlineText.tsx';
 const votesWord = (count: number) => plural(count, ['голос', 'голоса', 'голосов']);
 
 /** Potato News on the shared screen. Laid out inside the 1920×1080 stage, below the room header. */
+/** The newspaper page behind the game shifts with it, always out from under the text. */
+const BACKDROPS: Record<NewsScreenView['phase'], BackdropLook> = {
+  tutorial: 'page-writing',
+  intro: 'page-writing',
+  interview: 'page-writing',
+  layout: 'page-writing',
+  printing: 'page-press',
+  press: 'page-press',
+  vote: 'page-press',
+  result: 'page-result',
+  standings: 'page-writing',
+  final: 'page-front',
+};
+
 export default function PotatoNewsScreen({ view }: GameScreenProps) {
   const parsed = NewsScreenViewSchema.safeParse(view);
   usePressDuck(parsed.success ? parsed.data : null);
+  useBackdrop(parsed.success ? BACKDROPS[parsed.data.phase] : undefined);
   if (!parsed.success) {
     return <p className="px-[72px] text-[40px] text-chalk/80">Игра загружается…</p>;
   }
@@ -897,6 +913,8 @@ function FitText({
   );
 }
 
+const FRONT_PAGE_ROWS_WITH_MASCOT = 6;
+
 /** The end of the game: the issue's front page next to the newsroom's standings. */
 function FrontPage({ state }: { state: Extract<NewsScreenView, { phase: 'final' }> }) {
   const byId = new Map(state.players.map((player) => [player.id, player]));
@@ -1019,7 +1037,15 @@ function FrontPage({ state }: { state: Extract<NewsScreenView, { phase: 'final' 
         <p className="mt-4 text-[28px] text-chalk/75">
           У лидера {state.standings[0]?.score ?? 0} {pointsWord(state.standings[0]?.score ?? 0)}
         </p>
-        <Mascot mood="cheer" className="absolute right-0 bottom-0 w-[220px]" />
+        {/* Takes what the standings leave; a full newsroom leaves too little to stand in. */}
+        {state.standings.length <= FRONT_PAGE_ROWS_WITH_MASCOT && (
+          <div className="relative min-h-0 flex-1">
+            <Mascot
+              mood="cheer"
+              className="absolute right-0 bottom-0 h-full max-h-[253px] w-[220px]"
+            />
+          </div>
+        )}
       </aside>
     </div>
   );

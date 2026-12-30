@@ -1,5 +1,7 @@
 import type { RoomView } from '@freepotato/protocol';
+import { gameModules } from '../games/registry.ts';
 import { Wordmark } from '../ui/Wordmark.tsx';
+import { useBackdrop } from './backdrop.ts';
 import { CloseRoomButton } from './CloseRoomButton.tsx';
 import { carouselSetting } from '../room/settingsText.ts';
 import { JoinQr } from './JoinQr.tsx';
@@ -23,6 +25,7 @@ export function TvLobby({
   const joinUrl = `${window.location.origin}/join?code=${room.code}`;
   const missing = Math.max(0, room.minPlayers - room.players.length);
   const carousel = carouselSetting(room.settingDefs);
+  useBackdrop(gameModules[room.gameId]?.lobbyBackdrop);
 
   return (
     <div className="relative flex h-full gap-[72px] px-[72px] pt-[72px] pb-[72px]">
