@@ -32,7 +32,7 @@ export function buildManifest(packs: PlayablePack[]): GameManifest {
             {
               type: 'select' as const,
               id: QuizSettingIds.pack,
-              label: 'Категория вопросов',
+              label: 'Категория',
               options: packs.map((pack) => ({
                 value: pack.slug,
                 label: pack.title,

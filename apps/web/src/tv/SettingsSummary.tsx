@@ -3,7 +3,7 @@ import { settingValueText } from '../room/settingsText.ts';
 
 /**
  * Read-only lobby settings on the screen, in one line; the captain changes
- * them from the phone. `skip` is the setting already shown as a shelf.
+ * them from the phone. `skip` is the setting already shown as a carousel.
  */
 export function SettingsSummary({ room, skip }: { room: RoomView; skip?: GameSetting }) {
   const settings = room.settingDefs.filter((setting) => setting !== skip);

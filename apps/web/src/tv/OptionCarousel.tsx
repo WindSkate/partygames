@@ -1,101 +1,115 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SettingValue } from '@freepotato/protocol';
-import type { CardsSetting } from '../room/settingsText.ts';
+import { settingValueText, type CardsSetting } from '../room/settingsText.ts';
+import {
+  REST_MS,
+  SLIDE_MS,
+  VISIBLE_CARDS,
+  advance,
+  moveTo,
+  optionAt,
+  startAt,
+} from './carousel.ts';
 
-/** How far the edges fade when cards are cut off there. */
-const FADE_PX = 96;
+/** Three cards and the gaps between them fill the lobby's 1024 px column. */
+const CARD_PX = 325;
+const GAP_PX = 24;
+const STEP_PX = CARD_PX + GAP_PX;
+/** The column's distance to the screen's edge, where the next card peeks out. */
+const PEEK_PX = 72;
 
 /**
- * Every option of a `cards` setting as a row of cards on the screen, so the
- * whole room sees what the captain picks. The chosen card is highlighted and
- * the row slides to keep it in the middle when there are more cards than fit.
+ * Every option of a `cards` setting as a row of cards that keeps turning, so
+ * the whole room sees what there is to pick from. The heading always names the
+ * captain's choice; a new choice brings its card to the middle for a while.
  */
-export function OptionShelf({
+export function OptionCarousel({
   setting,
   value,
-  chooser,
 }: {
   setting: CardsSetting;
   value: SettingValue | undefined;
-  /** Name of the captain, who picks; omitted while the room is empty. */
-  chooser?: string | undefined;
 }) {
+  const { options } = setting;
+  const count = options.length;
   const current = value ?? setting.default;
-  const viewport = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLUListElement>(null);
-  const [scroll, setScroll] = useState({ offset: 0, left: false, right: false });
-  // The first placement is instant; only later changes of the choice slide.
-  const [animated, setAnimated] = useState(false);
+  const chosen = Math.max(
+    0,
+    options.findIndex((option) => option.value === current),
+  );
+  const turning = count > VISIBLE_CARDS;
 
-  useLayoutEffect(() => {
-    const view = viewport.current;
-    const list = track.current;
-    if (!view || !list) return;
-    // Layout sizes, not screen ones: ScaledStage's transform does not affect them.
-    const max = Math.max(0, list.offsetWidth - view.clientWidth);
-    const selected = list.querySelector<HTMLElement>('[aria-current="true"]');
-    const center = selected
-      ? selected.offsetLeft + selected.offsetWidth / 2 - view.clientWidth / 2
-      : 0;
-    const offset = Math.round(Math.min(max, Math.max(0, center)));
-    setScroll({ offset, left: offset > 0, right: offset < max });
-  }, [current, setting.options]);
+  const [state, setState] = useState(() => startAt(chosen, count));
+  if (state.chosen !== chosen) setState(moveTo(state, chosen, count));
 
+  const { position } = state;
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setAnimated(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
+    if (!turning) return;
+    const timer = setTimeout(() => {
+      // Without motion the row moves only to show a new choice.
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      setState(advance);
+    }, SLIDE_MS + REST_MS);
+    return () => clearTimeout(timer);
+  }, [turning, position, chosen]);
 
-  const edge = (cut: boolean) => (cut ? 'transparent' : 'black');
-  const mask = `linear-gradient(to right, ${edge(scroll.left)}, black ${String(FADE_PX)}px, black calc(100% - ${String(FADE_PX)}px), ${edge(scroll.right)})`;
+  // One spare card on the left and two on the right (the peeking one and the next).
+  const first = turning ? state.from - 1 : 0;
+  const last = turning ? state.to + VISIBLE_CARDS + 1 : count - 1;
+  const cards = Array.from({ length: last - first + 1 }, (_, index) => first + index);
+
+  const mask = `linear-gradient(to right, transparent, black ${String(GAP_PX)}px, black calc(100% - ${String(PEEK_PX)}px), transparent)`;
 
   return (
     <section aria-label={setting.label}>
-      <div className="flex items-baseline justify-between gap-8">
-        <h2 className="font-display text-[34px] font-bold text-chalk">{setting.label}</h2>
-        <p className="min-w-0 truncate text-[28px] font-medium text-chalk/75">
-          Выбирает капитан
-          {chooser && (
-            <>
-              {' '}
-              <span className="font-bold text-chalk">{chooser}</span>
-            </>
-          )}
-        </p>
-      </div>
+      {/* On its own line, so the longest names fit the heading. */}
+      <p className="text-[28px] leading-none font-medium text-chalk/75">Выбирает капитан</p>
+      <h2 className="mt-1 truncate font-display text-[34px] font-bold text-chalk">
+        {setting.label}: <span className="text-butter">{settingValueText(setting, current)}</span>
+      </h2>
+      {/* Reaches into the margins: cards fade out on the left, the next one peeks on the right. */}
       <div
-        ref={viewport}
         className="overflow-hidden pt-5 pb-7"
-        style={{ maskImage: mask, WebkitMaskImage: mask }}
+        style={{
+          marginLeft: -GAP_PX,
+          paddingLeft: GAP_PX,
+          marginRight: -PEEK_PX,
+          maskImage: mask,
+          WebkitMaskImage: mask,
+        }}
       >
         <ul
-          ref={track}
-          className={`relative flex w-max gap-6 ${
-            animated
-              ? 'transition-transform duration-500 ease-out motion-reduce:transition-none'
-              : ''
-          }`}
-          style={{ transform: `translateX(-${String(scroll.offset)}px)` }}
+          className="relative h-[240px] transition-transform ease-in-out motion-reduce:transition-none"
+          style={{
+            transform: `translateX(${String(-position * STEP_PX)}px)`,
+            transitionDuration: `${String(SLIDE_MS)}ms`,
+          }}
         >
-          {setting.options.map((option) => {
+          {cards.map((place) => {
+            const index = optionAt(place, count);
+            const option = options[index];
+            if (!option) return null;
             const selected = option.value === current;
+            const inView = place >= position && place < position + VISIBLE_CARDS;
             return (
               <li
-                key={option.value}
+                key={place}
+                aria-hidden={!inView}
                 aria-current={selected}
                 data-testid="option-card"
-                className={`flex h-[240px] w-[380px] shrink-0 flex-col rounded-[28px] border-[5px] p-5 transition duration-300 motion-reduce:transition-none ${
+                className={`absolute top-0 flex h-full flex-col rounded-[28px] border-[5px] px-4 py-5 transition duration-300 motion-reduce:transition-none ${
                   selected
                     ? '-translate-y-2 border-ink bg-butter text-ink shadow-[0_12px_0_var(--color-ink)]'
                     : 'border-chalk/25 bg-ink/30 text-chalk'
                 }`}
+                style={{ left: place * STEP_PX, width: CARD_PX }}
               >
-                <span className="line-clamp-2 shrink-0 font-display text-[30px] leading-[1.3] font-bold">
+                <span className="line-clamp-2 shrink-0 font-display text-[29px] leading-[1.3] font-bold tracking-[-0.01em] wrap-break-word">
                   {option.label}
                 </span>
                 {option.description && (
                   <span
-                    className={`mt-2 line-clamp-2 text-[28px] leading-[1.2] font-medium ${
+                    className={`mt-2 line-clamp-2 text-[24px] leading-[1.25] font-medium ${
                       selected ? 'text-ink/75' : 'text-chalk/70'
                     }`}
                   >
@@ -104,8 +118,8 @@ export function OptionShelf({
                 )}
                 {option.badge && (
                   <span
-                    className={`mt-auto text-[28px] leading-none font-medium ${
-                      selected ? 'text-ink/60' : 'text-chalk/50'
+                    className={`mt-auto text-[24px] leading-none font-medium ${
+                      selected ? 'text-ink/70' : 'text-chalk/70'
                     }`}
                   >
                     {option.badge}

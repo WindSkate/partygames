@@ -64,8 +64,9 @@ test('a full quiz: lobby, settings, five questions, results, back to lobby', asy
 
   // The captain picks the seed pack (a stack may hold other packs) and a short game;
   // the screen mirrors the setting.
-  await anna.getByRole('button', { name: /^Категория вопросов:/ }).click();
+  await anna.getByRole('button', { name: /^Категория:/ }).click();
   await anna.getByRole('radio', { name: 'Обо всём понемногу', exact: true }).click();
+  await expect(tv.getByRole('heading', { name: 'Категория: Обо всём понемногу' })).toBeVisible();
   await anna.getByRole('radio', { name: String(QUESTIONS), exact: true }).click();
   await expect(tv.getByText(String(QUESTIONS), { exact: true })).toBeVisible();
   await anna.getByRole('button', { name: 'Начать игру' }).click();

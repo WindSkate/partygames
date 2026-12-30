@@ -7,8 +7,8 @@ export function isCardsSetting(setting: GameSetting): setting is CardsSetting {
   return setting.type === 'select' && setting.display === 'cards';
 }
 
-/** The setting the screen shows as a shelf of cards: the first `cards` one, if any. */
-export function shelfSetting(settings: GameSetting[]): CardsSetting | undefined {
+/** The setting the screen shows as a carousel of cards: the first `cards` one, if any. */
+export function carouselSetting(settings: GameSetting[]): CardsSetting | undefined {
   return settings.find(isCardsSetting);
 }
 

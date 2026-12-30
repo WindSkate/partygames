@@ -93,9 +93,12 @@ test('a pack made in the admin panel, with an image and a sound, is played on th
     await expect(phone).toHaveURL(new RegExp(`/play/${code}$`));
 
     // Packs are cards: on the captain's phone to pick, on the screen for everyone.
-    await phone.getByRole('button', { name: /^Категория вопросов:/ }).click();
+    await phone.getByRole('button', { name: /^Категория:/ }).click();
     await phone.getByRole('radio', { name: title, exact: true }).click();
-    const chosenCard = tv.locator('[data-testid="option-card"][aria-current="true"]');
+    const chosenCard = tv.locator(
+      '[data-testid="option-card"][aria-current="true"][aria-hidden="false"]',
+    );
+    await expect(tv.getByRole('heading', { name: `Категория: ${title}` })).toBeVisible();
     await expect(chosenCard).toContainText(title);
     await expect(chosenCard).toContainText('1 вопрос');
     await phone.getByRole('button', { name: 'Начать игру' }).click();

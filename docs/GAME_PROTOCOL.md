@@ -44,9 +44,10 @@ the manifest is rewritten on every heartbeat, options can change at runtime
 to their defaults when a game starts.
 
 A `select` setting may set `"display": "cards"` for the choice that defines the
-game's content (the quiz's question pack). The lobby screen then shows every
-option as a card, with the chosen one highlighted, so the whole room sees what
-the captain picks; the captain's phone shows the same cards. Options may carry
+game's content (the quiz's question pack). The lobby screen then turns
+every option as a card in an endless carousel, names the chosen one above it and
+highlights its card, so the whole room sees what there is and what the captain
+picked; the captain's phone shows the same cards. Options may carry
 `description` and `badge` (a short fact such as "24 вопроса"), shown on the
 cards only. The screen shows one such setting; mark at most one per game.
 
