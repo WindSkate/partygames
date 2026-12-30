@@ -3,12 +3,20 @@ import { playerColor } from '../ui/playerColors.ts';
 
 /**
  * A player's tile in the screen lobby. Tiles sit in a fixed 3-column grid so a
- * full room fits; the captain gets a crown, players who dropped are dimmed.
+ * full room fits (`compact` tiles for its fourth row); the captain gets a crown, players who dropped are dimmed.
  */
-export function PlayerBadge({ player, captain }: { player: PlayerPublic; captain: boolean }) {
+export function PlayerBadge({
+  player,
+  captain,
+  compact,
+}: {
+  player: PlayerPublic;
+  captain: boolean;
+  compact: boolean;
+}) {
   return (
     <li
-      className={`flex h-[72px] min-w-0 items-center gap-3 rounded-[22px] border-[5px] border-ink px-5 text-ink motion-safe:animate-pop ${
+      className={`flex ${compact ? 'h-[60px]' : 'h-[72px]'} min-w-0 items-center gap-3 rounded-[22px] border-[5px] border-ink px-5 text-ink motion-safe:animate-pop ${
         player.connected ? '' : 'border-dashed opacity-55'
       }`}
       style={{ backgroundColor: playerColor(player.colorIndex) }}

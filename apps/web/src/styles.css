@@ -14,6 +14,8 @@
   --color-spud-cheek: #ff5c7a;
   --color-chalk: #f4f3ff;
   --color-radish: #ff6b86;
+  /* Radish as text on light paper, where the plain one is too pale to read. */
+  --color-radish-dark: #c9244a;
   /* Answer feedback: right and wrong. */
   --color-correct: #3ad889;
   --color-wrong: #ff5340;

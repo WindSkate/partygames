@@ -184,7 +184,7 @@ function Masthead({ size }: { size: 'big' | 'small' }) {
 function Intro({ rounds, voice, deadline }: { rounds: number; voice: boolean; deadline: number }) {
   const seconds = Math.ceil(useCountdown(deadline) / 1000);
   return (
-    <div className="relative flex h-full flex-col justify-center overflow-hidden px-[96px] pb-[96px]">
+    <div className="relative flex h-full flex-col justify-center overflow-hidden px-[72px] pb-[96px]">
       <Mascot className="absolute right-[120px] bottom-[48px] w-[420px]" />
       <div className="max-w-[1300px]">
         <Masthead size="big" />
@@ -200,7 +200,7 @@ function Intro({ rounds, voice, deadline }: { rounds: number; voice: boolean; de
         </span>
       </p>
       {voice && (
-        <p className="absolute bottom-[28px] left-[96px] text-[26px] text-chalk/70">
+        <p className="absolute bottom-[28px] left-[72px] text-[26px] text-chalk/70">
           {TTS_VOICE_CREDIT}
         </p>
       )}
@@ -401,7 +401,7 @@ function Clipping({
       style={{ transform: `rotate(${String(tilt)}deg)` }}
     >
       <p
-        className={`border-b-[4px] border-ink font-display font-bold text-radish ${
+        className={`border-b-[4px] border-ink font-display font-bold text-radish-dark ${
           size === 'big' ? 'mb-6 pb-3 text-[32px]' : 'mb-3 pb-1 text-[28px]'
         }`}
       >
@@ -475,7 +475,7 @@ function SpeechAudio({ src, onSpeaking }: { src: string; onSpeaking: (on: boolea
 function Tutorial({ state }: { state: Extract<NewsScreenView, { phase: 'tutorial' }> }) {
   const [speaking, setSpeaking] = useState(false);
   return (
-    <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[72px]">
+    <div className="relative flex h-full flex-col overflow-hidden px-[72px] pb-[72px]">
       <span className="font-display text-[32px] font-bold tracking-wide text-chalk/60 uppercase">
         Правила
       </span>
@@ -505,7 +505,7 @@ function Tutorial({ state }: { state: Extract<NewsScreenView, { phase: 'tutorial
         // Mirrored to face the rules on its left, not away from them.
         className="absolute right-[96px] bottom-[48px] w-[380px] -scale-x-100"
       />
-      <p className="absolute bottom-[28px] left-[96px] text-[28px] text-chalk/70">
+      <p className="absolute bottom-[28px] left-[72px] text-[28px] text-chalk/70">
         Капитан может пропустить на телефоне
       </p>
       {state.speech && <SpeechAudio src={state.speech.url} onSpeaking={setSpeaking} />}
@@ -716,7 +716,7 @@ function Timer({ deadline, durationMs }: { deadline: number; durationMs: number 
         />
       </div>
       <span
-        className={`w-[130px] text-right font-display text-[72px] leading-none font-extrabold tabular-nums ${
+        className={`min-w-[130px] text-right font-display text-[72px] leading-none font-extrabold tabular-nums ${
           urgent ? 'text-radish' : 'text-butter'
         }`}
       >
@@ -730,7 +730,7 @@ const VISIBLE_ROWS = 8;
 
 function Standings({ title, standings }: { title: string; standings: NewsStanding[] }) {
   return (
-    <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[56px]">
+    <div className="relative flex h-full flex-col overflow-hidden px-[72px] pb-[56px]">
       <Mascot className="absolute right-[48px] bottom-[32px] w-[330px]" />
       <h1 className="font-display text-[72px] leading-none font-extrabold text-butter">{title}</h1>
       <ol className="relative mt-10 flex max-w-[1400px] flex-col gap-4">
@@ -879,7 +879,7 @@ function FrontPage({ state }: { state: Extract<NewsScreenView, { phase: 'final' 
         </header>
         {main ? (
           <section className="mt-5 border-b-[4px] border-ink pb-5">
-            <p className="font-display text-[30px] font-bold text-radish">{main.section}</p>
+            <p className="font-display text-[30px] font-bold text-radish-dark">{main.section}</p>
             <h2 className="mt-1">
               <FitText
                 max={76}
@@ -909,7 +909,7 @@ function FrontPage({ state }: { state: Extract<NewsScreenView, { phase: 'final' 
               key={story.id}
               className="flex min-h-0 flex-col gap-2 border-l-[3px] border-ink pl-6 first:border-l-0 first:pl-0"
             >
-              <p className="font-display text-[26px] font-bold text-radish">{story.section}</p>
+              <p className="font-display text-[26px] font-bold text-radish-dark">{story.section}</p>
               <h3 className="flex min-h-0 flex-1 flex-col">
                 <FitText
                   max={COLUMN_TYPE[others.length - 1] ?? 38}

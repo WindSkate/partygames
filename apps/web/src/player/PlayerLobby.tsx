@@ -4,6 +4,7 @@ import { session } from '../lib/session.ts';
 import { request } from '../lib/socket.ts';
 import { useAction } from '../lib/useAction.ts';
 import { settingValueText } from '../room/settingsText.ts';
+import { ActionBar } from '../ui/ActionBar.tsx';
 import { primaryButton } from '../ui/buttons.ts';
 import { playerColor } from '../ui/playerColors.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
@@ -112,15 +113,24 @@ export function PlayerLobby({ room, playerId }: { room: RoomView; playerId: stri
         <>
           <h2 className="font-display text-xl font-bold text-butter">Настройки</h2>
           <SettingsForm room={room} />
-          <button
-            type="button"
-            className={primaryButton}
-            disabled={missing > 0 || action.busy}
-            onClick={() => void action.run(() => request('room:start', {}))}
-          >
-            Начать игру
-          </button>
-          {missing > 0 && <p className="text-center text-chalk/80">Нужно ещё игроков: {missing}</p>}
+          <ActionBar>
+            {action.error && (
+              <p role="alert" className="font-semibold text-radish">
+                {action.error}
+              </p>
+            )}
+            <button
+              type="button"
+              className={primaryButton}
+              disabled={missing > 0 || action.busy}
+              onClick={() => void action.run(() => request('room:start', {}))}
+            >
+              Начать игру
+            </button>
+            {missing > 0 && (
+              <p className="text-center text-chalk/80">Нужно ещё игроков: {missing}</p>
+            )}
+          </ActionBar>
         </>
       ) : (
         <>
@@ -144,7 +154,7 @@ export function PlayerLobby({ room, playerId }: { room: RoomView; playerId: stri
         </>
       )}
 
-      {action.error && (
+      {!isCaptain && action.error && (
         <p role="alert" className="font-semibold text-radish">
           {action.error}
         </p>

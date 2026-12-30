@@ -84,7 +84,7 @@ export function OptionShelf({
                 key={option.value}
                 aria-current={selected}
                 data-testid="option-card"
-                className={`flex h-[240px] w-[304px] shrink-0 flex-col rounded-[28px] border-[5px] p-6 transition duration-300 motion-reduce:transition-none ${
+                className={`flex h-[240px] w-[380px] shrink-0 flex-col rounded-[28px] border-[5px] p-5 transition duration-300 motion-reduce:transition-none ${
                   selected
                     ? '-translate-y-2 border-ink bg-butter text-ink shadow-[0_12px_0_var(--color-ink)]'
                     : 'border-chalk/25 bg-ink/30 text-chalk'
@@ -95,7 +95,7 @@ export function OptionShelf({
                 </span>
                 {option.description && (
                   <span
-                    className={`mt-2 line-clamp-2 text-[21px] leading-snug font-medium ${
+                    className={`mt-2 line-clamp-2 text-[28px] leading-[1.2] font-medium ${
                       selected ? 'text-ink/75' : 'text-chalk/70'
                     }`}
                   >
@@ -104,7 +104,7 @@ export function OptionShelf({
                 )}
                 {option.badge && (
                   <span
-                    className={`mt-auto text-[20px] font-medium ${
+                    className={`mt-auto text-[28px] leading-none font-medium ${
                       selected ? 'text-ink/60' : 'text-chalk/50'
                     }`}
                   >

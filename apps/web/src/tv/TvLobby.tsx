@@ -26,8 +26,8 @@ export function TvLobby({
   const captain = room.players.find((player) => player.id === room.captainId);
 
   return (
-    <div className="relative flex h-full gap-[72px] px-[80px] pt-[72px] pb-[72px]">
-      <CloseRoomButton room={room} className="absolute top-[48px] right-[64px]" />
+    <div className="relative flex h-full gap-[72px] px-[72px] pt-[72px] pb-[72px]">
+      <CloseRoomButton room={room} className="absolute top-[48px] right-[72px]" />
       <LobbyMascot reactionId={room.players.at(-1)?.id ?? ''} />
       <section className="flex w-[680px] shrink-0 flex-col">
         <Wordmark className="text-[44px] text-chalk" />
@@ -36,12 +36,12 @@ export function TvLobby({
         </h1>
 
         {/* The QR code is the main way in; the link and the code are the fallback. */}
-        <h2 className="mt-[48px] text-[34px] font-bold text-chalk/85">Подключайся по QR-коду</h2>
+        <h2 className="mt-[48px] text-[34px] font-bold text-chalk/85">Подключайтесь по QR-коду</h2>
         <JoinQr url={joinUrl} size={280} className="mt-4" />
 
         <p className="mt-auto text-[30px] leading-tight font-medium text-chalk/75">
-          или зайди на <span className="font-bold text-chalk">{window.location.host}/join</span>
-          <br />и введи код комнаты
+          или зайдите на <span className="font-bold text-chalk">{window.location.host}/join</span>
+          <br />и введите код комнаты
         </p>
         <RoomCode code={room.code} className="mt-3" />
       </section>
@@ -56,9 +56,14 @@ export function TvLobby({
             Зайдите кто-нить...
           </p>
         ) : (
-          <ul className="mt-6 grid min-h-0 grid-cols-3 content-start gap-3 overflow-hidden">
+          <ul className="mt-6 grid min-h-0 grid-cols-3 content-start gap-x-3 gap-y-2.5 overflow-hidden">
             {room.players.map((player) => (
-              <PlayerBadge key={player.id} player={player} captain={player.id === room.captainId} />
+              <PlayerBadge
+                key={player.id}
+                player={player}
+                captain={player.id === room.captainId}
+                compact={room.players.length > 9}
+              />
             ))}
           </ul>
         )}

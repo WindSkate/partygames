@@ -86,8 +86,8 @@ function Phase({ state }: { state: QuizScreenView }) {
 function Intro({ total, deadline }: { total: number; deadline: number }) {
   const seconds = Math.ceil(useCountdown(deadline) / 1000);
   return (
-    <div className="relative flex h-full flex-col justify-center overflow-hidden px-[96px] pb-[96px]">
-      <Mascot className="absolute right-[140px] bottom-[48px] w-[460px]" />
+    <div className="relative flex h-full flex-col justify-center overflow-hidden px-[72px] pb-[200px]">
+      <Mascot className="absolute right-[140px] bottom-[48px] w-[400px]" />
       <h1 className="font-display text-[150px] leading-none font-extrabold text-butter">
         Приготовьтесь!
       </h1>
@@ -329,7 +329,7 @@ function Timer({ deadline, durationMs }: { deadline: number; durationMs: number 
         />
       </div>
       <span
-        className={`w-[110px] text-right font-display text-[72px] leading-none font-extrabold tabular-nums ${
+        className={`min-w-[110px] text-right font-display text-[72px] leading-none font-extrabold tabular-nums ${
           urgent ? 'text-radish' : 'text-butter'
         }`}
       >
@@ -339,7 +339,11 @@ function Timer({ deadline, durationMs }: { deadline: number; durationMs: number 
   );
 }
 
-const VISIBLE_ROWS = 8;
+/** A full room fits: past seven players the rows shrink to share this height (px). */
+const VISIBLE_ROWS = 12;
+const ROOMY_ROWS = 7;
+const TABLE_HEIGHT = 700;
+const DENSE_GAP = 8;
 
 function Standings({
   title,
@@ -351,7 +355,7 @@ function Standings({
   showDelta: boolean;
 }) {
   return (
-    <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[56px]">
+    <div className="relative flex h-full flex-col overflow-hidden px-[72px] pb-[56px]">
       <Mascot className="absolute right-[48px] bottom-[32px] w-[330px]" />
       <h1 className="font-display text-[72px] leading-none font-extrabold text-butter">{title}</h1>
       <StandingsTable standings={standings.slice(0, VISIBLE_ROWS)} showDelta={showDelta} />
@@ -368,20 +372,28 @@ function StandingsTable({
   showDelta: boolean;
   highlightWinner?: boolean;
 }) {
+  const count = standings.length;
+  const roomy = count <= ROOMY_ROWS;
+  const height = roomy ? 88 : Math.floor((TABLE_HEIGHT - (count - 1) * DENSE_GAP) / count);
+  const small = height < 70;
+  const numberSize = small ? 'text-[34px]' : 'text-[44px]';
   return (
-    <ol className="relative mt-10 flex max-w-[1400px] flex-col gap-4">
+    <ol
+      className="relative mt-10 flex max-w-[1400px] flex-col"
+      style={{ gap: roomy ? 16 : DENSE_GAP }}
+    >
       {standings.map((entry, index) => {
         const winner = highlightWinner && entry.rank === 1;
         return (
           <li
             key={entry.playerId}
-            className={`flex h-[88px] items-center gap-8 rounded-[28px] px-8 motion-safe:animate-slide ${
+            className={`flex shrink-0 items-center gap-8 ${small ? 'rounded-[20px]' : 'rounded-[28px]'} px-8 leading-none motion-safe:animate-slide ${
               winner ? 'border-[6px] border-ink bg-butter text-ink' : 'bg-ink/35'
             } ${entry.left ? 'opacity-60' : ''}`}
             // Rows arrive top to bottom, after the title.
-            style={{ animationDelay: `${String(200 + index * 90)}ms` }}
+            style={{ height, animationDelay: `${String(200 + index * 90)}ms` }}
           >
-            <span className="w-[72px] font-display text-[44px] font-extrabold tabular-nums">
+            <span className={`w-[72px] font-display ${numberSize} font-extrabold tabular-nums`}>
               {entry.rank}
             </span>
             <span
@@ -389,7 +401,11 @@ function StandingsTable({
               style={{ backgroundColor: playerColor(entry.colorIndex) }}
             />
             <span className="flex min-w-0 flex-1 items-baseline gap-5">
-              <span className="truncate font-display text-[40px] font-bold">{entry.name}</span>
+              <span
+                className={`truncate font-display leading-tight font-bold ${small ? 'text-[32px]' : 'text-[40px]'}`}
+              >
+                {entry.name}
+              </span>
               {entry.left && (
                 <span
                   className={`shrink-0 text-[28px] ${winner ? 'text-ink/80' : 'text-chalk/70'}`}
@@ -408,7 +424,9 @@ function StandingsTable({
                 верных: {entry.correct}
               </span>
             )}
-            <span className="w-[260px] text-right font-display text-[44px] font-extrabold tabular-nums">
+            <span
+              className={`w-[260px] text-right font-display ${numberSize} font-extrabold tabular-nums`}
+            >
               {entry.score}
             </span>
           </li>
@@ -428,7 +446,7 @@ function Final({ standings }: { standings: QuizStanding[] }) {
         : 'Итоги';
   const best = winners[0]?.score ?? 0;
   return (
-    <div className="relative flex h-full flex-col overflow-hidden px-[96px] pb-[56px]">
+    <div className="relative flex h-full flex-col overflow-hidden px-[72px] pb-[56px]">
       <Mascot mood="cheer" className="absolute right-[48px] bottom-[32px] w-[330px]" />
       <h1 className="font-display text-[88px] leading-none font-extrabold text-butter">
         {headline}

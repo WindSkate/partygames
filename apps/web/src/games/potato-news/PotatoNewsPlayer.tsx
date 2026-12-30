@@ -7,6 +7,7 @@ import {
 import { useCountdown } from '../../lib/clock.ts';
 import { plural, pointsWord } from '../../lib/plural.ts';
 import { vibrate } from '../../lib/vibrate.ts';
+import { ActionBar } from '../../ui/ActionBar.tsx';
 import { primaryButton, secondaryButton } from '../../ui/buttons.ts';
 import type { GamePlayerProps } from '../registry.ts';
 import { Composer, tileWords } from './Composer.tsx';
@@ -408,18 +409,20 @@ function Vote({
       ) : timeUp ? (
         <p className="text-center text-lg text-chalk/85">Время вышло.</p>
       ) : (
-        <button
-          type="button"
-          className={primaryButton}
-          disabled={selected === null}
-          onClick={() => {
-            if (selected === null) return;
-            vibrate('tap');
-            sendInput({ type: 'vote', round: state.round, headlineId: selected });
-          }}
-        >
-          Отдать голос
-        </button>
+        <ActionBar>
+          <button
+            type="button"
+            className={primaryButton}
+            disabled={selected === null}
+            onClick={() => {
+              if (selected === null) return;
+              vibrate('tap');
+              sendInput({ type: 'vote', round: state.round, headlineId: selected });
+            }}
+          >
+            Отдать голос
+          </button>
+        </ActionBar>
       )}
     </div>
   );
@@ -477,8 +480,9 @@ function Final({ state }: { state: Extract<NewsPlayerView, { phase: 'final' }> }
       <h2 className="font-display text-4xl font-extrabold text-butter motion-safe:animate-pop">
         {won ? 'Вы победили!' : `${String(state.rank)}-е место`}
       </h2>
-      <p className="text-lg text-chalk/85">
-        Из {state.playerCount}. {state.score} {pointsWord(state.score)}.
+      {!won && <p className="-mt-2 text-lg text-chalk/85">из {state.playerCount} игроков</p>}
+      <p className="font-display text-2xl font-bold">
+        {state.score} {pointsWord(state.score)}
       </p>
       {titles.length > 0 && (
         <p className="font-display text-xl text-radish">{titles.join(' · ')}</p>

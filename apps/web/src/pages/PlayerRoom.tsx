@@ -94,7 +94,7 @@ export function PlayerRoom() {
     isCaptain && room.players.length > 1 ? 'Роль капитана перейдёт другому игроку.' : null;
 
   return (
-    <main className="mx-auto flex min-h-full max-w-md flex-col gap-6 px-6 pt-6 pb-10">
+    <main className="mx-auto flex min-h-full max-w-md flex-col gap-6 px-6 pt-6 pb-4">
       {!connected && (
         // Sticky, so it stays in sight wherever the page is scrolled.
         <div
@@ -104,31 +104,41 @@ export function PlayerRoom() {
           Нет связи, переподключаемся…
         </div>
       )}
-      <header className="flex items-center justify-between gap-3">
-        <Wordmark className="text-base text-chalk" />
-        <span className="font-display text-base font-bold whitespace-nowrap">
-          {/* The narrowest phones keep only the code, so the header fits. */}
-          <span className="max-[359px]:hidden">Комната </span>
+      <header className="flex items-center gap-3">
+        {room.status === 'lobby' ? (
+          <Wordmark className="text-base text-chalk" />
+        ) : (
+          // During a game the player's own name matters more than the logo, and a row is saved.
+          <span className="flex min-w-0 items-center gap-2 font-semibold">
+            <span
+              className="size-4 shrink-0 rounded-full border-2 border-ink"
+              style={{ backgroundColor: playerColor(me.colorIndex) }}
+            />
+            <span className="sr-only">Вы играете как </span>
+            <span className="truncate">{me.name}</span>
+          </span>
+        )}
+        <span className="ml-auto font-display text-base font-bold whitespace-nowrap">
+          {/* Most phones show only the code, so the header fits. */}
+          <span className="max-[439px]:sr-only">Комната </span>
           <span className="text-butter">{room.code}</span>
         </span>
+        <button
+          type="button"
+          className="-my-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-chalk/85 outline-none focus-visible:ring-4 focus-visible:ring-radish disabled:opacity-50"
+          aria-label="Выйти из комнаты"
+          title="Выйти из комнаты"
+          onClick={() => setConfirmingLeave(true)}
+          disabled={action.busy}
+        >
+          <ExitIcon />
+        </button>
       </header>
-
-      {room.status !== 'lobby' && (
-        <div className="flex items-center gap-2 text-chalk/85">
-          <span
-            className="size-4 shrink-0 rounded-full border-2 border-ink"
-            style={{ backgroundColor: playerColor(me.colorIndex) }}
-          />
-          <span className="truncate">
-            Вы играете как <span className="font-semibold text-chalk">{me.name}</span>
-          </span>
-        </div>
-      )}
 
       {room.status === 'lobby' ? (
         <PlayerLobby room={room} playerId={playerId} />
       ) : (
-        <section className="flex flex-col gap-6 py-4">
+        <section className="flex flex-col gap-6">
           {game ? (
             <Suspense fallback={null}>
               <game.Player room={room} view={view} playerId={playerId} sendInput={sendInput} />
@@ -168,15 +178,6 @@ export function PlayerRoom() {
         </p>
       )}
 
-      <button
-        type="button"
-        className={`${secondaryButton} mt-auto`}
-        onClick={() => setConfirmingLeave(true)}
-        disabled={action.busy}
-      >
-        Выйти из комнаты
-      </button>
-
       {confirmingLeave && (
         <ConfirmLeave
           code={room.code}
@@ -188,5 +189,21 @@ export function PlayerRoom() {
         />
       )}
     </main>
+  );
+}
+
+/** A door with an arrow out of it. */
+function ExitIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true">
+      <path
+        d="M10 4H5v16h5M10 12h10M16 8l4 4-4 4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
