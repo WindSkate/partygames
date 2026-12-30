@@ -39,6 +39,8 @@
   /* Printing: the press's rollers turn and sheets run out of it. */
   --animate-roll: roll 500ms linear infinite;
   --animate-feed: feed 1200ms linear infinite both;
+  /* A place on the podium coming up from below. */
+  --animate-podium: podium 700ms cubic-bezier(0.2, 1.1, 0.4, 1) both;
   /* A rubber stamp landing on paper. */
   --animate-stamp: stamp 380ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
@@ -55,6 +57,12 @@
   }
   to {
     transform: translateY(105%) rotate(1deg);
+  }
+}
+
+@keyframes podium {
+  from {
+    transform: translateY(100%);
   }
 }
 

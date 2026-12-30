@@ -6,6 +6,7 @@ import { vibrate } from '../../lib/vibrate.ts';
 import { ActionBar } from '../../ui/ActionBar.tsx';
 import { primaryButton } from '../../ui/buttons.ts';
 import type { GamePlayerProps } from '../registry.ts';
+import { winnerAt } from './finale.ts';
 import { OPTION_LETTERS } from './letters.ts';
 
 /** Quiz controls on a player's phone. */
@@ -46,9 +47,18 @@ function Phase({
 
 function Final({ state }: { state: Extract<QuizPlayerView, { phase: 'final' }> }) {
   const won = state.rank === 1;
+  // The screen builds up to the winner; a phone showing its place would give it away.
+  const wait = winnerAt(state.playerCount);
+  const [shown, setShown] = useState(false);
   useEffect(() => {
-    if (won) vibrate('win');
-  }, [won]);
+    const timer = setTimeout(() => setShown(true), wait);
+    return () => clearTimeout(timer);
+  }, [wait]);
+  useEffect(() => {
+    if (shown && won) vibrate('win');
+  }, [shown, won]);
+
+  if (!shown) return <Message title="Подводим итоги" text="Смотрите на экран." />;
   return (
     <Message
       title={won ? 'Вы победили!' : `${state.rank}-е место`}

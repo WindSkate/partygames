@@ -10,12 +10,12 @@ import { screenAudio } from '../../audio/engine.ts';
 import { playSound } from '../../audio/sfx.ts';
 import { useScreenAudio } from '../../audio/useScreenAudio.ts';
 import { useCountdown } from '../../lib/clock.ts';
-import { pointsWord } from '../../lib/plural.ts';
 import { playerColor } from '../../ui/playerColors.ts';
 import { Mascot } from '../../ui/Mascot.tsx';
 import type { GameScreenProps } from '../registry.ts';
 import { OPTION_LETTERS } from './letters.ts';
 import { namesThatFit } from './pickers.ts';
+import { QuizFinale } from './QuizFinale.tsx';
 
 /** Quiz on the shared screen. Laid out inside the 1920×1080 stage, below the room header. */
 export default function QuizScreen({ view }: GameScreenProps) {
@@ -35,7 +35,10 @@ export default function QuizScreen({ view }: GameScreenProps) {
   );
 }
 
-/** The quiz's own sounds. Mounted once per step, so mounting starts the step's sound. */
+/**
+ * The quiz's own sounds; the finale plays its own as it goes. Mounted once per
+ * step, so mounting starts the step's sound.
+ */
 function QuizSounds({ state }: { state: QuizScreenView }) {
   const { phase } = state;
   const question = state.phase === 'question' ? state : null;
@@ -48,7 +51,6 @@ function QuizSounds({ state }: { state: QuizScreenView }) {
     if (phase === 'question' && !hasAudio) playSound('question');
     else if (phase === 'reveal') playSound('reveal');
     else if (phase === 'leaderboard') playSound('standings');
-    else if (phase === 'final') playSound('fanfare');
     // The question's own sound plays instead of the chime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
@@ -77,11 +79,10 @@ function Phase({ state }: { state: QuizScreenView }) {
         <Standings
           title={`Вопрос ${state.index + 1} из ${state.total}`}
           standings={state.standings}
-          showDelta
         />
       );
     case 'final':
-      return <Final standings={state.standings} />;
+      return <QuizFinale standings={state.standings} />;
   }
 }
 
@@ -465,51 +466,25 @@ const ROOMY_ROWS = 7;
 const TABLE_HEIGHT = 700;
 const DENSE_GAP = 8;
 
-function Standings({
-  title,
-  standings,
-  showDelta,
-}: {
-  title: string;
-  standings: QuizStanding[];
-  showDelta: boolean;
-}) {
-  return (
-    <div className="relative flex h-full flex-col overflow-hidden px-[72px] pb-[56px]">
-      <Mascot className="absolute right-[48px] bottom-[32px] w-[330px]" />
-      <h1 className="font-display text-[72px] leading-none font-extrabold text-butter">{title}</h1>
-      <StandingsTable standings={standings.slice(0, VISIBLE_ROWS)} showDelta={showDelta} />
-    </div>
-  );
-}
-
-function StandingsTable({
-  standings,
-  showDelta,
-  highlightWinner = false,
-}: {
-  standings: QuizStanding[];
-  showDelta: boolean;
-  highlightWinner?: boolean;
-}) {
-  const count = standings.length;
+function Standings({ title, standings }: { title: string; standings: QuizStanding[] }) {
+  const rows = standings.slice(0, VISIBLE_ROWS);
+  const count = rows.length;
   const roomy = count <= ROOMY_ROWS;
   const height = roomy ? 88 : Math.floor((TABLE_HEIGHT - (count - 1) * DENSE_GAP) / count);
   const small = height < 70;
   const numberSize = small ? 'text-[34px]' : 'text-[44px]';
   return (
-    <ol
-      className="relative mt-10 flex max-w-[1400px] flex-col"
-      style={{ gap: roomy ? 16 : DENSE_GAP }}
-    >
-      {standings.map((entry, index) => {
-        const winner = highlightWinner && entry.rank === 1;
-        return (
+    <div className="relative flex h-full flex-col overflow-hidden px-[72px] pb-[56px]">
+      <Mascot className="absolute right-[48px] bottom-[32px] w-[330px]" />
+      <h1 className="font-display text-[72px] leading-none font-extrabold text-butter">{title}</h1>
+      <ol
+        className="relative mt-10 flex max-w-[1400px] flex-col"
+        style={{ gap: roomy ? 16 : DENSE_GAP }}
+      >
+        {rows.map((entry, index) => (
           <li
             key={entry.playerId}
-            className={`flex shrink-0 items-center gap-8 ${small ? 'rounded-[20px]' : 'rounded-[28px]'} px-8 leading-none motion-safe:animate-slide ${
-              winner ? 'border-[6px] border-ink bg-butter text-ink' : 'bg-ink/35'
-            } ${entry.left ? 'opacity-60' : ''}`}
+            className={`flex shrink-0 items-center gap-8 ${small ? 'rounded-[20px]' : 'rounded-[28px]'} px-8 leading-none motion-safe:animate-slide bg-ink/35 ${entry.left ? 'opacity-60' : ''}`}
             // Rows arrive top to bottom, after the title.
             style={{ height, animationDelay: `${String(200 + index * 90)}ms` }}
           >
@@ -527,21 +502,12 @@ function StandingsTable({
                 {entry.name}
               </span>
               {entry.left && (
-                <span
-                  className={`shrink-0 text-[28px] ${winner ? 'text-ink/80' : 'text-chalk/70'}`}
-                >
-                  не в комнате
-                </span>
+                <span className="shrink-0 text-[28px] text-chalk/70">не в комнате</span>
               )}
             </span>
-            {showDelta && entry.delta > 0 && (
+            {entry.delta > 0 && (
               <span className="font-display text-[32px] font-bold text-correct tabular-nums">
                 +{entry.delta}
-              </span>
-            )}
-            {!showDelta && (
-              <span className={`text-[28px] ${winner ? 'text-ink/80' : 'text-chalk/70'}`}>
-                верных: {entry.correct}
               </span>
             )}
             <span
@@ -550,35 +516,8 @@ function StandingsTable({
               {entry.score}
             </span>
           </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function Final({ standings }: { standings: QuizStanding[] }) {
-  const winners = standings.filter((entry) => entry.rank === 1);
-  const headline =
-    winners.length === 1
-      ? `Победа: ${winners[0]?.name ?? ''}!`
-      : winners.length > 1
-        ? `Ничья: ${winners.map((entry) => entry.name).join(', ')}`
-        : 'Итоги';
-  const best = winners[0]?.score ?? 0;
-  return (
-    <div className="relative flex h-full flex-col overflow-hidden px-[72px] pb-[56px]">
-      <Mascot mood="cheer" className="absolute right-[48px] bottom-[32px] w-[330px]" />
-      <h1 className="font-display text-[88px] leading-none font-extrabold text-butter">
-        {headline}
-      </h1>
-      <p className="mt-4 text-[32px] text-chalk/80">
-        {best} {pointsWord(best)} у лидера
-      </p>
-      <StandingsTable
-        standings={standings.slice(0, VISIBLE_ROWS)}
-        showDelta={false}
-        highlightWinner
-      />
+        ))}
+      </ol>
     </div>
   );
 }
